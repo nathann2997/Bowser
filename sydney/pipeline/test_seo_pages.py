@@ -95,7 +95,10 @@ class Built(unittest.TestCase):
             self.assertIn(os.path.join(p, "index.html"), self.pages, p)
         self.assertIn("404.html", self.pages)
         self.assertNotIn(os.path.join("fuel-prices", "postcode-2143-2143", "index.html"), self.pages)
-        self.assertEqual(self.report["pages"], len(self.pages) - 1)   # every page but the 404 is in the sitemap
+        # in the sitemap: every page but the 404 and the noindex ones (one-station suburbs: Granville, Auburn, Dubbo)
+        noindex = {p for p, t in self.pages.items() if '<meta name="robots" content="noindex">' in t and p != "404.html"}
+        self.assertEqual({p.split(os.sep)[1] for p in noindex if p.startswith("fuel-prices")}, {"granville-2142", "auburn-2144", "dubbo-2830"})
+        self.assertEqual(self.report["pages"], len(self.pages) - 1 - len(noindex))
 
     def test_suburb_from_an_address(self):
         # "12 Station Street Harris Park" is filed under Harris Park, with the station that is really there
@@ -178,6 +181,13 @@ class Built(unittest.TestCase):
         self.assertIn("<svg class=\"chart\"", t)
         self.assertNotIn("151.9", t)                                        # the stuck price is left out of the range
         self.assertIn("Speedway Parramatta", t)                             # nearby, its ALL-CAPS name in title case
+        # its own figures from 400 days of history (the stuck month left out): the year's low, its rises, how soon it follows
+        facts = t[t.index("the past year in numbers"):]
+        self.assertIn("<td>Lowest</td><td class=\"n\">205.0c on", facts); self.assertNotIn("151.9", facts)
+        self.assertIn("<td>Price rises of 5c+ (90 days)</td><td class=\"n\">1, typically 8c</td>", facts)
+        self.assertIn("up 7.9c", facts); self.assertIn("usually about 30 hours later", facts); self.assertIn("2025 to", facts)   # the span crosses New Year
+        self.assertIn("Cheaper than the Sydney median", facts)
+        self.assertNotIn("the past year in numbers", self.page("station/speedway-parramatta-2"))   # no history file: no figures
 
     def test_stale_and_members_prices_dont_win(self):
         # Harris Park's 209.9 is 12 days old: shown greyed with its age, and never called the cheapest
@@ -563,7 +573,8 @@ class Pieces(unittest.TestCase):
             # outside Sydney a page's lastmod is the day its newest price was reported; region and Sydney pages change daily
             lm = lambda path: re.search(re.escape(path) + r"</loc><lastmod>([\d-]+)<", sm).group(1)
             three = (sp.dt.date.fromisoformat(ASOF) - sp.dt.timedelta(days=3)).isoformat()
-            self.assertEqual(lm("station/ampol-newcastle-west-300/"), three); self.assertEqual(lm("fuel-prices/newcastle-2302/"), three)
+            self.assertEqual(lm("station/ampol-newcastle-west-300/"), three); self.assertEqual(lm("fuel-prices/hamilton-2303/"), ASOF)
+            self.assertNotIn("fuel-prices/newcastle-2302/", sm)                # one station: its page repeats the station's
             self.assertEqual(lm("station/servo-newcastle-0-100/"), ASOF); self.assertEqual(lm("fuel-prices/newcastle/"), ASOF)
             robots = rd("robots.txt")
             for bot in ("GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"): self.assertIn(f"User-agent: {bot}\n", robots)
@@ -578,6 +589,22 @@ class Pieces(unittest.TestCase):
         links = sp.home_links(stations, forecast)
         self.assertIn("Sydney fuel prices on Tuesday 17 November 2026", links); self.assertIn("Unleaded 91 213.6c/L (cheapest 199.9c at 7-Eleven Granville)", links)
         self.assertIn("Wait if you can", links)
+
+    def test_thin_pages_stay_up_but_out_of_search(self):
+        stations, forecast, history, details, track = sample()
+        details = dict(details, **{"2": {"start": "2026-10-31", "hist": {"U91": [None] * 15 + [205.5] * 15}}})   # 15 days recorded
+        with tempfile.TemporaryDirectory() as out:
+            sp.build(out, stations, forecast, history, details, track)
+            rd = lambda p: open(os.path.join(out, p), encoding="utf-8").read()
+            sm = "".join(rd(f"sitemap-{g}.xml") for g in sp.SITEMAP_GROUPS if os.path.exists(os.path.join(out, f"sitemap-{g}.xml")))
+            thin = rd("station/speedway-parramatta-2/index.html")
+            self.assertIn('<meta name="robots" content="noindex">', thin); self.assertIn("205.5", thin)   # still a full page
+            self.assertNotIn("speedway-parramatta-2/", sm)
+            # Parramatta is left with one station in search, so its page goes too; Harris Park keeps two
+            self.assertIn('<meta name="robots" content="noindex">', rd("fuel-prices/parramatta-2150/index.html"))
+            self.assertNotIn("parramatta-2150/", sm); self.assertIn("harris-park-2150/", sm); self.assertIn("7-eleven-parramatta-1/", sm)
+        s = sp.Site.__new__(sp.Site); s.details = {"9": {"hist": {"U91": [200.0] * 29 + [None, 1.0]}}}
+        self.assertEqual(s.recorded({"id": "9"}, "U91"), 29); self.assertIsNone(s.recorded({"id": "nope"}, "U91"))
 
     def test_bad_input_raises_and_clear_removes(self):
         stations, forecast, *_ = sample()

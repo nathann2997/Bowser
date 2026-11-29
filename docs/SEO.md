@@ -47,7 +47,11 @@ Never lead a page title with "FuelCheck" or call the site "FuelCheck": it risks 
 - **1,283 pages** of plain HTML, rebuilt on every run: readable without running any script (the only script is the small visit counter), about 20 KB each, one inline style block.
 - **On every page:** a unique title and description with today's price in them, a canonical address on checkbowser.app, Open Graph and Twitter tags with a share image, breadcrumbs (visible and as structured data), FuelCheck attribution, and links to its neighbours (suburb to its stations and nearby suburbs, station to its suburb, brand and nearby stations).
 - **Structured data:** `WebSite`, `Organization` and `WebApplication` on the dashboard; `GasStation` with address and coordinates on station pages; `ItemList` on suburb pages; `Article` on guides; `Dataset` on the hub; `BreadcrumbList` everywhere.
-- **`sitemap.xml`** and **`robots.txt`**. Since 2026-11-26, `sitemap.xml` is an index of `sitemap-pages.xml` (the dashboard, hubs, regions, fuels, brands, guides), `sitemap-suburbs.xml` and `sitemap-stations.xml`, so Search Console's Sitemaps report shows indexing for each group. It stays at the address already submitted: nothing to resubmit. `indexnow.py` follows the index. (allows everything except the app's per-station JSON files).
+- **`sitemap.xml`** and **`robots.txt`**. Since 2026-11-26, `sitemap.xml` is an index of `sitemap-pages.xml` (the dashboard, hubs, regions, fuels, brands, guides), `sitemap-suburbs.xml` and `sitemap-stations.xml`, so Search Console's Sitemaps report shows indexing for each group. It stays at the address already submitted: nothing to resubmit. `indexnow.py` follows the index. Since 2026-11-30, only pages that pass the "fewer, stronger" rule are listed and indexed:
+  - a station page once its main fuel has 30 recorded days (`THIN_DAYS`), so stations outside Sydney join from mid-December;
+  - a suburb page once it has 2 such stations (`SUBURB_MIN`).
+
+  The rest stay online with `noindex`. (allows everything except the app's per-station JSON files).
 - **Dashboard:** a real title and description, canonical, share tags, `lang="en-AU"`, a favicon, and footer links into the new pages. The app's share page (`/s/`) is marked `noindex`.
 - **`/about/` and `/privacy/`:** needed for trust, and AdSense requires a privacy policy.
 - **Safety:** stale prices (over 7 days) and members-only sites never count as "cheapest"; wholesale (AIP) figures are left out of these pages, since their licence is unresolved (`DATA-LICENSE.md`); station names from the feed are escaped.
@@ -231,3 +235,12 @@ In rough order of value:
   - **Speed:** the lab score is 97–100 on every page type; the dashboard's mobile LCP is 2.0 s and everything else is 0.8–1.1 s. There aren't enough Chrome users yet for field data.
   - **Checked and fine:** http→https and www redirect with a 301; canonicals match what Google chose; Speedway Auburn and Speedway Auburn Road are two real stations.
   - **Note:** the sitemap's "indexed 0" in the API is a figure Google no longer fills in; read the Pages report instead.
+- **2026-11-30: most of the site left Google's index.** Impressions went from 124 (24 Nov) to 10 (25 Nov) and stayed at 2–16 a day; pages shown fell from about 100 a day to about 5.
+  - **Cause:** Google's November 2026 core update finished on 24 Nov at 06:03 PST, which is 25 Nov in Sydney. The site launched mid-rollout (17 Nov).
+  - **What Google did:** the hub, `/brands/`, `/fuel-prices/newcastle/` and station pages that were "Submitted and indexed" became "Crawled, currently not indexed". Their last crawl was 17–21 Nov, so the decision came from old copies, and no change of ours (including PR #69) caused it.
+  - **Checked and fine:** 200s, no noindex, robots allows, canonicals agree. The homepage stays indexed.
+  - **Reading:** about 3,500 template pages on a new domain with no links. Google's quality systems hold that back until links and engagement say otherwise.
+  - **Response, same day:**
+    - Fewer, stronger pages in search (`THIN_DAYS`, `SUBURB_MIN`): 3,524 → 1,177 in the sitemap on live data, with every page still up and linked.
+    - Each Sydney station page gains "the past year in numbers" (`station_facts`), built from its own history.
+    - Next chance to be re-judged: the December 2026 core update.

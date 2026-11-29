@@ -49,6 +49,13 @@ NEAR_KM, STALE = 5.0, 7                             # "nearby" radius; a price o
 OUT_STALE = 20
 BRAND_MIN = 3
 DEAD = 30                                           # every price older than this: the page stays, but out of search (noindex)
+# Fewer, stronger pages in search (docs/SEO.md, 2026-11-30: most pages left the index when Google's November 2026 core
+# update finished). A station page is indexed once its main fuel has THIN_DAYS recorded days (outside Sydney, prices
+# began in mid-November 2026, so those pages join by themselves from mid-December); a suburb page once it has
+# SUBURB_MIN such stations, since a one-station suburb page repeats its station page. Every page stays up for visitors.
+THIN_DAYS = 30
+SUBURB_MIN = 2
+FACTS_DAYS = 60                                     # history a station needs before its page shows "the past year in numbers"
 PUBLISHED = "2026-11-17"                            # when the guides first went up (Article datePublished)
 # IndexNow (Bing, Yandex, Seznam, Naver; Bing feeds ChatGPT search and Copilot): the key is public by design, served at
 # /{key}.txt to prove the site is ours. indexnow.py submits the pages whose sitemap date changed after each deploy.
@@ -554,6 +561,36 @@ class Site:
         return bool(p and s.get("out") and num(p[1]) and STALE < p[1] <= OUT_STALE)
     dead = staticmethod(lambda s: all(num(p[1]) and p[1] > DEAD for p in s["p"].values()))   # nothing reported for a month
 
+    def recorded(self, s, f):
+        """Days with a price for fuel f in the station's history file, or None when there is no file (not judged thin)."""
+        h = ((self.details.get(s["id"]) or {}).get("hist") or {}).get(f)
+        return sum(1 for v in h if num(v) and 50 <= v <= 500) if isinstance(h, list) else None
+
+    def indexed(self, s):
+        """Whether a station's page goes in search: reporting, and not thin (THIN_DAYS of its main fuel, when known)."""
+        if self.dead(s): return False
+        n = self.recorded(s, s["main"])
+        return n is None or n >= THIN_DAYS
+
+    def aligned(self, s, f, days):
+        """The station's last `days` daily prices for fuel f beside the Sydney median of each day, with slips removed:
+        (mine, med, last day) or None. A price far from the day's Sydney median is a slip in the station's history (a fuel
+        stuck at an old price for weeks), dropped by the bounds export_api.py quarantines today's prices with."""
+        d = self.details.get(s["id"]) or {}
+        h = (d.get("hist") or {}).get(f)
+        if not isinstance(h, list) or not isodate(d.get("start")): return None
+        mine = h[-days:]
+        end = dt.date.fromisoformat(d["start"]) + dt.timedelta(days=len(h) - 1)
+        med = [None] * len(mine)
+        hh = ((self.history.get("hist") or {}).get(f) or {}).get("med")
+        if isinstance(hh, list) and isodate(self.history.get("start")) and not s.get("out"):
+            h0 = dt.date.fromisoformat(self.history["start"])
+            for i in range(len(mine)):
+                j = (end - dt.timedelta(days=len(mine) - 1 - i) - h0).days
+                if 0 <= j < len(hh) and num(hh[j]): med[i] = hh[j]
+        mine = [None if not num(v) or not 50 <= v <= 500 or (num(m) and not -45 <= v - m <= 80) else v for v, m in zip(mine, med)]
+        return mine, med, end
+
     def changed(self, pool):
         """The day the newest price among `pool` was reported (asof less its age in days): a sitemap lastmod for pages
         outside Sydney, whose content moves only with their prices. Sydney pages carry the day's forecast call, so they keep asof."""
@@ -940,28 +977,14 @@ class Site:
                "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": s["name"], "url": f"{self.site}/{s['url']}"}
                                    for i, s in enumerate(sorted(pool, key=lambda s: s["name"]))]}]
         self.page(path, "suburb", "/fuel-prices/:suburb/", title, desc, "\n".join(b for b in body if b),
-                  crumbs=[("Fuel prices", "fuel-prices/"), (label, path)], ld=ld, priority=0.7, index=not all(self.dead(s) for s in pool),
+                  crumbs=[("Fuel prices", "fuel-prices/"), (label, path)], ld=ld, priority=0.7, index=sum(map(self.indexed, pool)) >= SUBURB_MIN,
                   lastmod=self.changed(pool) if out_syd else None)
 
     def station_chart(self, s, f):
         """90 days of this station's price for fuel f against the Sydney median, plus a sentence on the range."""
-        d = self.details.get(s["id"]) or {}
-        h = (d.get("hist") or {}).get(f)
-        if not isinstance(h, list) or not d.get("start"): return ""
-        days = 90; mine = h[-days:]
-        vals = [v for v in mine if num(v)]
-        if len(vals) < 20: return ""
-        end = dt.date.fromisoformat(d["start"]) + dt.timedelta(days=len(h) - 1)
-        med = [None] * len(mine)
-        hh = ((self.history.get("hist") or {}).get(f) or {}).get("med")
-        if isinstance(hh, list) and self.history.get("start") and not s.get("out"):
-            h0 = dt.date.fromisoformat(self.history["start"])
-            for i in range(len(mine)):
-                j = (end - dt.timedelta(days=len(mine) - 1 - i) - h0).days
-                if 0 <= j < len(hh) and num(hh[j]): med[i] = hh[j]
-        # A price far from the day's Sydney median is a slip in the station's history (a fuel stuck at an old price for
-        # weeks): left out of the chart and the range, by the bounds export_api.py quarantines today's prices with
-        mine = [None if num(v) and num(m) and not -45 <= v - m <= 80 else v for v, m in zip(mine, med)]
+        a = self.aligned(s, f, 90)
+        if not a: return ""
+        mine, med, end = a
         vals = [v for v in mine if num(v)]
         if len(vals) < 20: return ""
         allv = vals + [v for v in med if num(v)]
@@ -979,6 +1002,54 @@ class Site:
                 f'<div class="card">{legend}{svg}</div>'
                 f"<p>Over the last {len(mine)} days {esc(NAME[f])} here has ranged from <b>{min(vals):.1f}c</b> to <b>{max(vals):.1f}c</b> a litre, "
                 f"averaging {sum(vals) / len(vals):.1f}c. {rank}</p>")
+
+    def station_facts(self, s, f):
+        """'The past year in numbers' for a Sydney station with FACTS_DAYS of history: its own figures, which no other
+        page has (the year's low and high, how often it beat the Sydney median, its rises, how soon it follows a jump)."""
+        a = self.aligned(s, f, 365)
+        if not a or s.get("out"): return ""
+        mine, med, end = a
+        got = [(i, v) for i, v in enumerate(mine) if num(v)]
+        if len(got) < FACTS_DAYS: return ""
+        day = lambda i: end - dt.timedelta(days=len(mine) - 1 - i)
+        span = (day(len(mine) - 1) - day(got[0][0])).days + 1
+        # prices are carried forward, so on a tie the first day is when the price was set
+        lo_i, lo = min(got, key=lambda x: (x[1], x[0])); hi_i, hi = max(got, key=lambda x: (x[1], -x[0]))
+        both = [(v, m) for v, m in zip(mine, med) if num(v) and num(m)]
+        rows = [("Lowest", f"{lo:.1f}c on {short_date(str(day(lo_i)))}{day(lo_i).strftime(' %Y') if day(lo_i).year != end.year else ''}"),
+                ("Highest", f"{hi:.1f}c on {short_date(str(day(hi_i)))}{day(hi_i).strftime(' %Y') if day(hi_i).year != end.year else ''}")]
+        line = []
+        if len(both) >= FACTS_DAYS and not (f == "DL" and s.get("pd")):
+            under = sum(v < m - 0.05 for v, m in both) / len(both)
+            rows.append(("Cheaper than the Sydney median", f"{under:.0%} of days"))
+            line.append(f"it was cheaper than the Sydney median on {under:.0%} of the {len(both)} days compared")
+        # rises: a day-on-day increase of 5c or more, over the last 90 days (the history is each day's last price)
+        last90 = [(i, v) for i, v in got if i >= len(mine) - 90]
+        ups = [(i, b - a_) for (j, a_), (i, b) in zip(last90, last90[1:]) if i == j + 1 and b - a_ >= 5]
+        if len(last90) >= 60:
+            if ups:
+                size = sorted(u for _, u in ups)[len(ups) // 2]
+                rows.append(("Price rises of 5c+ (90 days)", f"{len(ups)}, typically {size:.0f}c"))
+                rows.append(("Last rise", f"{short_date(str(day(ups[-1][0])))}, up {ups[-1][1]:.1f}c"))
+            else:
+                rows.append(("Price rises of 5c+ (90 days)", "none"))
+        m30 = dict(got).get(len(mine) - 31)
+        if num(m30) and num(mine[-1]):
+            g = mine[-1] - m30
+            rows.append(("Change over 30 days", "no change" if abs(g) < 0.05 else f"{'up' if g > 0 else 'down'} {abs(g):.1f}c"))
+        pr = (self.details.get(s["id"]) or {}).get("profile") or {}
+        # lag: median hours from a jump wave's start to this station's rise, over the jumps it joined (station_profile.py);
+        # under an hour it leads rather than follows, and the row would say nothing useful
+        if pr.get("n", 0) >= 5 and num(pr.get("lag")) and num(pr.get("part")) and pr["part"] >= 0.25 and pr["lag"] >= 1:
+            h = pr["lag"]; when = f"about {h:.0f} hours" if h < 36 else f"about {h / 24:.0f} days"
+            rows.append(("Rises after a Sydney price jump starts", f"usually {when} later" if pr["part"] >= 0.7 else f"when it joins, usually {when} later"))
+        table = ('<div class="scroll"><table><tbody>' + "".join(f'<tr><td>{esc(k)}</td><td class="n">{esc(v)}</td></tr>' for k, v in rows)
+                 + "</tbody></table></div>")
+        d0 = day(got[0][0]); yr = lambda x: f" {x.year}" if d0.year != end.year else ""
+        lead = (f"From {len(got)} days of {esc(NAME[f])} prices at {esc(s['name'])}, {short_date(str(d0))}{yr(d0)} to {short_date(str(end))}{yr(end)}: "
+                f"its price ranged from {lo:.1f}c to {hi:.1f}c a litre" + (f", and {line[0]}" if line else "") + ".")
+        head = "the past year in numbers" if span >= 330 else f"the last {span} days in numbers"
+        return f"<h2>{esc(s['name'])}: {head}</h2><p>{lead}</p>{table}"
 
     def station_recent(self, s, f):
         """For a station outside Sydney until it has the 20 days the chart needs (all-NSW prices began in mid-November 2026):
@@ -1075,6 +1146,7 @@ class Site:
                 notes.append("rarely joins Sydney’s price jumps, so its price stays steadier than most" if pr["part"] < 0.25
                              else "follows most of Sydney’s price jumps" if pr["part"] >= 0.7 else "joins some of Sydney’s price jumps")
             if notes: body.append(f"<p>From its price history, this station {' and '.join(notes)}.</p>")
+            body.append(self.station_facts(s, f0))
         body.append(self.station_chart(s, f0) or (self.station_recent(s, f0) if s.get("out") else ""))
         # 4 km in Sydney; in the country, wider until three stations have a price to compare (or 25 km)
         at = (s["la"], s["lo"]); rad = 4
@@ -1114,7 +1186,7 @@ class Site:
         crumbs = [("Fuel prices", "fuel-prices/")] + ([(REGION_TITLE[CANBERRA], self.region_url[CANBERRA])] if cbr and CANBERRA in self.regions else []) \
                  + ([(self.sub_label[s["sub"]], self.sub_url[s["sub"]])] if s["sub"] else [("Stations", "station/")]) + [(s["name"], s["url"])]
         self.page(s["url"], "station", "/station/:station/", title, desc, "\n".join(b for b in body if b), crumbs=crumbs, ld=[ld], priority=0.5,
-                  index=not self.dead(s), lastmod=self.changed([s]) if s.get("out") else None)
+                  index=self.indexed(s), lastmod=self.changed([s]) if s.get("out") else None)
 
     def fuel(self, f):
         up = "../../"; r = self.live[f]; nm = NAME[f]; path = f"fuel-prices/{FSLUG[f]}/"
@@ -2417,7 +2489,8 @@ class Site:
                   f"- One page per suburb: {u}/fuel-prices/{{suburb}}-{{postcode}}/ (for example {u}/fuel-prices/parramatta-2150/"
                   + (f", or in the ACT {u}/{self.sub_url[act_subs[0]]}" if act_subs else "") + ").",
                   f"- One page per station, listed at {u}/station/. Sydney stations also have a price history and their own fill-or-wait call.",
-                  f"- {u}/sitemap.xml lists every page except stations that have reported no price for over a month.", "",
+                  f"- {u}/sitemap.xml lists the pages offered to search engines: stations with at least {THIN_DAYS} days of prices that still report, "
+                  f"and suburbs with at least {SUBURB_MIN} of them. Every other page is still online and linked.", "",
                   "## Data", "",
                   f"- [stations.json]({u}/api/v1/stations.json): every station with today's price for each fuel.",
                   f"- [forecast.json]({u}/api/v1/forecast.json): the Sydney forecast for each fuel.",
