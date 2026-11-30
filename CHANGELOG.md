@@ -2,6 +2,25 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-11-30 — Search recovery: fewer, stronger pages in search; station pages get their own figures (branch `seo/recovery`)
+
+Most of the site left Google's index when the November 2026 core update finished (25 Nov Sydney time): impressions went from about 150 a day to under 20. The diagnosis is in `docs/SEO.md` → "Search Console readings", 2026-11-30.
+- **Fewer, stronger pages in search.** Every page stays online and linked, and the thin ones get `noindex` and leave the sitemap.
+  - **Stations:** a station page goes in search once its main fuel has 30 recorded days (`THIN_DAYS`, `Site.indexed`). With no history file, it isn't judged thin. Stations outside Sydney (about 15 days so far) join by themselves from about 18 Dec.
+  - **Suburbs:** a suburb page goes in search once it has 2 such stations (`SUBURB_MIN`). A one-station suburb page repeats its station page.
+  - **Effect on live data:** the sitemap goes from 3,524 to 1,177 pages (76 core, 204 suburbs, 898 stations).
+  - **IndexNow:** submits the removed addresses once, so Bing rechecks them.
+- **"The past year in numbers"** on Sydney station pages with 60+ days of history (`station_facts`, 853 pages today):
+  - the year's lowest and highest price, with dates;
+  - the share of days cheaper than the Sydney median;
+  - 5c+ rises in the last 90 days (count, typical size, last one);
+  - the 30-day change;
+  - how long after a Sydney jump starts it usually rises (`profile.lag`).
+
+  Slips (prices stuck far from the median) are left out by the chart's rule, now shared as `Site.aligned`. Station pages go from about 590 to 680 words.
+- `llms.txt` describes what the sitemap now lists.
+- **Checks:** pipeline tests 130 OK (3 skipped), with new tests for thin stations, one-station suburbs and the figures. A build from the live API (2,389 station files) gives the counts above.
+
 ## 2026-11-26 — Search: hub title says Sydney, a sitemap per page group (branch `seo/research-1126`)
 
 The first technical review of the launch, read through the Search Console API, PostHog and PageSpeed. Findings are in `docs/SEO.md` → "Search Console readings", and new keyword research in "Keyword research, 2026-11-26".
