@@ -153,7 +153,8 @@ class Built(unittest.TestCase):
         self.assertTrue(index.tag.endswith("sitemapindex"))
         kids = [s.find("s:loc", ns).text for s in index.findall("s:sitemap", ns)]
         self.assertEqual(kids, [f"https://checkbowser.app/sitemap-{g}.xml" for g in sp.SITEMAP_GROUPS])   # the sample has all three
-        self.assertTrue(all(s.find("s:lastmod", ns).text == ASOF for s in index.findall("s:sitemap", ns)))
+        # the app comparison carries the day its facts were checked (APPS_CHECKED), not the build day
+        self.assertEqual([s.find("s:lastmod", ns).text for s in index.findall("s:sitemap", ns)], [max(ASOF, sp.APPS_CHECKED), ASOF, ASOF])
         locs, urls = [], []
         for g in sp.SITEMAP_GROUPS:
             part = ET.parse(os.path.join(self.out, f"sitemap-{g}.xml")).getroot().findall("s:url", ns)
@@ -164,12 +165,32 @@ class Built(unittest.TestCase):
         self.assertEqual(len(locs), len(set(locs))); self.assertEqual(len(locs), self.report["pages"] + 1)
         for loc in locs[1:]:
             self.assertIn(os.path.join(loc[len("https://checkbowser.app/"):].replace("/", os.sep), "index.html"), self.pages, loc)
-        self.assertTrue(all(u.find("s:lastmod", ns).text == ASOF for u in urls))   # all Sydney here
+        lm = {u.find("s:loc", ns).text: u.find("s:lastmod", ns).text for u in urls}
+        self.assertEqual(lm.pop("https://checkbowser.app/fuel-price-apps-nsw/"), sp.APPS_CHECKED)
+        self.assertTrue(all(v == ASOF for v in lm.values()))   # all Sydney here
         self.assertEqual([sp.sitemap_group(p) for p in ("", "fuel-prices/", "fuel-prices/newcastle/", "fuel-prices/parramatta-2150/",
                                                          "fuel-price-forecast/2026-11-23/", "station/7-eleven-parramatta-1/")],
                          ["pages", "pages", "pages", "suburbs", "pages", "stations"])
         with open(os.path.join(self.out, "robots.txt")) as fh: robots = fh.read()
         self.assertIn("Sitemap: https://checkbowser.app/sitemap.xml", robots); self.assertNotIn("Disallow: /\n", robots)
+
+    def test_app_comparison_page(self):
+        t = self.page("fuel-price-apps-nsw")
+        self.assertIn("<h1>Fuel price apps for NSW, compared</h1>", t); self.assertIn("Bowser wrote this page and is one of the apps in it", t)
+        self.assertIn(f"Checked on {sp.long_date(sp.APPS_CHECKED)}", t)
+        for app in ("NSW FuelCheck", "PetrolSpy", "Fuel Map Australia", "My 7-Eleven", "PetrolPulse", "Fuel Daddy"): self.assertIn(app, t)
+        self.assertIn('"@type":"FAQPage"', t); self.assertIn('"dateModified":"2026-12-01"', t)
+        self.assertNotIn("github.com", t)
+        self.assertIn('<a href="../fuel-price-apps-nsw/">Fuel apps compared</a>', self.page("fuel-prices"))   # linked from every page's footer
+        with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as fh: self.assertIn("/fuel-price-apps-nsw/", fh.read())
+
+    def test_ai_source_lists_match(self):
+        """The dashboard and the search pages name the same assistants with the same matches (kept in step by hand)."""
+        grab = lambda src, start: dict(re.findall(r"(\w+): ['\"]([^'\"]+)['\"]", src[src.index(start):src.index("}", src.index(start))]))
+        seo = grab(sp.JS, "var AI = {")
+        with open(os.path.join(os.path.dirname(os.path.abspath(sp.__file__)), "template.html"), encoding="utf-8") as fh: dash = grab(fh.read(), "const AI = {")
+        self.assertEqual(seo, dash); self.assertIn("com.openai.chatgpt", seo["chatgpt"]); self.assertEqual(len(seo), 10)
+        self.assertIn("replace(/^www\\./", sp.JS)     # the JS regex, not a Python escape
 
     def test_station_page(self):
         t = self.page("station/7-eleven-parramatta-1")
@@ -579,7 +600,17 @@ class Pieces(unittest.TestCase):
             robots = rd("robots.txt")
             for bot in ("GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"): self.assertIn(f"User-agent: {bot}\n", robots)
             self.assertEqual(robots.count("Disallow:"), 2); self.assertNotIn("Disallow: /\n", robots)
+            # Content Signals in both groups, inside the group (after User-agent, before the rules)
+            self.assertEqual(robots.count("Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"), 2)
+            self.assertIn("User-agent: *\nContent-Signal:", robots); self.assertIn("User-agent: DuckAssistBot\nContent-Signal:", robots)
+            # the data files, described for agents: OpenAPI and the RFC 9727 catalog that points to it
+            spec = json.loads(rd("openapi.json"))
+            self.assertEqual(spec["openapi"], "3.1.0")
+            self.assertEqual(sorted(spec["paths"]), [f"/api/v1/{f}.json" for f in ("forecast", "meta", "stations", "track")])
+            cat = json.loads(rd(".well-known/api-catalog"))["linkset"][0]
+            self.assertEqual(cat["service-desc"][0]["href"], "https://checkbowser.app/openapi.json")
             llms = rd("llms.txt")
+            self.assertIn("(https://checkbowser.app/openapi.json)", llms)
             self.assertTrue(llms.startswith("# Bowser\n")); self.assertIn("Sydney Unleaded 91: median 213.6 cents per litre", llms)
             self.assertIn("(https://checkbowser.app/fuel-prices/newcastle/)", llms); self.assertNotIn("<", llms)
             sp.clear(out); self.assertEqual(os.listdir(out), [])

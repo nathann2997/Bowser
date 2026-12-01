@@ -2,6 +2,17 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-01 — AI assistants: who sends visitors, Content Signals, an API description, a fuel app comparison (branch `seo/aeo-free`)
+
+From a review of Cloudflare's AEO suite (August 2026) and other industry news this year; findings in `docs/SEO.md` → "Industry check, 2026-12-01". Only the free items; a weekly "do assistants name Bowser?" probe needs API spend and waits for the owner.
+- **Visits from AI assistants are counted** (`ai_source` on `$pageview`, dashboard and search pages). Set when the referrer is an assistant's site or Android app, or the address's `utm_source` names one (ChatGPT adds `utm_source=chatgpt.com`). Only the assistant's name is sent, never the query. Baseline: 0 such visits in the 60 days to 1 Dec. `docs/ANALYTICS_PLAN.md` has the values and a query.
+- **robots.txt says Content Signals** in both groups: `search=yes, ai-input=yes, ai-train=yes` (`SIGNALS`). Training crawlers were already allowed; this says so in the form Cloudflare's readiness check and others read. One line to change if the owner wants `ai-train=no`.
+- **`/openapi.json` and `/.well-known/api-catalog`** (RFC 9727) describe the four public JSON files for agents; `llms.txt` links them. Licence scoped: station prices CC BY-SA, the wholesale, Brent and AUD/USD figures in `forecast.json` point to `meta.json` `license.excluded`. Top-level fields only, so it can't drift from `export_api.py`.
+- **New page `/fuel-price-apps-nsw/`:** NSW FuelCheck, PetrolSpy, Fuel Map, My 7-Eleven, PetrolPulse, Fuel Daddy and Bowser compared (who runs it, where NSW prices come from, forecast, platforms, cost), "which one to use", and three quick answers with `FAQPage` data. Targets searches Google suggests: "petrol spy vs fuel check", "best fuel app nsw", "fuel price app nsw". Every fact about another app was checked on its own site or App Store listing on 1 Dec (`APPS_CHECKED`); the page says so and that Bowser wrote it. Its sitemap date and `dateModified` are that date, not the build day. Linked from every footer, the dashboard's links and `llms.txt`.
+- **Not done, on purpose:** Cloudflare's tools (the site isn't behind Cloudflare; Markdown for Agents needs a paid plan), more `llms.txt` or schema work (studies this year show no citation lift), IndexNow (already live since 21 Nov).
+- **Tests:** robots signals, the OpenAPI file and catalog, `clear()` leaving nothing, the comparison page and its sitemap date, and the two AI lists matching (132 pipeline tests pass). The AI matcher was checked in Node against 24 referrers and `utm_source` values (both copies).
+- **QA audit** (independent, before commit): no blockers. Fixed: a Python escape in the JS regex (`\\.`), a quick answer that claimed other apps' refresh rates (now only Bowser's lag and driver reports), "no ads" for FuelCheck (not checked), Fuel Map's source (government feeds, not named as FuelCheck), the 7-Eleven lock wording (up to five stores within 250 km), `replay` in the track.json description, and a test that hard-coded the checked date.
+
 ## 2026-11-30 — Search recovery: fewer, stronger pages in search; station pages get their own figures (branch `seo/recovery`)
 
 Most of the site left Google's index when the November 2026 core update finished (25 Nov Sydney time): impressions went from about 150 a day to under 20. The diagnosis is in `docs/SEO.md` → "Search Console readings", 2026-11-30.

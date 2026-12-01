@@ -1571,9 +1571,21 @@ function render(){
 render(); renderFresh();
 document.documentElement.classList.remove("boot");   // the first render is in: show the page (see the <head>)
 // One pageview per load, with where the visit came from (the site's own domain only, never the address)
+const refHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname : "$direct"; } catch { return "$direct"; } })();
+// A visit sent by an AI assistant: known from the referrer (an Android app sends android-app://<package>/, so its package), or from the utm_source an assistant adds to its links (ChatGPT
+// adds utm_source=chatgpt.com). Only the assistant's name is sent. seo_pages.py (JS) has the same list; keep the two in step.
+const AI = {chatgpt: "chatgpt chatgpt.com chat.openai.com com.openai.chatgpt", perplexity: "perplexity perplexity.ai ai.perplexity.app.android", claude: "claude claude.ai com.anthropic.claude",
+  gemini: "gemini gemini.google.com bard.google.com com.google.android.apps.bard", copilot: "copilot copilot.microsoft.com copilot.com com.microsoft.copilot", deepseek: "chat.deepseek.com",
+  grok: "grok.com", meta_ai: "meta.ai", mistral: "chat.mistral.ai", you: "you.com"};
+const aiOf = (v) => {
+  v = String(v || "").toLowerCase().replace(/^www\./, "");
+  for (const k in AI) if (AI[k].split(" ").some(d => v === d || v.endsWith("." + d))) return k;
+  return null;
+};
+const aiSource = aiOf(refHost) || aiOf((() => { try { return new URLSearchParams(location.search).get("utm_source"); } catch { return null; } })());
 track("$pageview", {
   fuel: state.fuel, view: state.view, hasArea: !!(state.area && !state.area.missing), pins: pins.length,
-  $referring_domain: (() => { try { return document.referrer ? new URL(document.referrer).hostname : "$direct"; } catch { return "$direct"; } })(),
+  $referring_domain: refHost, ...(aiSource ? {ai_source: aiSource} : {}),
 });
 addEventListener("pagehide", () => track("$pageleave"), {once: true});
 const rerender = () => { renderMain(); renderBT(); if (map) map.setStyle(mapStyle(), {diff:false}); };   // style.load re-adds the clusters
