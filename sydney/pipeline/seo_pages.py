@@ -20,8 +20,9 @@ tests (test_seo_pages.py) run it on small made-up dicts. docs/SEO.md has the key
   OUT/7-eleven-fuel-price-lock/       guide: whether to lock today (the forecast), how the lock works, today's 7-Eleven prices
   OUT/woolworths-fuel-discount/, OUT/coles-fuel-docket/   a supermarket docket each: where it works, today's prices before and after
   OUT/nsw-fuelcheck/                  guide: what NSW FuelCheck is and how Bowser uses it
+  OUT/fuel-price-apps-nsw/            guide: fuel price apps for NSW compared (facts checked APPS_CHECKED)
   OUT/about/, OUT/privacy/            who runs the site, what is counted
-  OUT/404.html, OUT/robots.txt, OUT/sitemap.xml, OUT/llms.txt (a plain summary for AI assistants)
+  OUT/404.html, OUT/robots.txt, OUT/sitemap.xml (an index of sitemap-{pages,suburbs,stations}.xml), OUT/llms.txt (a plain summary for AI assistants), OUT/openapi.json and OUT/.well-known/api-catalog (the data files, for agents)
 
 Links between pages are relative (../), so the site also works under a sub-path; canonical, Open Graph and sitemap
 addresses use SITE. Each page carries a hash Content-Security-Policy for its one style block and one script (the
@@ -39,7 +40,7 @@ SHORT = {"U91": "U91", "E10": "E10", "P95": "95", "P98": "98", "DL": "Diesel"}
 FSLUG = {"U91": "unleaded-91", "E10": "e10", "P95": "premium-95", "P98": "premium-98", "DL": "diesel"}
 TONE = {"now": "act", "by": "act", "wait": "wait", "hi": "wait", "up": "act", "down": "wait"}   # anything else: calm
 OWN = ["fuel-prices", "station", "brands", "fuel-price-forecast", "petrol-price-cycle", "best-day-to-buy-petrol", "petrol-prices-christmas",
-       "petrol-deals-sydney", "7-eleven-fuel-price-lock", "woolworths-fuel-discount", "coles-fuel-docket", "nsw-fuelcheck", "about", "privacy", "badge"]
+       "petrol-deals-sydney", "7-eleven-fuel-price-lock", "woolworths-fuel-discount", "coles-fuel-docket", "nsw-fuelcheck", "fuel-price-apps-nsw", "about", "privacy", "badge"]
 DOW = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 STATIC = ["favicon.svg", "apple-touch-icon.png", "og.png"]
 TANK = 50                                           # litres, for "a fill costs"
@@ -49,6 +50,14 @@ NEAR_KM, STALE = 5.0, 7                             # "nearby" radius; a price o
 OUT_STALE = 20
 BRAND_MIN = 3
 DEAD = 30                                           # every price older than this: the page stays, but out of search (noindex)
+# Fewer, stronger pages in search (docs/SEO.md, 2026-11-30: most pages left the index when Google's November 2026 core
+# update finished). A station page is indexed once its main fuel has THIN_DAYS recorded days (outside Sydney, prices
+# began in mid-November 2026, so those pages join by themselves from mid-December); a suburb page once it has
+# SUBURB_MIN such stations, since a one-station suburb page repeats its station page. Every page stays up for visitors.
+THIN_DAYS = 30
+SUBURB_MIN = 2
+FACTS_DAYS = 60                                     # history a station needs before its page shows "the past year in numbers"
+APPS_CHECKED = "2026-12-01"                         # when the fuel app comparison's facts were last checked (Site.apps)
 PUBLISHED = "2026-11-17"                            # when the guides first went up (Article datePublished)
 # IndexNow (Bing, Yandex, Seznam, Naver; Bing feeds ChatGPT search and Copilot): the key is public by design, served at
 # /{key}.txt to prove the site is ours. indexnow.py submits the pages whose sitemap date changed after each deploy.
@@ -122,6 +131,7 @@ NSW_SIDE, ACT_OTHER = "Queanbeyan and surrounds (NSW)", "Elsewhere in the ACT"
 NO_CBR_FORECAST = ("No. Bowser’s forecast is built on Sydney prices and covers Sydney only. For Canberra, Bowser shows today’s prices "
                    "so you can compare stations.")
 STATES = [{"@type": "State", "name": "New South Wales"}, {"@type": "State", "name": "Australian Capital Territory"}]   # schema.org areaServed
+SIGNALS = "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"   # robots.txt; see Site.finish
 # Crawlers named so their owners' own "is this site open to us" checks pass; the rules are the same for everyone.
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
            "Google-Extended", "Applebot-Extended", "Amazonbot", "meta-externalagent", "CCBot", "Bingbot", "DuckAssistBot"]
@@ -299,7 +309,21 @@ JS = """(function () {
   };
   var ref = null;
   try { ref = document.referrer ? new URL(document.referrer).hostname : null; } catch (e) {}
-  track('$pageview', { $referring_domain: ref });
+  // A visit sent by an AI assistant (docs/ANALYTICS_PLAN.md): known from the referrer, or from the utm_source an assistant
+  // adds to its links (ChatGPT adds utm_source=chatgpt.com). Only the assistant's name is sent, never the address.
+  // template.html (the dashboard) has the same list; keep the two in step.
+  var AI = { chatgpt: 'chatgpt chatgpt.com chat.openai.com com.openai.chatgpt', perplexity: 'perplexity perplexity.ai ai.perplexity.app.android', claude: 'claude claude.ai com.anthropic.claude',
+    gemini: 'gemini gemini.google.com bard.google.com com.google.android.apps.bard', copilot: 'copilot copilot.microsoft.com copilot.com com.microsoft.copilot', deepseek: 'chat.deepseek.com',
+    grok: 'grok.com', meta_ai: 'meta.ai', mistral: 'chat.mistral.ai', you: 'you.com' };
+  var aiOf = function (v) {
+    v = String(v || '').toLowerCase().replace(/^www\\./, '');
+    for (var k in AI) { var d = AI[k].split(' '); for (var i = 0; i < d.length; i++) if (v === d[i] || v.slice(-d[i].length - 1) === '.' + d[i]) return k; }
+    return null;
+  };
+  var utm = null;
+  try { utm = new URLSearchParams(location.search).get('utm_source'); } catch (e) {}
+  var ai = aiOf(ref) || aiOf(utm);
+  track('$pageview', ai ? { $referring_domain: ref, ai_source: ai } : { $referring_domain: ref });
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[data-cta]') : null;
     if (a) track('seo.cta', { cta: a.getAttribute('data-cta') });
@@ -553,6 +577,36 @@ class Site:
         p = s["p"].get(f)
         return bool(p and s.get("out") and num(p[1]) and STALE < p[1] <= OUT_STALE)
     dead = staticmethod(lambda s: all(num(p[1]) and p[1] > DEAD for p in s["p"].values()))   # nothing reported for a month
+
+    def recorded(self, s, f):
+        """Days with a price for fuel f in the station's history file, or None when there is no file (not judged thin)."""
+        h = ((self.details.get(s["id"]) or {}).get("hist") or {}).get(f)
+        return sum(1 for v in h if num(v) and 50 <= v <= 500) if isinstance(h, list) else None
+
+    def indexed(self, s):
+        """Whether a station's page goes in search: reporting, and not thin (THIN_DAYS of its main fuel, when known)."""
+        if self.dead(s): return False
+        n = self.recorded(s, s["main"])
+        return n is None or n >= THIN_DAYS
+
+    def aligned(self, s, f, days):
+        """The station's last `days` daily prices for fuel f beside the Sydney median of each day, with slips removed:
+        (mine, med, last day) or None. A price far from the day's Sydney median is a slip in the station's history (a fuel
+        stuck at an old price for weeks), dropped by the bounds export_api.py quarantines today's prices with."""
+        d = self.details.get(s["id"]) or {}
+        h = (d.get("hist") or {}).get(f)
+        if not isinstance(h, list) or not isodate(d.get("start")): return None
+        mine = h[-days:]
+        end = dt.date.fromisoformat(d["start"]) + dt.timedelta(days=len(h) - 1)
+        med = [None] * len(mine)
+        hh = ((self.history.get("hist") or {}).get(f) or {}).get("med")
+        if isinstance(hh, list) and isodate(self.history.get("start")) and not s.get("out"):
+            h0 = dt.date.fromisoformat(self.history["start"])
+            for i in range(len(mine)):
+                j = (end - dt.timedelta(days=len(mine) - 1 - i) - h0).days
+                if 0 <= j < len(hh) and num(hh[j]): med[i] = hh[j]
+        mine = [None if not num(v) or not 50 <= v <= 500 or (num(m) and not -45 <= v - m <= 80) else v for v, m in zip(mine, med)]
+        return mine, med, end
 
     def changed(self, pool):
         """The day the newest price among `pool` was reported (asof less its age in days): a sitemap lastmod for pages
@@ -815,7 +869,7 @@ class Site:
 <footer>
 <nav aria-label="Fuels">{fuels}</nav>
 <nav aria-label="Guides">{guides}</nav>
-<nav aria-label="More"><a href="{up}fuel-prices/">{"NSW and ACT" if self.any_out else "Sydney"} fuel prices</a><a href="{up}station/">All stations</a><a href="{up}nsw-fuelcheck/">About NSW FuelCheck</a><a href="{up}badge/">Free badge for your site</a><a href="{up}about/">About Bowser</a><a href="{up}privacy/">Privacy</a></nav>
+<nav aria-label="More"><a href="{up}fuel-prices/">{"NSW and ACT" if self.any_out else "Sydney"} fuel prices</a><a href="{up}station/">All stations</a><a href="{up}nsw-fuelcheck/">About NSW FuelCheck</a><a href="{up}fuel-price-apps-nsw/">Fuel apps compared</a><a href="{up}badge/">Free badge for your site</a><a href="{up}about/">About Bowser</a><a href="{up}privacy/">Privacy</a></nav>
 <div>{SOURCES}</div>
 <div>Prices as reported to FuelCheck for {esc(self.day)}; a station can change its price at any time, so check the board before you fill. Forecasts are estimates for planning, not financial advice.</div>
 <div>Visits are counted anonymously: no cookies, and never your location, your area or your IP address.</div>
@@ -940,28 +994,14 @@ class Site:
                "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": s["name"], "url": f"{self.site}/{s['url']}"}
                                    for i, s in enumerate(sorted(pool, key=lambda s: s["name"]))]}]
         self.page(path, "suburb", "/fuel-prices/:suburb/", title, desc, "\n".join(b for b in body if b),
-                  crumbs=[("Fuel prices", "fuel-prices/"), (label, path)], ld=ld, priority=0.7, index=not all(self.dead(s) for s in pool),
+                  crumbs=[("Fuel prices", "fuel-prices/"), (label, path)], ld=ld, priority=0.7, index=sum(map(self.indexed, pool)) >= SUBURB_MIN,
                   lastmod=self.changed(pool) if out_syd else None)
 
     def station_chart(self, s, f):
         """90 days of this station's price for fuel f against the Sydney median, plus a sentence on the range."""
-        d = self.details.get(s["id"]) or {}
-        h = (d.get("hist") or {}).get(f)
-        if not isinstance(h, list) or not d.get("start"): return ""
-        days = 90; mine = h[-days:]
-        vals = [v for v in mine if num(v)]
-        if len(vals) < 20: return ""
-        end = dt.date.fromisoformat(d["start"]) + dt.timedelta(days=len(h) - 1)
-        med = [None] * len(mine)
-        hh = ((self.history.get("hist") or {}).get(f) or {}).get("med")
-        if isinstance(hh, list) and self.history.get("start") and not s.get("out"):
-            h0 = dt.date.fromisoformat(self.history["start"])
-            for i in range(len(mine)):
-                j = (end - dt.timedelta(days=len(mine) - 1 - i) - h0).days
-                if 0 <= j < len(hh) and num(hh[j]): med[i] = hh[j]
-        # A price far from the day's Sydney median is a slip in the station's history (a fuel stuck at an old price for
-        # weeks): left out of the chart and the range, by the bounds export_api.py quarantines today's prices with
-        mine = [None if num(v) and num(m) and not -45 <= v - m <= 80 else v for v, m in zip(mine, med)]
+        a = self.aligned(s, f, 90)
+        if not a: return ""
+        mine, med, end = a
         vals = [v for v in mine if num(v)]
         if len(vals) < 20: return ""
         allv = vals + [v for v in med if num(v)]
@@ -979,6 +1019,54 @@ class Site:
                 f'<div class="card">{legend}{svg}</div>'
                 f"<p>Over the last {len(mine)} days {esc(NAME[f])} here has ranged from <b>{min(vals):.1f}c</b> to <b>{max(vals):.1f}c</b> a litre, "
                 f"averaging {sum(vals) / len(vals):.1f}c. {rank}</p>")
+
+    def station_facts(self, s, f):
+        """'The past year in numbers' for a Sydney station with FACTS_DAYS of history: its own figures, which no other
+        page has (the year's low and high, how often it beat the Sydney median, its rises, how soon it follows a jump)."""
+        a = self.aligned(s, f, 365)
+        if not a or s.get("out"): return ""
+        mine, med, end = a
+        got = [(i, v) for i, v in enumerate(mine) if num(v)]
+        if len(got) < FACTS_DAYS: return ""
+        day = lambda i: end - dt.timedelta(days=len(mine) - 1 - i)
+        span = (day(len(mine) - 1) - day(got[0][0])).days + 1
+        # prices are carried forward, so on a tie the first day is when the price was set
+        lo_i, lo = min(got, key=lambda x: (x[1], x[0])); hi_i, hi = max(got, key=lambda x: (x[1], -x[0]))
+        both = [(v, m) for v, m in zip(mine, med) if num(v) and num(m)]
+        rows = [("Lowest", f"{lo:.1f}c on {short_date(str(day(lo_i)))}{day(lo_i).strftime(' %Y') if day(lo_i).year != end.year else ''}"),
+                ("Highest", f"{hi:.1f}c on {short_date(str(day(hi_i)))}{day(hi_i).strftime(' %Y') if day(hi_i).year != end.year else ''}")]
+        line = []
+        if len(both) >= FACTS_DAYS and not (f == "DL" and s.get("pd")):
+            under = sum(v < m - 0.05 for v, m in both) / len(both)
+            rows.append(("Cheaper than the Sydney median", f"{under:.0%} of days"))
+            line.append(f"it was cheaper than the Sydney median on {under:.0%} of the {len(both)} days compared")
+        # rises: a day-on-day increase of 5c or more, over the last 90 days (the history is each day's last price)
+        last90 = [(i, v) for i, v in got if i >= len(mine) - 90]
+        ups = [(i, b - a_) for (j, a_), (i, b) in zip(last90, last90[1:]) if i == j + 1 and b - a_ >= 5]
+        if len(last90) >= 60:
+            if ups:
+                size = sorted(u for _, u in ups)[len(ups) // 2]
+                rows.append(("Price rises of 5c+ (90 days)", f"{len(ups)}, typically {size:.0f}c"))
+                rows.append(("Last rise", f"{short_date(str(day(ups[-1][0])))}, up {ups[-1][1]:.1f}c"))
+            else:
+                rows.append(("Price rises of 5c+ (90 days)", "none"))
+        m30 = dict(got).get(len(mine) - 31)
+        if num(m30) and num(mine[-1]):
+            g = mine[-1] - m30
+            rows.append(("Change over 30 days", "no change" if abs(g) < 0.05 else f"{'up' if g > 0 else 'down'} {abs(g):.1f}c"))
+        pr = (self.details.get(s["id"]) or {}).get("profile") or {}
+        # lag: median hours from a jump wave's start to this station's rise, over the jumps it joined (station_profile.py);
+        # under an hour it leads rather than follows, and the row would say nothing useful
+        if pr.get("n", 0) >= 5 and num(pr.get("lag")) and num(pr.get("part")) and pr["part"] >= 0.25 and pr["lag"] >= 1:
+            h = pr["lag"]; when = f"about {h:.0f} hours" if h < 36 else f"about {h / 24:.0f} days"
+            rows.append(("Rises after a Sydney price jump starts", f"usually {when} later" if pr["part"] >= 0.7 else f"when it joins, usually {when} later"))
+        table = ('<div class="scroll"><table><tbody>' + "".join(f'<tr><td>{esc(k)}</td><td class="n">{esc(v)}</td></tr>' for k, v in rows)
+                 + "</tbody></table></div>")
+        d0 = day(got[0][0]); yr = lambda x: f" {x.year}" if d0.year != end.year else ""
+        lead = (f"From {len(got)} days of {esc(NAME[f])} prices at {esc(s['name'])}, {short_date(str(d0))}{yr(d0)} to {short_date(str(end))}{yr(end)}: "
+                f"its price ranged from {lo:.1f}c to {hi:.1f}c a litre" + (f", and {line[0]}" if line else "") + ".")
+        head = "the past year in numbers" if span >= 330 else f"the last {span} days in numbers"
+        return f"<h2>{esc(s['name'])}: {head}</h2><p>{lead}</p>{table}"
 
     def station_recent(self, s, f):
         """For a station outside Sydney until it has the 20 days the chart needs (all-NSW prices began in mid-November 2026):
@@ -1075,6 +1163,7 @@ class Site:
                 notes.append("rarely joins Sydney’s price jumps, so its price stays steadier than most" if pr["part"] < 0.25
                              else "follows most of Sydney’s price jumps" if pr["part"] >= 0.7 else "joins some of Sydney’s price jumps")
             if notes: body.append(f"<p>From its price history, this station {' and '.join(notes)}.</p>")
+            body.append(self.station_facts(s, f0))
         body.append(self.station_chart(s, f0) or (self.station_recent(s, f0) if s.get("out") else ""))
         # 4 km in Sydney; in the country, wider until three stations have a price to compare (or 25 km)
         at = (s["la"], s["lo"]); rad = 4
@@ -1114,7 +1203,7 @@ class Site:
         crumbs = [("Fuel prices", "fuel-prices/")] + ([(REGION_TITLE[CANBERRA], self.region_url[CANBERRA])] if cbr and CANBERRA in self.regions else []) \
                  + ([(self.sub_label[s["sub"]], self.sub_url[s["sub"]])] if s["sub"] else [("Stations", "station/")]) + [(s["name"], s["url"])]
         self.page(s["url"], "station", "/station/:station/", title, desc, "\n".join(b for b in body if b), crumbs=crumbs, ld=[ld], priority=0.5,
-                  index=not self.dead(s), lastmod=self.changed([s]) if s.get("out") else None)
+                  index=self.indexed(s), lastmod=self.changed([s]) if s.get("out") else None)
 
     def fuel(self, f):
         up = "../../"; r = self.live[f]; nm = NAME[f]; path = f"fuel-prices/{FSLUG[f]}/"
@@ -1186,11 +1275,12 @@ class Site:
         r = self.live.get("U91") or next(iter(self.live.values()))
         f0 = r["fuel"]; v = (r.get("verdict") or {}).get("head", ""); nsw = self.any_out
         place = "NSW and ACT" if nsw else "Sydney"
-        # "Check" leads: people search "nsw fuel price check" (Search Console, Nov 2026), and the brand is Check Bowser.
+        # "fuel price check" stays: people search "nsw fuel price check" (Search Console, Nov 2026), and the brand is Check Bowser.
         # Never "FuelCheck" first: that is the government's service (docs/SEO.md)
-        # "today" gives way to "and ACT" so the title stays at 65 (docs/MARKETING_NSW_ACT.md A1); the median and call stay Sydney's
-        title = f"Check NSW and ACT fuel prices: cheapest petrol by suburb | Bowser" if nsw else "Check Sydney fuel prices today: cheapest petrol by suburb | Bowser"
-        desc = (f"{place} petrol prices for {self.sday}: Sydney {NAME[f0]} median {c1(r['now'])}c/L, Bowser’s Sydney call: {(v or 'no call today').lower()}. "
+        # "Sydney" leads since 2026-11-26: "fuel price sydney" was the top query and went to /brands/, whose title says Sydney
+        # and this one didn't (docs/SEO.md, Search Console readings). 66 characters, keeping "& ACT" (docs/MARKETING_NSW_ACT.md A1)
+        title = "Sydney, NSW & ACT fuel price check: cheapest petrol today | Bowser" if nsw else "Sydney fuel price check: cheapest petrol today | Bowser"
+        desc = (f"{'Sydney, NSW and ACT' if nsw else place} petrol prices for {self.sday}: Sydney {NAME[f0]} median {c1(r['now'])}c/L, Bowser’s Sydney call: {(v or 'no call today').lower()}. "
                 f"Cheapest fuel in {len(self.subs):,} suburbs.")
         desc = desc + " From NSW FuelCheck." if len(desc) <= 135 else clip(desc, 155)
         body = [f"<h1>{place} fuel prices today</h1>",
@@ -2355,17 +2445,99 @@ class Site:
                   "A free image for news and community sites that shows where Sydney is in its petrol price cycle today. No script, no tracking; updates itself.",
                   "\n".join(b for b in body if b), crumbs=[("Badge", "badge/")], priority=0.3)
 
+    def apps(self):
+        """Fuel price apps for NSW compared (fuel-price-apps-nsw/): what each one is, where its prices come from, and which ones
+        forecast. Every fact about another app was checked on its own site or App Store listing on APPS_CHECKED; recheck them
+        before changing that date (docs/SEO.md). Static apart from the links, so its lastmod and dateModified are APPS_CHECKED."""
+        up = "../"
+        ext = lambda href, text: f'<a href="{href}" rel="noopener">{text}</a>'
+        cols = ["App", "Who runs it", "Where its NSW prices come from", "Forecast or fill-or-wait call", "Platforms", "Cost"]
+        rows = [
+            ("<b>Bowser</b> (this site)", "An independent project", "NSW FuelCheck, read several times a day",
+             f'Yes, for Sydney only: a daily call for each fuel and each station, with a <a href="{up}fuel-price-forecast/accuracy/">public track record</a>'
+             if self.has_acc else "Yes, for Sydney only: a daily call for each fuel and each station",
+             "Website; Android app in testing", "Free, no ads"),
+            (ext("https://www.fuelcheck.nsw.gov.au/", "NSW FuelCheck"), "NSW Government",
+             "Its own: stations must report their prices to it", "No. Shows which day of the week has been cheapest", "Website, iPhone, Android", "Free"),
+            (ext("https://www.petrolspy.com.au/", "PetrolSpy"), "Pinecone Software", "NSW FuelCheck, plus reports from users",
+             "No. Cycle graphs and “best time to buy” notifications", "Website, iPhone, Android", "Free with ads; paid version without"),
+            ("Fuel Map Australia", "WikiCamps", "Government price feeds, plus reports from users", "No", "iPhone, Android", "Free with ads; paid version without"),
+            (ext("https://www.7eleven.com.au/fuel-price-lock-terms", "My 7-Eleven"), "7-Eleven", "7-Eleven stores only", "No. Fuel Price Lock holds a price for 7 days instead",
+             "iPhone, Android", "Free"),
+            (ext("https://www.petrolpulse.com.au/", "PetrolPulse"), "PetrolPulse (Melbourne)", "State government price feeds",
+             f'Yes: a daily fill-or-wait call for capital cities and some regional ones, including Sydney and Newcastle, with an {ext("https://www.petrolpulse.com.au/forecast-accuracy", "accuracy page")}',
+             "Website, iPhone, Android", "Free"),
+            (ext("https://fueldaddy.com.au/", "Fuel Daddy"), "Fuel Daddy", "State government price feeds, including NSW FuelCheck",
+             "Yes: fill now, soon or wait for 32 cities, including Sydney, Newcastle and Wollongong; no published track record", "Website, iPhone (Android coming)", "Free, no ads"),
+        ]
+        table = ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{c}</th>" for c in cols) + "</tr></thead><tbody>"
+                 + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>")
+        qa = [("Is PetrolSpy or FuelCheck better in NSW?",
+               "For a price in NSW they show much the same thing: every NSW station must report its prices to FuelCheck, and PetrolSpy uses FuelCheck’s data in NSW. "
+               "FuelCheck is the official source and is free. PetrolSpy adds other states, reports from users and price-cycle graphs, with ads unless you pay."),
+              ("Which fuel app tells you when to fill up?",
+               "Bowser, PetrolPulse and Fuel Daddy each give a fill-now-or-wait call. Bowser’s covers Sydney only and is scored against what prices did next; "
+               "PetrolPulse and Fuel Daddy cover more cities. FuelCheck, PetrolSpy, Fuel Map and the 7-Eleven app show prices but don’t forecast them."),
+              ("Do fuel apps show different prices for the same station?",
+               "Most NSW prices in these apps come from FuelCheck, so they usually agree. Apps that take reports from drivers can show a price that a driver reported "
+               "rather than the station, and Bowser reads FuelCheck several times a day, so it can be a few hours behind. The price on the station’s board is the one you pay.")]
+        fq, fq_ld = self.faq(qa)
+        body = ["<h1>Fuel price apps for NSW, compared</h1>",
+                '<p class="lead">In NSW every fuel app starts from the same prices, because every service station must report its prices to the NSW Government’s FuelCheck. '
+                "What differs is what each app adds: reports from other drivers, a price lock, or a call on whether to fill up now or wait.</p>",
+                f'<p class="small">Checked on {long_date(APPS_CHECKED)} from each app’s own website and App Store listing. Bowser wrote this page and is one of the apps in it. '
+                f'Spotted something out of date? <a href="{up}about/">Tell us</a>.</p>',
+                "<h2>The apps side by side</h2>", table,
+                "<h2>Which one to use</h2>",
+                "<ul><li><b>For the price right now, near you:</b> FuelCheck is the official source; PetrolSpy and Fuel Map show the same NSW prices on a map, and cover other states too.</li>"
+                "<li><b>For 7-Eleven stations:</b> the 7-Eleven app’s Fuel Price Lock holds the best price among up to five 7-Eleven stores within 250 km for 7 days. "
+                f'Bowser’s <a href="{up}7-eleven-fuel-price-lock/">7-Eleven Fuel Price Lock page</a> says whether today is a good day to lock.</li>'
+                f'<li><b>For whether to fill up today in Sydney:</b> Bowser’s <a href="{up}">fill-or-wait call</a> is made each day from a forecast of the next 14 days, and every call is checked a week later'
+                + (f' (see <a href="{up}fuel-price-forecast/accuracy/">how accurate it has been</a>).' if self.has_acc else ".") + "</li>"
+                "<li><b>Outside NSW:</b> PetrolSpy, Fuel Map, PetrolPulse and Fuel Daddy cover other states. Bowser and FuelCheck cover NSW and the ACT stations that report to FuelCheck.</li></ul>",
+                "<h2>Forecasts: what to check</h2>",
+                "<p>A fill-or-wait call is only as useful as its record. Look for a record of live calls, each scored after the fact, not only a replay of past data, and for the size of the misses in cents, not just a share of calls marked right. "
+                f'Bowser publishes both on its <a href="{up}fuel-price-forecast/accuracy/">accuracy page</a>.</p>' if self.has_acc else
+                "<p>A fill-or-wait call is only as useful as its record. Look for a record of live calls, each scored after the fact, not only a replay of past data, and for the size of the misses in cents, not just a share of calls marked right.</p>",
+                fq,
+                f'<div class="row"><a class="btn" href="{up}" data-cta="apps-map">Open Bowser’s live map</a><a href="{up}nsw-fuelcheck/">Bowser and NSW FuelCheck</a></div>',
+                self.sources_p()]
+        t = "NSW fuel price apps compared: FuelCheck vs PetrolSpy and more | Bowser"
+        d = ("NSW fuel price apps compared: NSW FuelCheck, PetrolSpy, Fuel Map, My 7-Eleven, PetrolPulse, Fuel Daddy and Bowser. Where their prices come from, "
+             "which ones forecast, and which to use.")
+        ld = [{"@context": "https://schema.org", "@type": "Article", "headline": "Fuel price apps for NSW, compared", "description": d,
+               "datePublished": APPS_CHECKED, "dateModified": APPS_CHECKED, "mainEntityOfPage": f"{self.site}/fuel-price-apps-nsw/", "image": f"{self.site}/og.png",
+               "author": {"@type": "Organization", "name": "Bowser", "url": self.site + "/"},
+               "publisher": {"@type": "Organization", "name": "Bowser", "url": self.site + "/"}}, fq_ld]
+        self.page("fuel-price-apps-nsw/", "apps", "/fuel-price-apps-nsw/", t, d, "\n".join(body), crumbs=[("Fuel price apps", "fuel-price-apps-nsw/")],
+                  ld=ld, priority=0.7, lastmod=APPS_CHECKED)
+
     def finish(self):
         """robots.txt, sitemap.xml (the dashboard's address first) and llms.txt (a plain summary for AI assistants)."""
-        rules = "Allow: /\nDisallow: /api/v1/station/\n"   # the per-station JSON files are the app's, one per station page here
+        # Content Signals (contentsignals.org, read by Cloudflare and others): yes to search, to answering questions from
+        # these pages (ai-input) and to training (ai-train). The file already lets GPTBot, CCBot and Google-Extended (the
+        # training crawlers) in; this says the same thing in words, so an assistant that has learned about Bowser can name
+        # it. A signal, not a lock: to refuse training, set ai-train=no in SIGNALS.
+        rules = SIGNALS + "Allow: /\nDisallow: /api/v1/station/\n"   # the per-station JSON files are the app's, one per station page here
         with open(os.path.join(self.out, "robots.txt"), "w", encoding="utf-8") as fh:
             fh.write("# Everyone is welcome, search engines and AI assistants alike. Prices are CC BY-SA 3.0 AU: credit NSW FuelCheck and Bowser.\n"
+                     "# Content-Signal: search = list pages in search results; ai-input = use them to answer a question; ai-train = train a model.\n"
                      f"User-agent: *\n{rules}\n" + "".join(f"User-agent: {b}\n" for b in AI_BOTS) + f"{rules}\nSitemap: {self.site}/sitemap.xml\n")
+        # sitemap.xml is an index of one sitemap per page group, so Search Console reports indexing for each group
+        # (docs/SEO.md); the dashboard's address comes first in sitemap-pages.xml
         rows = [("", 1.0, self.asof)] + self.urls
+        head = '<?xml version="1.0" encoding="UTF-8"?>\n'
+        index = []
+        for g in SITEMAP_GROUPS:
+            part = [r for r in rows if sitemap_group(r[0]) == g]
+            if not part: continue
+            with open(os.path.join(self.out, f"sitemap-{g}.xml"), "w", encoding="utf-8") as fh:
+                fh.write(head + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                         + "".join(f"<url><loc>{esc(self.site + '/' + p)}</loc><lastmod>{lm}</lastmod><priority>{pr:.1f}</priority></url>\n" for p, pr, lm in part)
+                         + "</urlset>\n")
+            index.append(f"<sitemap><loc>{esc(self.site)}/sitemap-{g}.xml</loc><lastmod>{max(lm for _, _, lm in part)}</lastmod></sitemap>\n")
         with open(os.path.join(self.out, "sitemap.xml"), "w", encoding="utf-8") as fh:
-            fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                     + "".join(f"<url><loc>{esc(self.site + '/' + p)}</loc><lastmod>{lm}</lastmod><priority>{pr:.1f}</priority></url>\n" for p, pr, lm in rows)
-                     + "</urlset>\n")
+            fh.write(head + '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(index) + "</sitemapindex>\n")
         u = self.site; md = lambda s: re.sub(r"\S+://\S+|[\[\]\n\r<>()]", " ", str(s))[:80]   # feed text can't add a link or break one
         syd = [s for s in self.st if not s.get("out")]
         lines = ["# Bowser", "",
@@ -2387,6 +2559,7 @@ class Site:
                   f"- [Fuel prices today]({u}/fuel-prices/): the cheapest stations in Sydney, each region outside it, and a link to every suburb.",
                   f"- [The Sydney petrol price cycle]({u}/petrol-price-cycle/): how the cycle works, how long it is each year, and where it is now.",
                   f"- [Bowser and NSW FuelCheck]({u}/nsw-fuelcheck/): what FuelCheck is and what Bowser adds to it.",
+                  f"- [Fuel price apps for NSW compared]({u}/fuel-price-apps-nsw/): NSW FuelCheck, PetrolSpy, Fuel Map, My 7-Eleven, PetrolPulse, Fuel Daddy and Bowser: where their prices come from and which ones forecast.",
                   *([f"- [How accurate the forecast is]({u}/fuel-price-forecast/accuracy/): the fill-or-wait call replayed on every day since 2021, live calls, and the error against assuming no change."] if self.has_acc else []),
                   *([f"- [Weekly outlooks]({u}/fuel-price-forecast/weekly/): each week's saved forecast for every fuel (normally Monday's), and how it turned out a week and two weeks later."] if any(w.get("done") for w in self.weeks) else []),
                   *([f"- [Best day to buy petrol in Sydney]({u}/best-day-to-buy-petrol/): the price on each weekday since 2019 (cheapest and dearest {max(self.stats['dow']) - min(self.stats['dow']):.1f}c apart) and what matters instead."] if self.has_best else []),
@@ -2406,12 +2579,14 @@ class Site:
                   f"- One page per suburb: {u}/fuel-prices/{{suburb}}-{{postcode}}/ (for example {u}/fuel-prices/parramatta-2150/"
                   + (f", or in the ACT {u}/{self.sub_url[act_subs[0]]}" if act_subs else "") + ").",
                   f"- One page per station, listed at {u}/station/. Sydney stations also have a price history and their own fill-or-wait call.",
-                  f"- {u}/sitemap.xml lists every page except stations that have reported no price for over a month.", "",
+                  f"- {u}/sitemap.xml lists the pages offered to search engines: stations with at least {THIN_DAYS} days of prices that still report, "
+                  f"and suburbs with at least {SUBURB_MIN} of them. Every other page is still online and linked.", "",
                   "## Data", "",
                   f"- [stations.json]({u}/api/v1/stations.json): every station with today's price for each fuel.",
                   f"- [forecast.json]({u}/api/v1/forecast.json): the Sydney forecast for each fuel.",
                   f"- [track.json]({u}/api/v1/track.json): past fill-or-wait calls and how each turned out.",
-                  f"- [meta.json]({u}/api/v1/meta.json): when the data was built, sources and licence.", "",
+                  f"- [meta.json]({u}/api/v1/meta.json): when the data was built, sources and licence.",
+                  f"- [openapi.json]({u}/openapi.json): an OpenAPI description of these files (also listed at {u}/.well-known/api-catalog).", "",
                   "## Using this information", "",
                   "- Station prices come from NSW FuelCheck, (c) State of New South Wales (NSW Fair Trading), licensed CC BY-SA 3.0 AU. Credit NSW FuelCheck and Bowser when quoting them.",
                   "- Forecasts are Bowser's own estimates for planning, not financial advice, and cover Sydney only.",
@@ -2419,6 +2594,51 @@ class Site:
                   f"- About: {u}/about/  Privacy: {u}/privacy/", ""]
         with open(os.path.join(self.out, "llms.txt"), "w", encoding="utf-8") as fh: fh.write("\n".join(lines))
         with open(os.path.join(self.out, f"{INDEXNOW_KEY}.txt"), "w", encoding="utf-8") as fh: fh.write(INDEXNOW_KEY)
+        self.api_docs()
+
+    def api_docs(self):
+        """openapi.json (what each public data file holds) and /.well-known/api-catalog (RFC 9727, which points agents to it),
+        so an AI agent that looks for an API finds the four JSON files. Only the files' top-level fields are pinned: each file
+        explains itself (stations.json has a `fields` legend), and a tighter schema would drift from export_api.py."""
+        u = self.site
+        files = [("stations", "getStations", "Every station with today's price for each fuel",
+                  "Every NSW and ACT station that reports to NSW FuelCheck, with today's price for each fuel in Australian cents per litre "
+                  "and the days since it changed. `fields` explains each short key."),
+                 ("forecast", "getForecast", "The Sydney forecast for each fuel",
+                  "Bowser's own forecast for Sydney (one entry per fuel in `live`): today's median price and the expected change over the "
+                  "coming days with a likely range, and the fill-or-wait call. Estimates for planning, not financial advice. Its wholesale "
+                  "(tgp, margin), Brent and AUD/USD figures are not CC BY-SA: see meta.json `license.excluded`."),
+                 ("track", "getTrack", "Past fill-or-wait calls and how each turned out",
+                  "Every live call since October 2026 with what prices did next, a tally per fuel, and the same calls replayed on past data since 2021 (`replay`)."),
+                 ("meta", "getMeta", "When the data was built, its sources and licence",
+                  "Build time, the date of each input, the licence and attribution, and any warnings from the last build.")]
+        page = {"type": "object", "additionalProperties": True, "properties": {
+            "schema": {"type": "integer", "description": "Format version. It changes only when a change would break an existing reader."},
+            "asof": {"type": "string", "format": "date", "description": "The Sydney date the data is for."},
+            "generated_at": {"type": "string", "format": "date-time"},
+            "attribution": {"type": "string", "description": "The credit to show with the prices."}}}
+        spec = {"openapi": "3.1.0",
+                "info": {"title": "Bowser fuel price data", "version": "1",
+                         "summary": "Today's fuel prices at every NSW and ACT station, and a Sydney fill-or-wait forecast, as static JSON.",
+                         "description": "Free, no key, read-only. Rebuilt about five times a day; `asof` gives the date. Station prices come "
+                                        "from NSW FuelCheck, (c) State of New South Wales (NSW Fair Trading), CC BY-SA 3.0 AU: credit NSW FuelCheck "
+                                        "and Bowser. Not everything is CC BY-SA: the wholesale, Brent crude and AUD/USD figures in forecast.json "
+                                        "keep their publishers' terms, listed in meta.json `license.excluded`. Forecasts cover Sydney only.",
+                         "license": {"name": "CC BY-SA 3.0 AU (station prices and forecasts; exceptions in meta.json license.excluded)",
+                                     "url": "https://creativecommons.org/licenses/by-sa/3.0/au/"},
+                         "contact": {"url": f"{u}/about/"}},
+                "servers": [{"url": u}],
+                "paths": {f"/api/v1/{f}.json": {"get": {"operationId": op, "summary": summ, "description": desc,
+                                                         "responses": {"200": {"description": summ, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DataFile"}}}}}}}
+                          for f, op, summ, desc in files},
+                "components": {"schemas": {"DataFile": page}}}
+        with open(os.path.join(self.out, "openapi.json"), "w", encoding="utf-8") as fh: json.dump(spec, fh, indent=1)
+        os.makedirs(os.path.join(self.out, ".well-known"), exist_ok=True)
+        catalog = {"linkset": [{"anchor": f"{u}/api/v1/",
+                                "service-desc": [{"href": f"{u}/openapi.json", "type": "application/vnd.oai.openapi+json;version=3.1"}],
+                                "service-doc": [{"href": f"{u}/llms.txt", "type": "text/markdown"}],
+                                "service-meta": [{"href": f"{u}/api/v1/meta.json", "type": "application/json"}]}]}
+        with open(os.path.join(self.out, ".well-known", "api-catalog"), "w", encoding="utf-8") as fh: json.dump(catalog, fh, indent=1)
 
 
 FUEL_NOTE = {
@@ -2488,15 +2708,29 @@ def home_links(stations, forecast):
                                  + [a("petrol-price-cycle/", "Sydney petrol price cycle")] + ([a("best-day-to-buy-petrol/", "Best day to buy petrol")] if S.has_best else [])
                                  + [a("petrol-deals-sydney/", "Fuel discounts")] + ([a("7-eleven-fuel-price-lock/", "7-Eleven Fuel Price Lock")] if S.built("lock") else [])
                                  + [ a("brands/", "Prices by brand"),
-                                    a("nsw-fuelcheck/", "About NSW FuelCheck"), a("about/", "About Bowser"), a("privacy/", "Privacy")]) + "</div>"
+                                    a("nsw-fuelcheck/", "About NSW FuelCheck"), a("fuel-price-apps-nsw/", "Fuel apps compared"), a("about/", "About Bowser"), a("privacy/", "Privacy")]) + "</div>"
             + ("<div>Popular suburbs: " + " · ".join(a(S.sub_url[k], S.sub_label[k]) for k in top) + "</div>" if top else ""))
+
+
+SITEMAP_GROUPS = ("pages", "suburbs", "stations")
+
+
+def sitemap_group(path):
+    """Which sitemap a page's path ("" for the dashboard) belongs in: stations, suburbs (name-postcode), or the rest."""
+    if path.startswith("station/"): return "stations"
+    if re.fullmatch(r"fuel-prices/[a-z0-9-]+-\d{4}/", path): return "suburbs"
+    return "pages"
 
 
 def clear(out):
     """Remove everything this module writes, so a failed run leaves no half-built pages to publish."""
     for d in OWN: shutil.rmtree(os.path.join(out, d), ignore_errors=True)
-    for f in ["404.html", "robots.txt", "sitemap.xml", "llms.txt", f"{INDEXNOW_KEY}.txt"]:
+    for f in ["404.html", "robots.txt", "sitemap.xml", "llms.txt", f"{INDEXNOW_KEY}.txt", "openapi.json"] + [f"sitemap-{g}.xml" for g in SITEMAP_GROUPS]:
         if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))
+    cat = os.path.join(out, ".well-known", "api-catalog")
+    if os.path.exists(cat): os.remove(cat)
+    try: os.rmdir(os.path.join(out, ".well-known"))       # only if empty: anything else there isn't this module's
+    except OSError: pass
 
 
 def build(out, stations, forecast, history=None, details=None, track=None, site=SITE, static=None, weekly=None):
@@ -2512,7 +2746,7 @@ def build(out, stations, forecast, history=None, details=None, track=None, site=
     for k in sorted(S.subs): S.suburb(k)
     S.station_index()
     for s in S.st: S.station(s)
-    S.brand_pages(); S.guides()
+    S.brand_pages(); S.guides(); S.apps()
     try:
         S.weekly_pages()
     except Exception as e:   # a weekly page bug drops those pages only, never the rest of the site

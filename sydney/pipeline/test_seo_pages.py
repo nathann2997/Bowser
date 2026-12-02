@@ -95,7 +95,10 @@ class Built(unittest.TestCase):
             self.assertIn(os.path.join(p, "index.html"), self.pages, p)
         self.assertIn("404.html", self.pages)
         self.assertNotIn(os.path.join("fuel-prices", "postcode-2143-2143", "index.html"), self.pages)
-        self.assertEqual(self.report["pages"], len(self.pages) - 1)   # every page but the 404 is in the sitemap
+        # in the sitemap: every page but the 404 and the noindex ones (one-station suburbs: Granville, Auburn, Dubbo)
+        noindex = {p for p, t in self.pages.items() if '<meta name="robots" content="noindex">' in t and p != "404.html"}
+        self.assertEqual({p.split(os.sep)[1] for p in noindex if p.startswith("fuel-prices")}, {"granville-2142", "auburn-2144", "dubbo-2830"})
+        self.assertEqual(self.report["pages"], len(self.pages) - 1 - len(noindex))
 
     def test_suburb_from_an_address(self):
         # "12 Station Street Harris Park" is filed under Harris Park, with the station that is really there
@@ -145,16 +148,49 @@ class Built(unittest.TestCase):
                 self.assertIn(os.path.join(target, "index.html"), self.pages, f"{path}: {href}")
 
     def test_sitemap_and_robots(self):
-        root = ET.parse(os.path.join(self.out, "sitemap.xml")).getroot()
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-        locs = [u.find("s:loc", ns).text for u in root.findall("s:url", ns)]
+        index = ET.parse(os.path.join(self.out, "sitemap.xml")).getroot()
+        self.assertTrue(index.tag.endswith("sitemapindex"))
+        kids = [s.find("s:loc", ns).text for s in index.findall("s:sitemap", ns)]
+        self.assertEqual(kids, [f"https://checkbowser.app/sitemap-{g}.xml" for g in sp.SITEMAP_GROUPS])   # the sample has all three
+        # the app comparison carries the day its facts were checked (APPS_CHECKED), not the build day
+        self.assertEqual([s.find("s:lastmod", ns).text for s in index.findall("s:sitemap", ns)], [max(ASOF, sp.APPS_CHECKED), ASOF, ASOF])
+        locs, urls = [], []
+        for g in sp.SITEMAP_GROUPS:
+            part = ET.parse(os.path.join(self.out, f"sitemap-{g}.xml")).getroot().findall("s:url", ns)
+            for u in part:
+                loc = u.find("s:loc", ns).text; locs.append(loc); urls.append(u)
+                self.assertEqual(sp.sitemap_group(loc[len("https://checkbowser.app/"):]), g, loc)
         self.assertEqual(locs[0], "https://checkbowser.app/")
         self.assertEqual(len(locs), len(set(locs))); self.assertEqual(len(locs), self.report["pages"] + 1)
         for loc in locs[1:]:
             self.assertIn(os.path.join(loc[len("https://checkbowser.app/"):].replace("/", os.sep), "index.html"), self.pages, loc)
-        self.assertTrue(all(u.find("s:lastmod", ns).text == ASOF for u in root.findall("s:url", ns)))   # all Sydney here
+        lm = {u.find("s:loc", ns).text: u.find("s:lastmod", ns).text for u in urls}
+        self.assertEqual(lm.pop("https://checkbowser.app/fuel-price-apps-nsw/"), sp.APPS_CHECKED)
+        self.assertTrue(all(v == ASOF for v in lm.values()))   # all Sydney here
+        self.assertEqual([sp.sitemap_group(p) for p in ("", "fuel-prices/", "fuel-prices/newcastle/", "fuel-prices/parramatta-2150/",
+                                                         "fuel-price-forecast/2026-11-23/", "station/7-eleven-parramatta-1/")],
+                         ["pages", "pages", "pages", "suburbs", "pages", "stations"])
         with open(os.path.join(self.out, "robots.txt")) as fh: robots = fh.read()
         self.assertIn("Sitemap: https://checkbowser.app/sitemap.xml", robots); self.assertNotIn("Disallow: /\n", robots)
+
+    def test_app_comparison_page(self):
+        t = self.page("fuel-price-apps-nsw")
+        self.assertIn("<h1>Fuel price apps for NSW, compared</h1>", t); self.assertIn("Bowser wrote this page and is one of the apps in it", t)
+        self.assertIn(f"Checked on {sp.long_date(sp.APPS_CHECKED)}", t)
+        for app in ("NSW FuelCheck", "PetrolSpy", "Fuel Map Australia", "My 7-Eleven", "PetrolPulse", "Fuel Daddy"): self.assertIn(app, t)
+        self.assertIn('"@type":"FAQPage"', t); self.assertIn('"dateModified":"2026-12-01"', t)
+        self.assertNotIn("github.com", t)
+        self.assertIn('<a href="../fuel-price-apps-nsw/">Fuel apps compared</a>', self.page("fuel-prices"))   # linked from every page's footer
+        with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as fh: self.assertIn("/fuel-price-apps-nsw/", fh.read())
+
+    def test_ai_source_lists_match(self):
+        """The dashboard and the search pages name the same assistants with the same matches (kept in step by hand)."""
+        grab = lambda src, start: dict(re.findall(r"(\w+): ['\"]([^'\"]+)['\"]", src[src.index(start):src.index("}", src.index(start))]))
+        seo = grab(sp.JS, "var AI = {")
+        with open(os.path.join(os.path.dirname(os.path.abspath(sp.__file__)), "template.html"), encoding="utf-8") as fh: dash = grab(fh.read(), "const AI = {")
+        self.assertEqual(seo, dash); self.assertIn("com.openai.chatgpt", seo["chatgpt"]); self.assertEqual(len(seo), 10)
+        self.assertIn("replace(/^www\\./", sp.JS)     # the JS regex, not a Python escape
 
     def test_station_page(self):
         t = self.page("station/7-eleven-parramatta-1")
@@ -166,6 +202,13 @@ class Built(unittest.TestCase):
         self.assertIn("<svg class=\"chart\"", t)
         self.assertNotIn("151.9", t)                                        # the stuck price is left out of the range
         self.assertIn("Speedway Parramatta", t)                             # nearby, its ALL-CAPS name in title case
+        # its own figures from 400 days of history (the stuck month left out): the year's low, its rises, how soon it follows
+        facts = t[t.index("the past year in numbers"):]
+        self.assertIn("<td>Lowest</td><td class=\"n\">205.0c on", facts); self.assertNotIn("151.9", facts)
+        self.assertIn("<td>Price rises of 5c+ (90 days)</td><td class=\"n\">1, typically 8c</td>", facts)
+        self.assertIn("up 7.9c", facts); self.assertIn("usually about 30 hours later", facts); self.assertIn("2025 to", facts)   # the span crosses New Year
+        self.assertIn("Cheaper than the Sydney median", facts)
+        self.assertNotIn("the past year in numbers", self.page("station/speedway-parramatta-2"))   # no history file: no figures
 
     def test_stale_and_members_prices_dont_win(self):
         # Harris Park's 209.9 is 12 days old: shown greyed with its age, and never called the cheapest
@@ -374,17 +417,20 @@ class Pieces(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             report = sp.build(out, *sample())
             rd = lambda p: open(os.path.join(out, p), encoding="utf-8").read()
-            self.assertIn("<title>Check NSW and ACT fuel prices: cheapest petrol by suburb | Bowser</title>", rd("fuel-prices/index.html"))
+            self.assertIn("<title>Sydney, NSW &amp; ACT fuel price check: cheapest petrol today | Bowser</title>", rd("fuel-prices/index.html"))
             self.assertEqual(rd(f"{sp.INDEXNOW_KEY}.txt"), sp.INDEXNOW_KEY)
-            with open(os.path.join(out, "sitemap.xml"), "rb") as fh: sitemap = fh.read()
-        import indexnow
+            import indexnow
+            parsed = indexnow.load(os.path.join(out, "sitemap.xml"))          # the index, with its children read from beside it
+            with open(os.path.join(out, "sitemap-pages.xml"), "rb") as fh: pages_xml = fh.read()
+            flat = os.path.join(out, "flat.xml")                                # a one-file sitemap (the live one before the split)
+            with open(flat, "wb") as fh: fh.write(pages_xml)
+            self.assertEqual(indexnow.load(flat), indexnow.parse(pages_xml))
         old = {"https://checkbowser.app/": "2026-11-16", "https://checkbowser.app/a/": "2026-11-17", "https://checkbowser.app/gone/": "2026-11-10"}
         new = {"https://checkbowser.app/": "2026-11-17", "https://checkbowser.app/a/": "2026-11-17", "https://checkbowser.app/b/": "2026-11-17",
                "https://elsewhere.example/": "2026-11-17"}
         self.assertEqual(indexnow.changed(old, new), ["https://checkbowser.app/", "https://checkbowser.app/b/", "https://checkbowser.app/gone/"])
         b = indexnow.body(["https://checkbowser.app/"])
         self.assertEqual((b["host"], b["keyLocation"]), ("checkbowser.app", f"https://checkbowser.app/{sp.INDEXNOW_KEY}.txt"))
-        parsed = indexnow.parse(sitemap)
         self.assertEqual(parsed["https://checkbowser.app/"], ASOF); self.assertEqual(len(parsed), report["pages"] + 1)
 
     def test_act_and_outside_sydney_wording_and_freshness(self):
@@ -454,7 +500,7 @@ class Pieces(unittest.TestCase):
             self.assertIn("Does Bowser forecast Canberra prices?", cbr); self.assertIn("covers Sydney only", cbr)
             self.assertIn('"@type":"FAQPage"', cbr); self.assertIn('"@type":"ItemList"', cbr)
             self.assertNotIn('class="verdict', cbr); self.assertNotIn("Fill up today", cbr)
-            self.assertIn("<loc>https://checkbowser.app/fuel-prices/canberra-and-queanbeyan/</loc><lastmod>2026-11-17</lastmod><priority>0.9</priority>", rd("sitemap.xml"))
+            self.assertIn("<loc>https://checkbowser.app/fuel-prices/canberra-and-queanbeyan/</loc><lastmod>2026-11-17</lastmod><priority>0.9</priority>", rd("sitemap-pages.xml"))
             self.assertFalse(os.path.exists(os.path.join(out, "fuel-prices", "canberra"))); self.assertFalse(os.path.exists(os.path.join(out, "fuel-prices", "act")))
             # hub: both states served, the Canberra block and its link, no Canberra forecast
             hub = rd("fuel-prices/index.html")
@@ -464,7 +510,7 @@ class Pieces(unittest.TestCase):
             self.assertIn('<h2 id="canberra">', hub); self.assertIn('href="../fuel-prices/canberra-and-queanbeyan/"', hub)
             self.assertIn("<h2>Fuel prices outside Sydney (NSW and ACT)</h2>", hub); self.assertIn("Does Bowser forecast Canberra prices?", hub)
             hub_desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', hub).group(1))
-            self.assertTrue(hub_desc.startswith("NSW and ACT petrol prices for 17 Nov: Sydney Unleaded 91 median 213.6c/L"), hub_desc); self.assertLessEqual(len(hub_desc), 155)
+            self.assertTrue(hub_desc.startswith("Sydney, NSW and ACT petrol prices for 17 Nov: Sydney Unleaded 91 median 213.6c/L"), hub_desc); self.assertLessEqual(len(hub_desc), 155)
             # ACT and Queanbeyan stations: "cheapest" goes to the Canberra page, never Sydney's; a Sydney station keeps Sydney's
             for p in ("station/ampol-belconnen-601/index.html", "station/metro-queanbeyan-607/index.html"):
                 page = rd(p)
@@ -542,18 +588,29 @@ class Pieces(unittest.TestCase):
             self.assertIn("the Newcastle median of 223.0c", rd("station/servo-newcastle-0-100/index.html"))
             self.assertIn('href="../../fuel-prices/newcastle/"', rd("fuel-prices/unleaded-91/index.html"))
             # a station silent for over a month keeps its page, but out of search and out of the sitemap
-            dead, sm = rd("station/closed-servo-200/index.html"), rd("sitemap.xml")
+            dead, sm = rd("station/closed-servo-200/index.html"), "".join(rd(f"sitemap-{g}.xml") for g in sp.SITEMAP_GROUPS if os.path.exists(os.path.join(out, f"sitemap-{g}.xml")))
             self.assertIn('<meta name="robots" content="noindex">', dead); self.assertNotIn('rel="canonical"', dead)
             self.assertNotIn("closed-servo-200", sm); self.assertNotIn("tibooburra-2880", sm); self.assertIn("fuel-prices/newcastle/", sm)
             # outside Sydney a page's lastmod is the day its newest price was reported; region and Sydney pages change daily
             lm = lambda path: re.search(re.escape(path) + r"</loc><lastmod>([\d-]+)<", sm).group(1)
             three = (sp.dt.date.fromisoformat(ASOF) - sp.dt.timedelta(days=3)).isoformat()
-            self.assertEqual(lm("station/ampol-newcastle-west-300/"), three); self.assertEqual(lm("fuel-prices/newcastle-2302/"), three)
+            self.assertEqual(lm("station/ampol-newcastle-west-300/"), three); self.assertEqual(lm("fuel-prices/hamilton-2303/"), ASOF)
+            self.assertNotIn("fuel-prices/newcastle-2302/", sm)                # one station: its page repeats the station's
             self.assertEqual(lm("station/servo-newcastle-0-100/"), ASOF); self.assertEqual(lm("fuel-prices/newcastle/"), ASOF)
             robots = rd("robots.txt")
             for bot in ("GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"): self.assertIn(f"User-agent: {bot}\n", robots)
             self.assertEqual(robots.count("Disallow:"), 2); self.assertNotIn("Disallow: /\n", robots)
+            # Content Signals in both groups, inside the group (after User-agent, before the rules)
+            self.assertEqual(robots.count("Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"), 2)
+            self.assertIn("User-agent: *\nContent-Signal:", robots); self.assertIn("User-agent: DuckAssistBot\nContent-Signal:", robots)
+            # the data files, described for agents: OpenAPI and the RFC 9727 catalog that points to it
+            spec = json.loads(rd("openapi.json"))
+            self.assertEqual(spec["openapi"], "3.1.0")
+            self.assertEqual(sorted(spec["paths"]), [f"/api/v1/{f}.json" for f in ("forecast", "meta", "stations", "track")])
+            cat = json.loads(rd(".well-known/api-catalog"))["linkset"][0]
+            self.assertEqual(cat["service-desc"][0]["href"], "https://checkbowser.app/openapi.json")
             llms = rd("llms.txt")
+            self.assertIn("(https://checkbowser.app/openapi.json)", llms)
             self.assertTrue(llms.startswith("# Bowser\n")); self.assertIn("Sydney Unleaded 91: median 213.6 cents per litre", llms)
             self.assertIn("(https://checkbowser.app/fuel-prices/newcastle/)", llms); self.assertNotIn("<", llms)
             sp.clear(out); self.assertEqual(os.listdir(out), [])
@@ -563,6 +620,22 @@ class Pieces(unittest.TestCase):
         links = sp.home_links(stations, forecast)
         self.assertIn("Sydney fuel prices on Tuesday 17 November 2026", links); self.assertIn("Unleaded 91 213.6c/L (cheapest 199.9c at 7-Eleven Granville)", links)
         self.assertIn("Wait if you can", links)
+
+    def test_thin_pages_stay_up_but_out_of_search(self):
+        stations, forecast, history, details, track = sample()
+        details = dict(details, **{"2": {"start": "2026-10-31", "hist": {"U91": [None] * 15 + [205.5] * 15}}})   # 15 days recorded
+        with tempfile.TemporaryDirectory() as out:
+            sp.build(out, stations, forecast, history, details, track)
+            rd = lambda p: open(os.path.join(out, p), encoding="utf-8").read()
+            sm = "".join(rd(f"sitemap-{g}.xml") for g in sp.SITEMAP_GROUPS if os.path.exists(os.path.join(out, f"sitemap-{g}.xml")))
+            thin = rd("station/speedway-parramatta-2/index.html")
+            self.assertIn('<meta name="robots" content="noindex">', thin); self.assertIn("205.5", thin)   # still a full page
+            self.assertNotIn("speedway-parramatta-2/", sm)
+            # Parramatta is left with one station in search, so its page goes too; Harris Park keeps two
+            self.assertIn('<meta name="robots" content="noindex">', rd("fuel-prices/parramatta-2150/index.html"))
+            self.assertNotIn("parramatta-2150/", sm); self.assertIn("harris-park-2150/", sm); self.assertIn("7-eleven-parramatta-1/", sm)
+        s = sp.Site.__new__(sp.Site); s.details = {"9": {"hist": {"U91": [200.0] * 29 + [None, 1.0]}}}
+        self.assertEqual(s.recorded({"id": "9"}, "U91"), 29); self.assertIsNone(s.recorded({"id": "nope"}, "U91"))
 
     def test_bad_input_raises_and_clear_removes(self):
         stations, forecast, *_ = sample()

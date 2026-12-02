@@ -54,9 +54,9 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
 - **No cookies:** a random id in `localStorage` (`bowser.anon`) counts returning visitors. If storage is blocked, the id lasts for one page load. A session (`bowser.session`, UUIDv7) ends after 30 minutes without an event, as in PostHog's library.
 - **Every event carries:** `$process_person_profile: false` (no person profiles for web visitors), `$geoip_disable: true`, `internal`, `$session_id`, the page address without its query, `$device_type` (Mobile or Desktop by pointer), and `$lib: bowser-web`.
 - **Marking your own browser:** open the dashboard with `?internal=1` once to mark it internal; `?internal=0` clears it.
-- **Never sent:** the area or suburb, location, pinned stations' names, the shared station or its prices, the URL query.
+- **Never sent:** the area or suburb, location, pinned stations' names, the shared station or its prices, the URL query (`ai_source` below reads `utm_source` but sends only an assistant's name).
 - **Dashboard events:**
-  - `$pageview` with fuel, view, hasArea, pins and `$referring_domain` (the domain only);
+  - `$pageview` with fuel, view, hasArea, pins and `$referring_domain` (the domain only), plus `ai_source` when an AI assistant sent the visit (see below);
   - `$pageleave`;
   - `web.fuel_changed` with fuel and source (added 2026-11-23: header, stations for the fuel bar, map_nofuel for a "Show E10 prices" button on a pinned station's "Doesn't sell" card);
   - `web.map_nofuel_opened` with fuel (added 2026-11-23), when a pinned station's grey "No U91" tag is selected. No station or location.
@@ -72,9 +72,11 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
   - `$pageleave`.
 
   With the app's `app.opened` source `share`, this shows whether shared links bring people to Bowser.
-- **Search pages** (added 2026-11-17, `seo_pages.py`): the same tracker rules. One `$pageview` with `page` (hub, fuel, suburb, station, brand, forecast, cycle, fuelcheck, …) and `$referring_domain`; `seo.cta` with `cta` when a main link is used (directions, open the map); `$pageleave`. The address sent is the page type's pattern (`/fuel-prices/:suburb/`, `/station/:station/`), never the real one, so no suburb or station is sent.
+- **Search pages** (added 2026-11-17, `seo_pages.py`): the same tracker rules. One `$pageview` with `page` (hub, fuel, suburb, station, brand, forecast, cycle, fuelcheck, …), `$referring_domain` and, when an AI assistant sent the visit, `ai_source`; `seo.cta` with `cta` when a main link is used (directions, open the map); `$pageleave`. The address sent is the page type's pattern (`/fuel-prices/:suburb/`, `/station/:station/`), never the real one, so no suburb or station is sent.
 - **Where it sends from** (2026-11-17): `checkbowser.app` as well as `nathann2997.github.io`.
 - **Notice:** both footers say visits are counted anonymously, with no cookies, location or IP address.
+
+- **Visits from AI assistants** (added 2026-12-01, `ai_source`): set on a `$pageview` when the referrer is an assistant's site or Android app (`android-app://com.openai.chatgpt/` and the like), or when the address's `utm_source` names one (ChatGPT adds `utm_source=chatgpt.com` to its links, and often sends no referrer). Values: `chatgpt`, `perplexity`, `claude`, `gemini`, `copilot`, `deepseek`, `grok`, `meta_ai`, `mistral`, `you`. Absent otherwise. The list is in `template.html` and `seo_pages.py` (`JS`); keep the two in step. Query: `SELECT properties.ai_source, count() FROM events WHERE event = '$pageview' AND properties.ai_source IS NOT NULL AND timestamp > now() - INTERVAL 30 DAY GROUP BY 1`.
 
 ## Owner actions in PostHog
 1. Create the project. US or EU hosting is chosen at sign-up; that's decision 2 below.
