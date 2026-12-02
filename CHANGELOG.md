@@ -2,7 +2,15 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-01 — AI assistants: who sends visitors, Content Signals, an API description, a fuel app comparison (branch `seo/aeo-free`)
+## 2026-12-02 — Pending items review: PR #72 live, the learner experiments merged, superseded Dependabot PRs closed
+
+- **PR #72 merged** (`a1bf6d3`) and deployed by a manual `daily-forecast` run (46816334773), so the 2026-12-01 entry below is live. Checked on checkbowser.app: Content Signals in both robots.txt groups, `/openapi.json`, `/.well-known/api-catalog` (the dot-directory is published; served as `application/octet-stream`), `/fuel-price-apps-nsw/`, its footer link, and `ai_source` in the dashboard.
+- **PRs #67 and #68 merged** (`277397d`): the experiment harness and `docs/MODEL_FAMILY_2026-11.md`; `model.py` untouched. `origin/main` was merged into `model/gbm-by-fuel` (CHANGELOG: both sides kept) without rerunning `model-experiment.yml`, since the push changed no experiment path. `VARIANTS` is now the 11-learner set plus the by-fuel variants: swap it before the next `model/` push.
+- **Dependabot PRs #16 and #17 closed** as superseded: `tools/ci` already overrides node-forge (1.4.3) and minimatch (5.1.8), and eas-cli moves on purpose, not with a security update.
+- **Left for the owner** (HANDOFF → Owner to do): the 1.1.1 Play build (`app-ci` → `play`; a session's dispatch on 2026-12-02 was stopped by its permission check), with PostHog showing 1.1.1 opening on 2 devices with R8 on; the `ai-train=yes` Content Signal; and Dependabot alerts 72 and 73 (`glob`, fixed only in a new major).
+- **Due checks:** weekly outlook scoring has started (the 23 Nov week is scored and indexable); `stations.json` has PDL; `meta.json` `tgp_last` is today and its only warning is the implausible-price filter (Thredbo, Mudgee).
+
+## 2026-12-01 — AI assistants: who sends visitors, Content Signals, an API description, a fuel app comparison (branch `seo/aeo-free`; **live** 2026-12-02: PR #72 `a1bf6d3`, `daily-forecast` run 46816334773)
 
 From a review of Cloudflare's AEO suite (August 2026) and other industry news this year; findings in `docs/SEO.md` → "Industry check, 2026-12-01". Only the free items; a weekly "do assistants name Bowser?" probe needs API spend and waits for the owner.
 - **Visits from AI assistants are counted** (`ai_source` on `$pageview`, dashboard and search pages). Set when the referrer is an assistant's site or Android app, or the address's `utm_source` names one (ChatGPT adds `utm_source=chatgpt.com`). Only the assistant's name is sent, never the query. Baseline: 0 such visits in the 60 days to 1 Dec. `docs/ANALYTICS_PLAN.md` has the values and a query.
@@ -13,7 +21,7 @@ From a review of Cloudflare's AEO suite (August 2026) and other industry news th
 - **Tests:** robots signals, the OpenAPI file and catalog, `clear()` leaving nothing, the comparison page and its sitemap date, and the two AI lists matching (132 pipeline tests pass). The AI matcher was checked in Node against 24 referrers and `utm_source` values (both copies).
 - **QA audit** (independent, before commit): no blockers. Fixed: a Python escape in the JS regex (`\\.`), a quick answer that claimed other apps' refresh rates (now only Bowser's lag and driver reports), "no ads" for FuelCheck (not checked), Fuel Map's source (government feeds, not named as FuelCheck), the 7-Eleven lock wording (up to five stores within 250 km), `replay` in the track.json description, and a test that hard-coded the checked date.
 
-## 2026-11-30 — Search recovery: fewer, stronger pages in search; station pages get their own figures (branch `seo/recovery`)
+## 2026-11-30 — Search recovery: fewer, stronger pages in search; station pages get their own figures (branch `seo/recovery`; **live**: PR #71 `ce0c34d`)
 
 Most of the site left Google's index when the November 2026 core update finished (25 Nov Sydney time): impressions went from about 150 a day to under 20. The diagnosis is in `docs/SEO.md` → "Search Console readings", 2026-11-30.
 - **Fewer, stronger pages in search.** Every page stays online and linked, and the thin ones get `noindex` and leave the sitemap.
@@ -32,7 +40,7 @@ Most of the site left Google's index when the November 2026 core update finished
 - `llms.txt` describes what the sitemap now lists.
 - **Checks:** pipeline tests 130 OK (3 skipped), with new tests for thin stations, one-station suburbs and the figures. A build from the live API (2,389 station files) gives the counts above.
 
-## 2026-11-26 — Search: hub title says Sydney, a sitemap per page group (branch `seo/research-1126`)
+## 2026-11-26 — Search: hub title says Sydney, a sitemap per page group (branch `seo/research-1126`; **live**: PR #69 `c0fe0a9`)
 
 The first technical review of the launch, read through the Search Console API, PostHog and PageSpeed. Findings are in `docs/SEO.md` → "Search Console readings", and new keyword research in "Keyword research, 2026-11-26".
 - **Hub title:** "Sydney, NSW & ACT fuel price check: cheapest petrol today | Bowser". The description now starts "Sydney, NSW and ACT…", and the H1 is unchanged.
@@ -45,7 +53,7 @@ The first technical review of the launch, read through the Search Console API, P
 - **Owner, done 2026-11-26:** asked Google by hand to index 10 priority pages, including `/fuel-price-forecast/`, which was "crawled, currently not indexed".
 - **Checks:** `python -m unittest discover -s sydney/pipeline` 129 OK (3 skipped). Tests cover the index, each URL's group, and IndexNow on both formats.
 
-## 2026-11-25 — Learners by fuel: shared LightGBM stays; diesel-only model is a lead (experiment only)
+## 2026-11-25 — Learners by fuel: shared LightGBM stays; diesel-only model is a lead (experiment only; merged 2026-12-02 as PR #68, `277397d`)
 
 The owner asked whether different fuels do better with different models (`docs/MODEL_FAMILY_2026-11.md` → "By fuel"; branch `model/gbm-by-fuel`, run 45548659385).
 - **Harness:** per-fuel scoring of every learner (paired error with intervals, app saving), per-fuel seed gaps, models fit on one fuel's rows (`lgbm_pf`, `catboost_pf`, `linear_pf`), and `pick_by_fuel`: each fuel's model chosen on pre-2025 rows and judged on 2025-on. The rule was fixed before any by-fuel result. QA audit (subagent): no blockers. Fixed before the run: an honest holdout statement, a 3-day check, no pick without seed runs, a stable bootstrap seed per scope, outcome-dated choice cut.
@@ -54,7 +62,7 @@ The owner asked whether different fuels do better with different models (`docs/M
 - **One per-fuel finding:** the LightGBM+XGBoost+CatBoost average holds on P95 in 2025 on (−0.18c), but P95's calls don't gain (−0.04c) and it costs about 5× the fit time.
 - **Diesel is the lead.** All three diesel-only models beat the shared model on diesel in 2021–26 (−0.20 to −0.30c, 8–12%), and point the same way in 2025 on, though the intervals include 0. The effect on diesel calls is mixed (−0.09 to +0.14c) and too small to judge.
 
-## 2026-11-25 — Which learner: LightGBM stays (experiment only, nothing published changes)
+## 2026-11-25 — Which learner: LightGBM stays (experiment only, nothing published changes; merged 2026-12-02 with PR #68)
 
 A senior-DS comparison of LightGBM with XGBoost and other model families (`docs/MODEL_FAMILY_2026-11.md`; branch `model/gbm-compare`).
 - **Harness:** `experiment.py` takes a learner per variant, runs all four horizons, scores range coverage and fit time, averages saved predictions into ensembles, and adds paired 3-month block-bootstrap intervals (`--compare`). `model-experiment.yml` installs a separate hash-locked `requirements-experiment.txt` (xgboost-cpu, catboost; shared pins = production's) and supports `[quick]` smoke runs. `model.py` and production requirements are untouched (`same-forecast` passed).
