@@ -45,6 +45,24 @@ The first technical review of the launch, read through the Search Console API, P
 - **Owner, done 2026-11-26:** asked Google by hand to index 10 priority pages, including `/fuel-price-forecast/`, which was "crawled, currently not indexed".
 - **Checks:** `python -m unittest discover -s sydney/pipeline` 129 OK (3 skipped). Tests cover the index, each URL's group, and IndexNow on both formats.
 
+## 2026-11-25 — Learners by fuel: shared LightGBM stays; diesel-only model is a lead (experiment only)
+
+The owner asked whether different fuels do better with different models (`docs/MODEL_FAMILY_2026-11.md` → "By fuel"; branch `model/gbm-by-fuel`, run 45548659385).
+- **Harness:** per-fuel scoring of every learner (paired error with intervals, app saving), per-fuel seed gaps, models fit on one fuel's rows (`lgbm_pf`, `catboost_pf`, `linear_pf`), and `pick_by_fuel`: each fuel's model chosen on pre-2025 rows and judged on 2025-on. The rule was fixed before any by-fuel result. QA audit (subagent): no blockers. Fixed before the run: an honest holdout statement, a 3-day check, no pick without seed runs, a stable bootstrap seed per scope, outcome-dated choice cut.
+- **`pick_by_fuel` fails.** It chose CatBoost for every fuel (6–10% better before 2025 on petrol, 17% on diesel), but on 2025 on its pooled 7-day error was −0.02c [−0.26, +0.24], U91 was +0.33c worse, and the saving fell 0.07c pooled and 0.13c on U91. Choosing on every year would have shown −0.12c: the selection bias.
+- **Petrol LightGBM is better pooled.** LightGBM fit on one petrol fuel is worse (P95 +0.29c, P98 +0.33c).
+- **One per-fuel finding:** the LightGBM+XGBoost+CatBoost average holds on P95 in 2025 on (−0.18c), but P95's calls don't gain (−0.04c) and it costs about 5× the fit time.
+- **Diesel is the lead.** All three diesel-only models beat the shared model on diesel in 2021–26 (−0.20 to −0.30c, 8–12%), and point the same way in 2025 on, though the intervals include 0. The effect on diesel calls is mixed (−0.09 to +0.14c) and too small to judge.
+
+## 2026-11-25 — Which learner: LightGBM stays (experiment only, nothing published changes)
+
+A senior-DS comparison of LightGBM with XGBoost and other model families (`docs/MODEL_FAMILY_2026-11.md`; branch `model/gbm-compare`).
+- **Harness:** `experiment.py` takes a learner per variant, runs all four horizons, scores range coverage and fit time, averages saved predictions into ensembles, and adds paired 3-month block-bootstrap intervals (`--compare`). `model-experiment.yml` installs a separate hash-locked `requirements-experiment.txt` (xgboost-cpu, catboost; shared pins = production's) and supports `[quick]` smoke runs. `model.py` and production requirements are untouched (`same-forecast` passed).
+- **Decision rule** fixed in the docstring before any result; at most a shadow trial, since 2026 was already used to choose.
+- **Run 45540309359:** `base` reproduces the production backtest exactly (42,895 rows). XGBoost matched to LightGBM (same Huber loss via a custom objective, leaf-wise, 15 leaves): 7-day error −0.011c [−0.037, +0.012], inside XGBoost's seed noise (1-day error borderline worse, +0.006c pooled). CatBoost, LightGBM linear trees, linear regression, ExtraTrees and an LGBM+XGB+CatBoost average all fail the rule (the average is closest: −0.15c 7-day error, but within CatBoost's seed gap on U91, no gain in the calls and about 5× the fit time).
+- **Findings:** trees beat linear by 0.8c at 7 days; lower MAE didn't give better calls; CatBoost's seeds differ by 0.14c; shock-month range under-coverage (70–74% at 7 days) is the same for every learner, so it lives in the range layer.
+- **QA audit (subagent):** no blockers; fixed before the first run: ensemble fit time as the sum of members, seed gaps defined per family (+ `extratrees_seed2`), quick-run banner, 3-month moving blocks with shared draws, CatBoost `boosting_type="Ordered"` explicit.
+
 ## 2026-11-25 — Widget and alerts say "premium diesel" (**live**: PR #65, `4cd0dc7`, `app-ci` run 45516676023, OTA at runtime 1.1.1: preview `e66cf46c`, production `7ff2601d`)
 
 Follow-up to the premium diesel change: the widget and notifications showed a premium-only station's price as plain "Diesel".
