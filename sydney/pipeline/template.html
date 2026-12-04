@@ -491,7 +491,8 @@ const usage = (() => {
   };
   let on = false, id = null, internal = false;
   try {
-    on = location.hostname === "checkbowser.app" && !navigator.globalPrivacyControl && ![navigator.doNotTrack, window.doNotTrack].some(v => v === "1" || v === "yes") && !!window.fetch;
+    on = location.hostname === "checkbowser.app" && !navigator.globalPrivacyControl && ![navigator.doNotTrack, window.doNotTrack].some(v => v === "1" || v === "yes") && !!window.fetch
+      && !navigator.webdriver && !/bot[/;)]|crawl|spider|slurp|headless|lighthouse|inspectiontool|bingpreview|facebookexternalhit/i.test(navigator.userAgent);   // crawlers (docs/ANALYTICS_PLAN.md); the search and share pages have the same test
     const q = new URLSearchParams(location.search);
     if (q.has("internal")) {
       store.set("internal", q.get("internal") === "1"); q.delete("internal");

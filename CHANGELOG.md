@@ -2,6 +2,13 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-04 — Website analytics: named crawlers no longer counted, and a count of people (branch `web/bot-filter`)
+
+PostHog's daily active users rose (170 on 4 Dec) while Search Console fell to 2 to 5 impressions a day. The rise was crawlers. They have empty storage on every page, so each page a crawler read got a new id and counted as a visitor. On 4 Dec, 136 suburb page views came from 136 ids and 136 sessions, all Desktop, 6 `$pageleave`s, around the clock. On 3 Dec, 15 views with a `www.google.com` referrer came in, all Desktop and 8 of them in one hour, when Search Console recorded 0 clicks.
+- **The three trackers skip crawlers** (dashboard `template.html`, share page `share.html`, search pages `seo_pages.py`): nothing is sent when `navigator.webdriver` is set or the user agent names a crawler, PageSpeed's Lighthouse and Search Console's live test (Google-InspectionTool) included. The match needs `bot` followed by `/`, `;` or `)`, so a phone such as the CUBOT X30 still counts. Checked in Node against 15 crawler and 9 real user agents. The one crawler user agent it misses, ChatGPT-User, runs no JavaScript. This is best effort: the tracker sends no user agent, so whether this spike's crawlers named themselves isn't known, and the ones faking a Google referrer probably pass as a normal browser. Check after deploy: website ids with exactly one event a day should fall. If they don't, only the query below separates people.
+- **`docs/ANALYTICS_PLAN.md`:** the rule, and a "people, not page loads" query (ids with 2 or more events a day, a floor since phones often skip `$pageleave`): at least 3 to 10 a day since 27 Nov, against 15 to 32 in mid-November to use in place of the starter dashboard's daily active users for the website.
+- **Tests:** the three copies carry the same test (133 pipeline tests pass).
+
 ## 2026-12-02 — Pending items review: PR #72 live, the learner experiments merged, superseded Dependabot PRs closed
 
 - **PR #72 merged** (`a1bf6d3`) and deployed by a manual `daily-forecast` run (46816334773), so the 2026-12-01 entry below is live. Checked on checkbowser.app: Content Signals in both robots.txt groups, `/openapi.json`, `/.well-known/api-catalog` (the dot-directory is published; served as `application/octet-stream`), `/fuel-price-apps-nsw/`, its footer link, and `ai_source` in the dashboard.

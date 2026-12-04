@@ -192,6 +192,16 @@ class Built(unittest.TestCase):
         self.assertEqual(seo, dash); self.assertIn("com.openai.chatgpt", seo["chatgpt"]); self.assertEqual(len(seo), 10)
         self.assertIn("replace(/^www\\./", sp.JS)     # the JS regex, not a Python escape
 
+    def test_crawlers_not_counted(self):
+        """Every tracker skips automated browsers and named crawlers (a crawler gets a new id on every page, so each
+        page it reads counted as a visitor: 136 of 4 Dec's suburb views). The three copies are kept in step by hand."""
+        d = os.path.dirname(os.path.abspath(sp.__file__)); srcs = [sp.JS]
+        for n in ("template.html", "share.html"):
+            with open(os.path.join(d, n), encoding="utf-8") as fh: srcs.append(fh.read())
+        found = [re.search(r"!navigator\.webdriver && !(/[^\n]+?/i)\.test\(navigator\.userAgent\)", s) for s in srcs]
+        self.assertTrue(all(found)); self.assertEqual(len({m.group(1) for m in found}), 1)
+        self.assertIn("lighthouse", found[0].group(1))    # PageSpeed checks aren't visits either
+
     def test_station_page(self):
         t = self.page("station/7-eleven-parramatta-1")
         self.assertIn("<b>216.9c/L</b>", t); self.assertIn('<span class="dear">3.3c over</span> the Sydney median', t)

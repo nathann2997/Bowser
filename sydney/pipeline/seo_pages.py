@@ -286,7 +286,8 @@ JS = """(function () {
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   };
   try {
-    on = /^(www\\.)?checkbowser\\.app$/.test(location.hostname) && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && navigator.doNotTrack !== 'yes' && window.doNotTrack !== '1' && !!window.fetch;
+    on = /^(www\\.)?checkbowser\\.app$/.test(location.hostname) && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && navigator.doNotTrack !== 'yes' && window.doNotTrack !== '1' && !!window.fetch
+      && !navigator.webdriver && !/bot[/;)]|crawl|spider|slurp|headless|lighthouse|inspectiontool|bingpreview|facebookexternalhit/i.test(navigator.userAgent);   // crawlers: a new id every page, so each would count as a visitor
     internal = get('internal', false) === true;
     id = get('anon', null);
     if (typeof id !== 'string') { id = uuid7(); set('anon', id); }
