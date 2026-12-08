@@ -17,7 +17,7 @@ import { openInMaps } from '@/lib/directions';
 import { offText } from '@/lib/discounts';
 import { isHeld, isStale, OUT_STALE_DAYS, STALE_DAYS } from '@/lib/filters';
 import { track } from '@/lib/analytics';
-import { isPremium } from '@/lib/diesel';
+import { otherDiesel } from '@/lib/diesel';
 import { brandSuburb, FUELS, shortFuel, stationName, sydneyToday, unchangedText, updatedText } from '@/lib/format';
 import type { Place, StationRow } from '@/lib/geo';
 import type { Fuel, Station } from '@/lib/types';
@@ -287,6 +287,10 @@ const NoFuelMarker = memo(function NoFuelMarker({ s, fuel, c }: { s: Station; fu
   const tracking = useFirstPaint();
   const sells = FUELS.map(([f]) => f).filter((f) => s.p[f]?.[0] != null).map(shortFuel);   // in the usual order
   const name = stationName(s.n);
+  // Under Diesel, a 7-Eleven lists only premium diesel (since the split, lib/diesel.ts): say that, not "No Diesel"
+  const other = otherDiesel(fuel);
+  const alt = other && s.p[other]?.[0] != null ? other : null;
+  const tagText = alt ? (alt === 'PDL' ? 'Premium only' : 'Regular only') : `No ${shortFuel(fuel)}`;
   return (
     <Marker
       coordinate={{ latitude: s.la, longitude: s.lo }}
@@ -298,7 +302,7 @@ const NoFuelMarker = memo(function NoFuelMarker({ s, fuel, c }: { s: Station; fu
       <View style={[styles.tagWrap, { opacity: 0.85 }]}>
         <View style={[styles.tag, { backgroundColor: c.surface, borderColor: c.fg, borderWidth: 2 }]}>
           <View style={[styles.tagPrice, { backgroundColor: c.calmBg }]}>
-            <Text style={[styles.tagNoFuel, { color: c.calmFg }]}>{`No ${shortFuel(fuel)}`}</Text>
+            <Text style={[styles.tagNoFuel, { color: c.calmFg }]}>{tagText}</Text>
           </View>
           <View style={styles.tagBrand}>
             <PinIcon filled color={c.fg} size={11} />
@@ -439,10 +443,11 @@ function StationCard({
 }: { r: StationRow; pinned: boolean; cheapest: boolean; median: number | undefined; onClose: () => void; bottom: number; onHeight: (h: number) => void }) {
   const c = useTheme();
   const s = useSettings();
-  const prem = isPremium(r, s.fuel);   // its only diesel is premium diesel (lib/diesel.ts)
-  const fuel = prem ? 'Premium diesel' : shortFuel(s.fuel);
+  const fuel = shortFuel(s.fuel);
   usePins();   // re-render when this station is pinned or unpinned from the card
   const fq = useForecast();   // the fill sheet takes the Sydney median only when it is today's
+  const stAsof = useStations().data?.asof;
+  const medAsof = s.fuel === 'PDL' ? stAsof : fq.data?.asof;   // premium diesel's median comes with stations.json
   const [filling, setFilling] = useState(false);
   const [note, setNote] = useState<FillNoteData | null>(null);
   useEffect(() => {
@@ -523,7 +528,7 @@ function StationCard({
           fuel={s.fuel}
           price={r.price}
           pump={r.pump}
-          median={!r.out && median != null && fq.data?.asof === sydneyToday() ? median : null}   // the savings record is against today's Sydney median (as the station page)
+          median={!r.out && median != null && medAsof === sydneyToday() ? median : null}   // the savings record is against today's Sydney median (as the station page)
           tankL={s.tankL}
           onClose={() => setFilling(false)}
           onSaved={setNote}

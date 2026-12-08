@@ -20,7 +20,7 @@ import { isNotFound, isStationId, useForecast, useHistory, useStationDetail, use
 import { offFor, offText, yourPrice } from '@/lib/discounts';
 import { isHeld, isStale } from '@/lib/filters';
 import { brandSuburb, fmt, fuelName, nice, stationName, sydneyToday, unchangedText, updatedText } from '@/lib/format';
-import { fuelLabel, isPremium } from '@/lib/diesel';
+import { liveFor, sydneyMedian } from '@/lib/diesel';
 import { km } from '@/lib/geo';
 import { dayLabel, toneOf } from '@/lib/outlook';
 import { isPinned, MAX_PINS, togglePin, usePins } from '@/lib/pins';
@@ -33,7 +33,7 @@ import {
 import type { Fuel, Station } from '@/lib/types';
 import { gapWords, marketFor, type Market } from '@/lib/market';
 
-const SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel' };
+const SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel', PDL: 'Premium diesel' };
 
 export default function StationPage() {
   const { id, src } = useLocalSearchParams<{ id: string; src?: string }>();
@@ -53,7 +53,9 @@ export default function StationPage() {
   const d = q.data;
   const row: Station | undefined = useMemo(() => sq.data?.stations.find((x) => x.id === id), [sq.data, id]);
 
-  const sold = useMemo(() => (d ? fuelsSold(d) : []), [d]);
+  // With today's list row, only the fuels it prices (or the file forecasts): a station that stopped listing regular
+  // diesel keeps a forward-filled DL history in its file for weeks, and would show a Diesel tab it doesn't sell
+  const sold = useMemo(() => (d ? fuelsSold(d).filter((f) => !row || row.p[f]?.[0] != null || !!d.fc[f]) : []), [d, row]);
   const [fuelSel, setFuel] = useState<Fuel | null>(null);
   const fuel = fuelSel && sold.includes(fuelSel) ? fuelSel : pickFuel(sold, s.fuel);
   const [range, setRange] = useState<RangeKey>('3M');
@@ -78,7 +80,11 @@ export default function StationPage() {
   const dist = head && s.home ? km(s.home.la, s.home.lo, head.la, head.lo) : null;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  const live = fuel ? fq.data?.live.find((r) => r.fuel === fuel) : undefined;
+  const live = fuel ? liveFor(fq.data?.live, fuel) : undefined;   // premium diesel: diesel's (lib/diesel.ts), for the rise wording
+  // The Sydney median a price here is compared with: premium diesel's own (stations.json), never diesel's
+  const sydMed = fuel ? sydneyMedian(fuel, fq.data?.live, sq.data) : undefined;
+  // ...and whether it is today's (logged with a fill): premium diesel's comes with stations.json, the rest with the forecast
+  const medAsof = fuel === 'PDL' ? sq.data?.asof : fq.data?.asof;
   // The lists read stations.json; this page reads the station's own file. If that file is an older saved copy, the
   // price comes from the newer stations.json, so the page never disagrees with the list the user tapped
   const listPrice = fuel && d && sq.data && sq.data.asof > d.asof ? row?.p[fuel]?.[0] ?? null : null;
@@ -88,7 +94,7 @@ export default function StationPage() {
   // The gap is to the station's own market (lib/market.ts): Sydney's median in Sydney, its region's (Canberra, Newcastle…)
   // outside it, or none. The chart's median line and "Avg gap" stay Sydney-only: there is no regional median history.
   // Unknown only with neither file: the station file alone says where it is (no `out` = Sydney)
-  const mkt = marketFor(!d && !row ? null : { out, rg: row?.rg }, fuel, live?.now ?? null, sq.data?.regions);   // `rg` is on the list's row, not the station file
+  const mkt = marketFor(!d && !row ? null : { out, rg: row?.rg }, fuel, sydMed ?? null, sq.data?.regions);   // `rg` is on the list's row, not the station file
   const tk = d && fuel ? ticker(d, fuel, mkt?.med ?? null, listPrice) : null;
   const hasHist = !!(d && fuel && d.hist[fuel]?.some((v) => v != null));
   // The React Compiler memoizes this (and the paths in TickerChart key off its identity)
@@ -169,7 +175,7 @@ export default function StationPage() {
               fuel={fuel}
               price={yourPrice(tk.price, off)}
               pump={tk.price}
-              median={!out && live && fq.data?.asof === sydneyToday() ? live.now : null}   // yesterday's median isn't today's; none outside Sydney
+              median={!out && sydMed != null && medAsof === sydneyToday() ? sydMed : null}   // yesterday's median isn't today's; none outside Sydney
               tankL={s.tankL}
               onClose={() => setFilling(false)}
               onSaved={setNote}
@@ -183,7 +189,7 @@ export default function StationPage() {
         {!d ? (
           q.error || badId ? (
             row ? (
-              <ListFallback row={row} preferred={s.fuel} off={off} medianOf={(f) => marketFor(row, f, fq.data?.live.find((r) => r.fuel === f)?.now, sq.data?.regions)}
+              <ListFallback row={row} preferred={s.fuel} off={off} medianOf={(f) => marketFor(row, f, sydneyMedian(f, fq.data?.live, sq.data), sq.data?.regions)}
                 notFound={badId || isNotFound(q.error)} onRetry={() => q.refetch()} asof={sq.data?.asof} />
             ) : sq.isPending && !badId ? (
               <LoadingSkeleton />
@@ -225,8 +231,8 @@ export default function StationPage() {
             ) : null}
 
             {/* Ticker block */}
-            <View style={{ gap: 6 }} accessible accessibilityLabel={tickerA11y(fuelLabel(d, fuel), tk, mkt?.name)}>
-              <T kind="eyebrow">{fuelLabel(d, fuel)} · {dayLabel(d.asof)}</T>
+            <View style={{ gap: 6 }} accessible accessibilityLabel={tickerA11y(fuelName(fuel), tk, mkt?.name)}>
+              <T kind="eyebrow">{fuelName(fuel)} · {dayLabel(d.asof)}</T>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                 <T kind="hero" style={{ fontSize: 44, lineHeight: 50, letterSpacing: -1.2 }}>
                   {tk.price != null ? tk.price.toFixed(1) : '–'}
@@ -243,7 +249,6 @@ export default function StationPage() {
                   {gapWords(tk.gap, mkt).rest}
                 </T>
               ) : null}
-              <PremiumNote premium={isPremium(d, fuel)} other={fuel === 'DL' ? row?.pdl?.[0] : undefined} />
               {off && tk.price != null ? (
                 <T kind="small" color={c.fg2}>
                   You pay <Text style={{ color: c.cheap, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{yourPrice(tk.price, off).toFixed(1)}</Text>
@@ -363,14 +368,6 @@ function lineColor(t: { px: (number | null)[]; today: number }, c: ReturnType<ty
   return ch < -0.05 ? c.cheap : ch > 0.05 ? c.dear : c.fg2;
 }
 
-/** Diesel at a station: where its only diesel is premium, say so; where it lists both, give the premium price too */
-function PremiumNote({ premium, other }: { premium: boolean; other?: number }) {
-  const c = useTheme();
-  if (premium) return <T kind="small" color={c.fg2}>The only diesel this station lists is premium diesel.</T>;
-  if (other == null) return null;
-  return <T kind="small" color={c.fg2}>Premium diesel here: {other.toFixed(1)} c/L</T>;
-}
-
 function tickerA11y(name: string, tk: ReturnType<typeof ticker>, market = 'Sydney') {
   const parts = [`${name} ${tk.price != null ? `${tk.price.toFixed(1)} cents a litre` : 'no price'}`];
   const say = (ch: Change, when: string) =>
@@ -404,7 +401,7 @@ function ListFallback({
 }: { row: Station; preferred: Fuel; off: number; medianOf: (f: Fuel) => Market | null; notFound: boolean; onRetry: () => void; asof?: string }) {
   const c = useTheme();
   const sold = (Object.keys(row.p) as Fuel[]).filter((f) => row.p[f]?.[0] != null);
-  const order = (['U91', 'E10', 'P95', 'P98', 'DL'] as Fuel[]).filter((f) => sold.includes(f));
+  const order = (['U91', 'E10', 'P95', 'P98', 'DL', 'PDL'] as Fuel[]).filter((f) => sold.includes(f));
   const [pick, setPick] = useState<Fuel | null>(null);
   const fuel = pick && order.includes(pick) ? pick : pickFuel(order, preferred);
   const p = fuel ? row.p[fuel] : undefined;
@@ -417,7 +414,7 @@ function ListFallback({
       ) : null}
       {p && fuel ? (
         <View style={{ gap: 6 }}>
-          <T kind="eyebrow">{fuelLabel(row, fuel)} · today</T>
+          <T kind="eyebrow">{fuelName(fuel)} · today</T>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <T kind="hero" style={{ fontSize: 44, lineHeight: 50, letterSpacing: -1.2 }}>{p[0].toFixed(1)}</T>
             <T kind="small" style={{ fontWeight: '600' }}>c/L</T>
@@ -430,7 +427,6 @@ function ListFallback({
               {gapWords(gap, med!).rest}
             </T>
           ) : null}
-          <PremiumNote premium={isPremium(row, fuel)} other={fuel === 'DL' ? row.pdl?.[0] : undefined} />
           {off ? (
             <T kind="small" color={c.fg2}>
               You pay <Text style={{ color: c.cheap, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{yourPrice(p[0], off).toFixed(1)}</Text>
@@ -569,7 +565,7 @@ const styles = StyleSheet.create({
   note: { borderRadius: Radius.input, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, alignSelf: 'flex-start' },
   banner: { borderRadius: Radius.input, paddingVertical: Spacing.three, paddingHorizontal: Spacing.four },
   retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  seg: { flexDirection: 'row', borderRadius: Radius.chip, padding: 3, gap: 2, alignSelf: 'flex-start' },
+  seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: Radius.chip, padding: 3, gap: 2, alignSelf: 'flex-start' },   // wraps: six fuels, "Premium diesel" among them, don't fit one row on a phone
   segBtn: { minHeight: 44, minWidth: 52, paddingHorizontal: 14, borderRadius: Radius.chip, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
   stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.three },
   stat: { flex: 1, paddingHorizontal: Spacing.two, gap: 2 },

@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { MapPinIcon, PinIcon } from '@/components/icons';
 import { notify, PINS_FULL } from '@/components/station-actions';
-import { Badge, T } from '@/components/ui';
+import { Badge, changeFuel, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useStationDetail, useStations } from '@/lib/api';
@@ -17,8 +17,8 @@ import { isHeld, isStale, STALE_DAYS } from '@/lib/filters';
 import { track } from '@/lib/analytics';
 import { isPinned, togglePin, usePins } from '@/lib/pins';
 import { echoesSydney } from '@/lib/copy';
-import { isPremium } from '@/lib/diesel';
-import { brandSuburb, shortFuel, stationName, unchangedText, updatedText } from '@/lib/format';
+import { otherDiesel } from '@/lib/diesel';
+import { brandSuburb, fuelName, shortFuel, stationName, unchangedText, updatedText } from '@/lib/format';
 import type { StationRow } from '@/lib/geo';
 import type { Tone } from '@/lib/outlook';
 import type { AdviceCode, Fuel, Station } from '@/lib/types';
@@ -114,7 +114,6 @@ export function StationItem({ r, median, sydney, last }: { r: StationRow; median
   const hasId = !!r.id;   // an old cached stations.json has no ids: no station page and no pin, Map still works
   const pinned = usePins().includes(r.id);
   const quiet = echoesSydney(code, sydney);
-  const prem = isPremium(r, fuel);   // its only diesel is premium diesel (lib/diesel.ts)
 
   return (
     <View style={[styles.outer, { backgroundColor: c.surface }, !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth }]}>
@@ -124,7 +123,7 @@ export function StationItem({ r, median, sydney, last }: { r: StationRow; median
             onPress={hasId ? () => openStation(r.id) : undefined}
             disabled={!hasId}
             accessibilityRole={hasId ? 'button' : undefined}
-            accessibilityLabel={`${name}${pinned ? ', pinned' : ''}, ${prem ? 'premium diesel ' : ''}${r.price.toFixed(1)} cents${r.off ? ` with your ${offText(r.off)} off, pump price ${r.pump.toFixed(1)}` : ''}, ${label}`}
+            accessibilityLabel={`${name}${pinned ? ', pinned' : ''}, ${r.price.toFixed(1)} cents${r.off ? ` with your ${offText(r.off)} off, pump price ${r.pump.toFixed(1)}` : ''}, ${label}`}
             accessibilityHint={hasId ? "Opens the station’s prices and forecast" : undefined}
             {...a11y}
             style={({ pressed }) => [styles.item, { backgroundColor: pressed ? c.sunk : c.surface }]}>
@@ -134,7 +133,7 @@ export function StationItem({ r, median, sydney, last }: { r: StationRow; median
                 {pinned ? <PinIcon filled color={c.muted} size={14} /> : null}
               </View>
               <T kind="small" numberOfLines={1}>
-                {brandSuburb(name, r.b, r.s)}{r.d != null ? ` · ${r.d.toFixed(1)} km` : ''}{r.m ? ' · Members' : ''}{prem ? ' · Premium' : ''}
+                {brandSuburb(name, r.b, r.s)}{r.d != null ? ` · ${r.d.toFixed(1)} km` : ''}{r.m ? ' · Members' : ''}
               </T>
               {!quiet || r.off || stale || held ? (
                 <View style={[styles.row, { gap: Spacing.two, marginTop: 2 }]}>
@@ -171,13 +170,17 @@ export function OffTag({ off }: { off: number }) {
 }
 
 /** A pinned station with no price for this fuel in today's data (doesn't sell it, or not in today's list): greyed
- *  out, still tappable; swipe to unpin. */
+ *  out, still tappable; swipe to unpin. A 7-Eleven pinned under Diesel lists only premium diesel since the split
+ *  (lib/diesel.ts): it says so, with a link to switch to the kind it sells. */
 export function MissingPinItem({ id, station, fuel, last }: { id: string; station: Station | null; fuel: Fuel; last?: boolean }) {
   const c = useTheme();
   const dq = useStationDetail(station ? undefined : id);   // name lookup only if the station left today's list
   const name = stationName(station?.n ?? dq.data?.n ?? 'Pinned station');
   const where = station ? brandSuburb(name, station.b, station.s) : dq.data ? brandSuburb(name, dq.data.b, dq.data.s) : null;
-  const why = station ? `No ${shortFuel(fuel)} here` : 'Not in today’s prices';
+  const other = otherDiesel(fuel);
+  const alt = other && station?.p[other]?.[0] != null ? other : null;   // the other kind of diesel, where it sells that
+  const why = !station ? 'Not in today’s prices' : alt ? (alt === 'PDL' ? 'Premium diesel only' : 'Regular diesel only') : `No ${shortFuel(fuel)} here`;
+  const switchTo = () => { if (alt) changeFuel(alt, 'pin_switch'); };
   return (
     <View style={[styles.outer, { backgroundColor: c.surface }, !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth }]}>
       <SwipeRow id={id} name={name} la={station?.la} lo={station?.lo}>
@@ -187,6 +190,10 @@ export function MissingPinItem({ id, station, fuel, last }: { id: string; statio
             accessibilityRole="button"
             accessibilityLabel={`${name}, pinned, ${why}`}
             {...a11y}
+            {...(alt ? {
+              accessibilityActions: [...(a11y.accessibilityActions ?? []), { name: 'fuel', label: `Show ${fuelName(alt).toLowerCase()}` }],
+              onAccessibilityAction: (e: AccessibilityActionEvent) => (e.nativeEvent.actionName === 'fuel' ? switchTo() : a11y.onAccessibilityAction?.(e)),
+            } : {})}
             style={({ pressed }) => [styles.item, { backgroundColor: pressed ? c.sunk : c.surface }]}>
             <View style={{ flex: 1, gap: 3, opacity: 0.6 }}>
               <View style={[styles.row, { gap: 6 }]}>
@@ -195,7 +202,15 @@ export function MissingPinItem({ id, station, fuel, last }: { id: string; statio
               </View>
               {where ? <T kind="small" numberOfLines={1}>{where}</T> : null}
             </View>
-            <T kind="small" style={{ fontWeight: '600', opacity: 0.6 }}>{why}</T>
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <T kind="small" style={{ fontWeight: '600', opacity: 0.6 }}>{why}</T>
+              {alt ? (
+                // Screen readers get it as the row's "Show premium diesel" action instead
+                <Pressable onPress={switchTo} hitSlop={10} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Show {alt === 'PDL' ? 'premium' : 'regular'}</T>
+                </Pressable>
+              ) : null}
+            </View>
           </Pressable>
         )}
       </SwipeRow>

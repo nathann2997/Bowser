@@ -61,6 +61,9 @@ describe('station fuels', () => {
     expect(pickFuel(['U91', 'P98'], 'P98')).toBe('P98');
     expect(pickFuel(['U91', 'P98'], 'E10')).toBe('U91');
     expect(pickFuel([], 'E10')).toBeNull();
+    expect(pickFuel(['U91', 'PDL'], 'DL')).toBe('PDL');   // a diesel driver at a premium-only station sees its diesel
+    expect(pickFuel(['U91', 'DL'], 'PDL')).toBe('DL');
+    expect(pickFuel(['U91', 'E10'], 'DL')).toBe('U91');
   });
 });
 

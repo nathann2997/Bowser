@@ -99,8 +99,8 @@
   // Not inside another site's frame (clickjacking): the host can't send X-Frame-Options or frame-ancestors
   if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(location.href); } catch (e) {} }
   // Built with textContent only: nothing from the URL or the API is ever parsed as HTML.
-  var FUELS = { U91: 'Unleaded 91', E10: 'E10', P95: 'Premium 95', P98: 'Premium 98', DL: 'Diesel' };
-  var SHORT = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel' };
+  var FUELS = { U91: 'Unleaded 91', E10: 'E10', P95: 'Premium 95', P98: 'Premium 98', DL: 'Diesel', PDL: 'Premium diesel' };
+  var SHORT = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel', PDL: 'Premium diesel' };
   var TONE = { now: 'act', by: 'act', wait: 'wait', hi: 'wait', any: 'calm', ok: 'calm', chk: 'calm', na: 'calm' };
   var q = new URLSearchParams(location.search);
   var id = q.get('id') || '';
@@ -188,17 +188,17 @@
     var st = res[0], fc = res[1];
     var s = (st.stations || []).filter(function (x) { return String(x.id) === id; })[0];
     if (!s) { missing(); return; }
-    // Premium diesel (FuelCheck PDL; fuels.py): where a station lists no regular diesel, its premium diesel is its Diesel
-    // (the same rule as the app's lib/diesel.ts and the dashboard)
-    var pd = s.p && s.p.PDL && num(s.p.PDL[0]) && !(s.p.DL && num(s.p.DL[0]));
-    if (pd) s.p.DL = s.p.PDL;
-    var sold = ['U91', 'E10', 'P95', 'P98', 'DL'].filter(function (f) { return s.p && s.p[f] && num(s.p[f][0]); });
+    // Premium diesel (FuelCheck PDL; fuels.py) is its own fuel, as in the app and on the dashboard (2026-12-08)
+    var sold = ['U91', 'E10', 'P95', 'P98', 'DL', 'PDL'].filter(function (f) { return s.p && s.p[f] && num(s.p[f][0]); });
     if (!sold.length) { missing('This station has no prices today.'); return; }
+    // A Diesel link from before the split, for a station that sells only premium diesel (or the reverse): the other diesel
+    var other = { DL: 'PDL', PDL: 'DL' }[want];
+    if (sold.indexOf(want) < 0 && other && sold.indexOf(other) >= 0) want = other;
     var fuel = sold.indexOf(want) >= 0 ? want : sold[0];
     var p = s.p[fuel];
     var name = title(s.n);
     document.title = name + ' ' + p[0].toFixed(1) + 'c – Bowser';
-    $('fuel-day').textContent = (pd && fuel === 'DL' ? 'Premium diesel' : FUELS[fuel]) + (st.asof ? ' · ' + nice(st.asof) : '');
+    $('fuel-day').textContent = FUELS[fuel] + (st.asof ? ' · ' + nice(st.asof) : '');
     $('name').textContent = name;
     // As brandSuburb() in the app: no brand when the name already says it ("7-Eleven Granville East")
     var esc = String(s.b || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
@@ -206,12 +206,15 @@
     $('where').textContent = [named ? '' : s.b, s.s, s.m ? 'Members only' : ''].filter(Boolean).join(' · ');
     $('price').textContent = p[0].toFixed(1);
     var live = fc && (fc.live || []).filter(function (r) { return r.fuel === fuel; })[0];
-    if (live && num(live.now) && !s.out) {   // outside Sydney (the rest of NSW and the ACT): no Sydney comparison
-      var g = p[0] - live.now, b = document.createElement('b');
-      if (Math.abs(g) < 0.05) { b.textContent = 'At the Sydney median'; $('gap').appendChild(b); $('gap').appendChild(document.createTextNode(' (' + live.now.toFixed(1) + 'c)')); }
+    // Premium diesel has no forecast row: its own Sydney median is stations.json `sydney` (never diesel's)
+    var own = st.sydney && st.sydney[fuel];
+    var med = live && num(live.now) ? live.now : own && num(own.now) ? own.now : null;
+    if (med != null && !s.out) {   // outside Sydney (the rest of NSW and the ACT): no Sydney comparison
+      var g = p[0] - med, b = document.createElement('b');
+      if (Math.abs(g) < 0.05) { b.textContent = 'At the Sydney median'; $('gap').appendChild(b); $('gap').appendChild(document.createTextNode(' (' + med.toFixed(1) + 'c)')); }
       else {
         b.className = g < 0 ? 'cheap' : 'dear'; b.textContent = Math.abs(g).toFixed(1) + 'c ' + (g < 0 ? 'cheaper' : 'dearer');
-        $('gap').appendChild(b); $('gap').appendChild(document.createTextNode(' than the Sydney median (' + live.now.toFixed(1) + 'c)'));
+        $('gap').appendChild(b); $('gap').appendChild(document.createTextNode(' than the Sydney median (' + med.toFixed(1) + 'c)'));
       }
     }
     if (typeof p[3] === 'string' && p[3]) { $('advice').textContent = 'Bowser: ' + p[3]; $('advice').className = 'chip ' + (TONE[p[2]] || 'calm'); } else show('advice', false);

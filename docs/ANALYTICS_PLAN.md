@@ -41,6 +41,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
 - **New events:** `station.opened` (from list / map / fill, or widget / share / link when a link lands on a station page; pinned), `filters.opened`, `analytics.internal`.
 - **Added 2026-11-23:** `notification.opened` (type: rise or drop) when a notification is tapped, and `station.opened` from `alert` when it opens the station; `drops.toggled` (on, granted) for the price-drop switch.
 - **Added 2026-11-23 (fuel bar):** `fuel.changed` with fuel and source (map, list, header_chip, settings, welcome), which replaces `settings.changed` for fuel changes; `area.change_opened` (view: map). Use `fuel.changed` by source to see whether the Stations fuel bar is what people use.
+- **Added 2026-12-08 (premium diesel as its own fuel):** `fuel.changed` can carry fuel `PDL`, and three more sources: `<control>_diesel_type` (the Regular/Premium switch under the fuel bar, e.g. `list_diesel_type`), `pin_switch` (a pinned station's "Show premium"/"Show regular") and `list_other_diesel` (the list's "N more sell only premium diesel" link).
 - **Added 2026-11-11:** `map.cheapest_opened`, when the map's "Cheapest in view" bar is tapped. It has no properties: no station, price or location.
 - **More:**
   - a "Share anonymous usage" switch: PostHog stops straight away, Observe at the next launch;
@@ -61,7 +62,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
 - **Dashboard events:**
   - `$pageview` with fuel, view, hasArea, pins and `$referring_domain` (the domain only), plus `ai_source` when an AI assistant sent the visit (see below);
   - `$pageleave`;
-  - `web.fuel_changed` with fuel and source (added 2026-11-23: header, stations for the fuel bar, map_nofuel for a "Show E10 prices" button on a pinned station's "Doesn't sell" card);
+  - `web.fuel_changed` with fuel and source (added 2026-11-23: header, stations for the fuel bar, map_nofuel for a "Show E10 prices" button on a pinned station's "Doesn't sell" card; since 2026-12-08 fuel can be `PDL`, and the sources include diesel_type for the Regular/Premium switch and pinned_nofuel for a pinned station's "Show premium/regular diesel" button);
   - `web.map_nofuel_opened` with fuel (added 2026-11-23), when a pinned station's grey "No U91" tag is selected. No station or location.
   - `web.map_woken` (added 2026-11-24), the first tap that switches the map to one-finger moving (and each later wake after it rests). No properties.
   - `web.view_changed` with view (list or map);

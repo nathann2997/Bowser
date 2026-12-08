@@ -1,7 +1,6 @@
 // Where the widget's data comes from: the app's own query cache when the app is running, otherwise the static API,
 // with a compact copy kept on the phone so the widget can still render (with "as of") when the fetch fails.
 import { apiFetch, shapeOk, tooBig } from '@/lib/api';
-import { withPremiumDiesel } from '@/lib/diesel';
 import { sydneyToday } from '@/lib/format';
 import { readPinsFromStorage } from '@/lib/pins';
 import { getSettings, normalize } from '@/lib/settings';
@@ -9,7 +8,7 @@ import Storage from '@/lib/storage';
 import type { Forecast, Fuel, Stations } from '@/lib/types';
 
 import {
-  FIX_KEY, type AppData, appDataUsable, compactForecast, compactStations, fromAppData, fuelKey, parseFix, type WidgetFix, isFresh, mergeSnapshot, modeKey, parseFuel, parseMode, type StationMode,
+  FIX_KEY, type AppData, appDataUsable, compactForecast, compactStations, fromAppData, fuelKey, parseFix, type WidgetFix, isFresh, mergeSnapshot, modeKey, parseFuel, parseMode, type StationMode, unmergeSnapshot,
   type WidgetPrefs, type WidgetSnapshot,
 } from './logic';
 
@@ -29,7 +28,7 @@ function readSnapshot(key: string): WidgetSnapshot | null {
     const hit = parsed.get(key);
     if (hit?.raw === raw) return hit.v;
     const j = JSON.parse(raw) as WidgetSnapshot;
-    const v = j && typeof j.fetchedAt === 'number' ? j : null;
+    const v = j && typeof j.fetchedAt === 'number' ? unmergeSnapshot(j) : null;   // a pre-split snapshot: premium diesel back out of Diesel
     parsed.set(key, { raw, v });
     return v;
   } catch {
@@ -104,7 +103,7 @@ export async function loadSnapshot(opts: { allowFetch: boolean }): Promise<Widge
     cache = app.snap;
   }
   if (!opts.allowFetch || isFresh(cache, today, now)) return cache;
-  const [f, st] = await Promise.allSettled([getJson<Forecast>('forecast'), getJson<Stations>('stations').then(withPremiumDiesel)]);
+  const [f, st] = await Promise.allSettled([getJson<Forecast>('forecast'), getJson<Stations>('stations')]);   // compactStations un-merges
   const next = {
     forecast: f.status === 'fulfilled' ? compactForecast(f.value) : null,
     stations: st.status === 'fulfilled' ? compactStations(st.value) : null,

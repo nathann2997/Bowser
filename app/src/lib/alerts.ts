@@ -12,7 +12,8 @@ import { cancelPendingDrop } from './drops';
 import { readPinsFromStorage } from './pins';
 import { loadSettings, setSettings } from './settings';
 import Storage from './storage';
-import type { LiveRow } from './types';
+import type { Fuel, LiveRow } from './types';
+import { liveFor } from './diesel';
 import { cheapestPick, type AlertStation, type WStation } from '@/widget/logic';
 
 const CHANNEL = 'rise';
@@ -27,7 +28,8 @@ export const COOLDOWN_MS = 5 * 24 * 60 * 60 * 1000;
 
 export type AlertPlan = { at: Date; title: string; body: string; stationId: string | null };
 /** What the alert can name beyond Sydney: your cheapest station (cheapestPick), your tank, and when the prices are from */
-export type AlertExtra = { pick?: AlertStation | null; tankL?: number; dataAt?: number; at?: Date };   // at: a pending alert's time
+// at: a pending alert's time. fuel: the user's fuel, when the forecast row is another's (premium diesel: diesel's)
+export type AlertExtra = { pick?: AlertStation | null; tankL?: number; dataAt?: number; at?: Date; fuel?: Fuel };
 /** Prices older than this when the alert shows say when they're from ("at 9 pm yesterday") */
 const OLD_PRICES_MS = 3 * 60 * 60 * 1000;
 /** Prices older than this aren't named at all */
@@ -71,7 +73,7 @@ export function alertPlan(r: LiveRow | undefined, asof: string, now: Date, soon 
   const pick = age > STALE_PICK_MS ? null : extra.pick;   // over a day old (an offline phone's cache): don't name a price
   const from = dataAt && age > OLD_PRICES_MS ? ` (at ${clock(dataAt, at)})` : '';
   const where = pick
-    ? ` Your cheapest${from}: ${pick.name} ${pick.premium ? 'premium diesel ' : ''}${pick.price.toFixed(1)}${pick.yours ? ' (your price)' : ''}.`
+    ? ` Your cheapest${extra.fuel && extra.fuel !== r.fuel ? ` ${fuelName(extra.fuel).toLowerCase()}` : ''}${from}: ${pick.name} ${pick.price.toFixed(1)}${pick.yours ? ' (your price)' : ''}.`
     : ' Open Bowser for the cheapest near you.';
   const save = act && up && tankL ? ` Filling first saves about ${dollars(r.d14, tankL)} on ${tankL} L.` : '';   // as outlook()
   return { at, title: act ? `Fill up before ${when}` : `${fuel} may rise ${when}`, body: what + where + save, stationId: pick?.id ?? null };
@@ -137,12 +139,12 @@ export async function syncAlerts(
     const st = readState();
     if (st && st.at <= t && t - st.at < COOLDOWN_MS) return;   // sent (or seen) this cycle
     if (opts.refreshOnly && !(st && st.at > t)) return;
-    const r = live.find((x) => x.fuel === s.fuel);
+    const r = liveFor(live, s.fuel);   // premium diesel: diesel's forecast, which its prices follow (lib/diesel.ts)
     const prefs = { fuel: s.fuel, home: s.home, radiusKm: s.radiusKm, members: s.members, discounts: s.discounts };
     // a stations file older than the forecast (its fetch failed, the cache was kept): don't name its prices
     const pick = opts.stationsAsof && opts.stationsAsof < asof ? null : cheapestPick(opts.stations, prefs, readPinsFromStorage());
     const pendingAt = st && st.at > t ? new Date(st.at) : undefined;
-    const plan = alertPlan(r, asof, now, !opts.inApp, { pick, tankL: s.tankL, dataAt: opts.dataAt, at: pendingAt });
+    const plan = alertPlan(r, asof, now, !opts.inApp, { pick, tankL: s.tankL, dataAt: opts.dataAt, at: pendingAt, fuel: s.fuel });
     if (!plan) return opts.refreshOnly ? undefined : void (await cancelPending(t));
     if (opts.inApp && !(st && st.at > t)) {
       // The app is showing the warning right now: count it as seen

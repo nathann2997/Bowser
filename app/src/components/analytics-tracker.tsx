@@ -18,6 +18,7 @@ import { lastResumeCheck, launchCheck } from '@/lib/ota';
 import { outlook } from '@/lib/outlook';
 import { getSettings, useSettings } from '@/lib/settings';
 import Storage from '@/lib/storage';
+import { liveFor } from '@/lib/diesel';
 
 const LAST_ALERT_KEY = 'analytics.lastAlert';
 /** Coming back to the front sooner than this, without a link or alert, is the same visit */
@@ -92,7 +93,7 @@ export function AnalyticsTracker() {
   useEffect(() => screen(pattern, stationsView ? { view: stationsView } : undefined), [pattern, stationsView]);
 
   // What Bowser is advising for your fuel right now: act (fill), wait, or calm (no rush)
-  const r = fq.data?.live.find((x) => x.fuel === fuel);
+  const r = liveFor(fq.data?.live, fuel);   // premium diesel: diesel's, as Today shows
   const verdict = r && fq.data ? outlook(r, fq.data.asof, tankL).tone : null;
   useEffect(() => {
     if (fq.data) setContext({ verdict: verdict ?? 'none' });   // 'none': no forecast for this fuel

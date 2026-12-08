@@ -18,12 +18,12 @@ import { Platform } from 'react-native';
 
 import { reportError, track } from './analytics';
 import { offFor, yourPrice } from './discounts';
-import { isPremium } from './diesel';
+import { liveFor, sydneyMedian } from './diesel';
 import { fuelName, stationName } from './format';
 import { readPinsFromStorage } from './pins';
 import { loadSettings, setSettings } from './settings';
 import Storage from './storage';
-import type { Fuel, LiveRow, StationDetail } from './types';
+import type { Fuel, LiveRow, StationDetail, Stations } from './types';
 import type { WStation } from '@/widget/logic';
 
 const CHANNEL = 'drops';
@@ -36,15 +36,20 @@ export const WINDOW = 29, MIN_DAYS = 15, LOW_GAP = 3, USUAL_GAP = 5, SLIP = 40, 
 const QUIET_FROM = 21;   // 9 pm
 const MORNING = { h: 7, m: 30 };   // as lib/alerts.ts ALERT_AT (not imported: alerts imports this module)
 
-export type Drop = { id: string; name: string; price: number; yours: boolean; why: 'low' | 'usual'; size: number; belowMedian: number; premium?: boolean };   // premium: premium diesel (lib/diesel.ts)
+export type Drop = { id: string; name: string; price: number; yours: boolean; why: 'low' | 'usual'; size: number; belowMedian: number };
 
-const median = (xs: number[]) => {
+const med50 = (xs: number[]) => {   // not `median`: dropOf's parameter of that name would hide it
   const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-/** Whether this pinned station qualifies, and by how much (c/L). `price`/`age` from stations.json; `d` its station file. */
-export function dropOf(s: WStation, d: StationDetail | null, fuel: Fuel, r: LiveRow | undefined, discounts: Record<string, number>): Drop | null {
+/** Whether this pinned station qualifies, and by how much (c/L). `price`/`age` from stations.json; `d` its station file.
+ *  `r`: the Sydney forecast row (diesel's for premium diesel); `median`: the fuel's own Sydney median (premium diesel's
+ *  from stations.json, lib/diesel.ts), undefined when unknown: then no "under its usual" call and no gap in the text. */
+export function dropOf(
+  s: WStation, d: StationDetail | null, fuel: Fuel, r: LiveRow | undefined, discounts: Record<string, number>,
+  median: number | undefined = r?.fuel === fuel ? r.now : undefined,
+): Drop | null {
   const p = s.p[fuel];
   if (!p || p[0] == null || p[1] == null || p[1] > 1 || !r || r.verdict.cls === 'down') return null;
   const price = p[0], age = p[1];
@@ -58,17 +63,16 @@ export function dropOf(s: WStation, d: StationDetail | null, fuel: Fuel, r: Live
   if (!num(before) || before <= price) return null;   // not a fall
   let why: Drop['why'] | null = null, size = 0;
   const prior = h.slice(end - WINDOW, end).filter(num);
-  if (prior.length >= MIN_DAYS && price < Math.min(...prior) && median(prior) - price >= LOW_GAP) { why = 'low'; size = median(prior) - price; }
+  if (prior.length >= MIN_DAYS && price < Math.min(...prior) && med50(prior) - price >= LOW_GAP) { why = 'low'; size = med50(prior) - price; }
   const typ = d?.profile?.typ?.[fuel];
-  if (typeof typ === 'number') {
-    const under = r.now + typ - price;   // how far under its usual gap to the median
+  if (typeof typ === 'number' && median != null) {
+    const under = median + typ - price;   // how far under its usual gap to the median
     if (under >= USUAL_GAP && under > size) { why = 'usual'; size = under; }
   }
   if (!why || size > SLIP) return null;
   const off = s.b ? offFor(discounts, s.b) : 0;
   // outside Sydney the Sydney median says nothing about the station
-  return { id: s.id, name: stationName(s.n), price: off ? yourPrice(price, off) : price, yours: off > 0, why, size, belowMedian: d?.out ? 0 : r.now - price,
-    ...(isPremium(s, fuel) || isPremium(d, fuel) ? { premium: true } : {}) };
+  return { id: s.id, name: stationName(s.n), price: off ? yourPrice(price, off) : price, yours: off > 0, why, size, belowMedian: d?.out || median == null ? 0 : median - price };
 }
 
 export function dropText(x: Drop, fuel: Fuel): { title: string; body: string } {
@@ -76,7 +80,7 @@ export function dropText(x: Drop, fuel: Fuel): { title: string; body: string } {
   const med = x.belowMedian >= 1 ? `, ${Math.round(x.belowMedian)}c under the Sydney median` : '';
   return {
     title: `${x.name} dropped to ${x.price.toFixed(1)}${x.yours ? ' (your price)' : ''}`,
-    body: `${x.premium ? 'Premium diesel' : fuelName(fuel)} at your pinned station: ${why}${med}.`,
+    body: `${fuelName(fuel)} at your pinned station: ${why}${med}.`,
   };
 }
 
@@ -140,7 +144,7 @@ export async function cancelPendingDrop(now = Date.now()) {
  */
 export async function syncDrops(
   live: LiveRow[] | undefined, stations: WStation[] | undefined,
-  getDetail: (id: string) => Promise<StationDetail>, opts: { now?: Date; timeoutMs?: number } = {},
+  getDetail: (id: string) => Promise<StationDetail>, opts: { now?: Date; timeoutMs?: number; sydney?: Stations['sydney'] } = {},
 ): Promise<void> {
   if (Platform.OS === 'web' || !live || !stations) return;
   const now = opts.now ?? new Date(), t = now.getTime();
@@ -159,7 +163,8 @@ export async function syncDrops(
     }
     const rise = riseAt();
     const sent = log.filter((x) => x.at <= t).length + (rise != null && rise <= t && t - rise < WEEK ? 1 : 0);
-    const r = live.find((x) => x.fuel === s.fuel);
+    const r = liveFor(live, s.fuel);   // premium diesel: diesel's verdict (lib/diesel.ts)
+    const med = sydneyMedian(s.fuel, live, { sydney: opts.sydney });   // ...and its own median, when stations.json has it
     // nothing can be sent: don't fetch anything
     if ((rise != null && rise > t) || sent >= BUDGET || !r || r.verdict.cls === 'down') return void (await forget());
     const pins = readPinsFromStorage();
@@ -175,7 +180,7 @@ export async function syncDrops(
     const pi = pending ? cands.findIndex((x) => x.id === pending.id) : -1;
     if (pending && pi >= 0 && !details[pi]) return;
     const best = cands
-      .map((x, i) => dropOf(x, details[i], s.fuel, r, s.discounts))
+      .map((x, i) => dropOf(x, details[i], s.fuel, r, s.discounts, med))
       .filter((x): x is Drop => !!x)
       .sort((a, b) => b.size - a.size)[0];
     if (!best) return void (await forget());

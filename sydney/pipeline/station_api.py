@@ -208,8 +208,9 @@ def build(base, G, schema):
         out[sid] = {"schema": schema, "asof": str(asof.date()), "id": sid,
                     "n": s["n"], "b": s["b"], "s": s["s"], "pc": s["pc"], "la": s["la"], "lo": s["lo"], "m": s["m"],
                     **({"out": 1} if s.get("out") else {}),
-                    # premium diesel is this station's diesel today (its row lists PDL, no DL): the clients read hist.PDL
-                    # and fc.PDL as its Diesel. Said here because a DL history can run on for weeks after DL goes (FFILL)
+                    # premium diesel is this station's only diesel today (its row lists PDL, no DL). App builds from
+                    # 25 Nov to 8 Dec 2026 read hist.PDL and fc.PDL as its Diesel; since the split (2026-12-08) the
+                    # clients ignore it, but it stays for those builds. A DL history can run on for weeks after DL goes (FFILL)
                     **({"pd": 1} if "PDL" in s["p"] and "DL" not in s["p"] else {}),
                     "addr": addr.get(sid), "start": str(start.date()), "hist": hist,
                     "profile": None if prof is None else {"typ": prof.get("typ", {}), "lag": prof.get("lag"), "part": prof.get("part"), "n": prof.get("n", 0)},

@@ -1,6 +1,10 @@
 // Shapes of the static API published by the daily GitHub Actions run (sydney/pipeline/export_api.py).
 
-export type Fuel = 'U91' | 'E10' | 'P95' | 'P98' | 'DL';
+// PDL (premium diesel, its own fuel since 2026-12): a station-level fuel. Sydney-level data (forecast `live`, history,
+// track record, backtest) has no PDL; lib/diesel.ts marketFuel() reads diesel's there. Its Sydney median is Stations.sydney.
+export type Fuel = 'U91' | 'E10' | 'P95' | 'P98' | 'DL' | 'PDL';
+/** A fuel Sydney's forecast, history and track record cover: every fuel but PDL */
+export type MarketFuel = Exclude<Fuel, 'PDL'>;
 
 export type Meta = {
   schema: number;
@@ -107,8 +111,6 @@ export type Station = {
   st?: string;    // the state when it isn't NSW ('ACT'), from the address (2026-11-24). Absent for NSW and in older files
   rg?: string;    // outside Sydney: the region whose median it is compared with (Stations.regions; 2026-11-24). Absent with none
   p: Partial<Record<Fuel, StationPrice>>;
-  pd?: 1;         // p.DL is premium diesel, the only diesel it lists (set on load, lib/diesel.ts; the API sends it as PDL)
-  pdl?: StationPrice;   // premium diesel at a station that also lists regular diesel (set on load, lib/diesel.ts)
 };
 
 export type Suburb = { s: string; pc: number; la: number; lo: number; n: number };
@@ -119,7 +121,12 @@ export type Stations = Stamp & {
   stations: Station[];
   suburbs: Suburb[];
   regions?: Record<string, Region>;   // 2026-11-24; absent in older files
+  sydney?: { PDL?: SydneyFuel };       // 2026-12: Sydney's median for a station-level fuel (pipeline build.py); absent in older files
 };
+
+/** Sydney's median for a fuel the forecast doesn't cover (PDL): every Sydney price in the day's snapshot, as the daily
+ *  medians are made; `market` is the fuel whose forecast it follows */
+export type SydneyFuel = { now: number; p10: number; p90: number; n: number; market: MarketFuel };
 
 /** A regional centre's median for each fuel with 8+ current prices: [c/L, number of prices] (pipeline local_median.py) */
 export type Region = { name: string; f: Partial<Record<Fuel, [number, number]>> };
@@ -162,7 +169,7 @@ export type StationDetail = Stamp & {
   hist: Partial<Record<Fuel, Series>>;      // end-of-day price c/L per day from start to asof, null = not sold / unknown
   profile: StationProfile | null;
   fc: Partial<Record<Fuel, StationForecast>>;
-  pd?: 1;                         // hist.DL and fc.DL are premium diesel (set on load, lib/diesel.ts)
+  pd?: 1;                         // pipeline: premium diesel is the only diesel it lists today. Unused since the split (lib/diesel.ts drops it)
 };
 
 // ---- track.json: Bowser's daily calls and how they turned out (sydney/pipeline/track_api.py). Added in 0.7; an older

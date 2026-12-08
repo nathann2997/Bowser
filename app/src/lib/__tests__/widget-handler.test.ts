@@ -175,7 +175,7 @@ describe('widget task handler', () => {
     try {
       const render = await run({ clickAction: 'FUEL', clickActionData: { fuel: 'DL' }, widgetInfo: { ...INFO, widgetName: SMALL } });
       expect(mockStore.has(`widget.fuel.${ID}`)).toBe(false);
-      expect(chip(render.mock.calls[0][0])).toEqual({ label: 'Diesel', next: 'U91', step: 4 });
+      expect(chip(render.mock.calls[0][0])).toEqual({ label: 'Diesel', next: 'PDL', step: 4 });   // premium diesel follows diesel in the cycle
     } finally {
       storage.setItem = orig;
     }

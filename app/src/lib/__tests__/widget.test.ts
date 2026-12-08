@@ -6,10 +6,10 @@ import {
 } from '../../widget/logic';
 
 import type { Place } from '../geo';
-import type { Forecast, Station, Stations } from '../types';
+import type { Forecast, Fuel, Station, Stations } from '../types';
 import {
   asOfLabel, buildModel, chooseRows, compactForecast, compactStations, fromAppData, isFresh, mergeSnapshot, modeKey, parseMode, resolveMode, riseText, mediumLayout, fuelKey, nextFuel, parseFuel, resolveFuel, fuelLabel, MAX_ROWS,
-  stationUri, TODAY_FRESH_MS,
+  stationUri, TODAY_FRESH_MS, fuelDotsW,
   type WidgetPrefs, type WidgetSnapshot,
 } from '../../widget/logic';
 import fixture from './forecast.fixture.json';
@@ -312,10 +312,13 @@ describe('widget list length and fuel chip', () => {
     const pins = many.stations.slice(0, 10).map((x) => x.id).reverse();
     expect(buildModel(s, prefs(), pins, TODAY, MAX_ROWS, 'pinned').rows.map((r) => r.id)).toEqual(pins);
   });
-  it('cycles U91 -> E10 -> P95 -> P98 -> DL -> U91', () => {
-    expect([nextFuel('U91'), nextFuel('E10'), nextFuel('P95'), nextFuel('P98'), nextFuel('DL')]).toEqual(['E10', 'P95', 'P98', 'DL', 'U91']);
+  it('cycles U91 -> E10 -> P95 -> P98 -> DL -> PDL -> U91', () => {
+    expect(['U91', 'E10', 'P95', 'P98', 'DL', 'PDL'].map((f) => nextFuel(f as Fuel))).toEqual(['E10', 'P95', 'P98', 'DL', 'PDL', 'U91']);
     expect(fuelLabel('P95')).toBe('P95');
     expect(fuelLabel('DL')).toBe('Diesel');
+    expect(fuelLabel('PDL')).toBe('P.Diesel');
+    expect(parseFuel('PDL')).toBe('PDL');
+    expect(fuelDotsW).toBeCloseTo(23.5);   // six dots in the width five had: no widget line loses text
     expect(fuelKey(3)).toBe('widget.fuel.3');
   });
   it('uses the widget\'s saved fuel, else the app\'s', () => {

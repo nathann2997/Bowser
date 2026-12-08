@@ -1,6 +1,6 @@
 // Pure logic for the Android home-screen widget: what the small and medium widgets say and which stations they list.
 // No React Native or widget-library imports here, so it runs under jest and on every platform.
-import { isPremium, withPremiumDiesel } from '@/lib/diesel';
+import { liveFor, marketFuel, sydneyMedian, unmergeStations } from '@/lib/diesel';
 import { offFor, offText, yourPrice, type Discounts } from '@/lib/discounts';
 import { km, type Place } from '@/lib/geo';
 import { addDays, nice, stationName } from '@/lib/format';
@@ -20,7 +20,9 @@ export const TODAY_URI = 'fuelforecast://?src=widget';
 export const stationUri = (id: string) => `fuelforecast://station/${encodeURIComponent(id)}?src=widget`;
 
 const ADVICE_TONE: Record<AdviceCode, Tone> = { now: 'act', by: 'act', wait: 'wait', hi: 'wait', any: 'calm', ok: 'calm', chk: 'calm', na: 'calm' };
-const FUEL_SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel' };
+// "P.Diesel": the chip shares the small widget's 70 dp top row with the mark, so "Premium diesel" won't fit; P for premium,
+// as in P95 and P98. Screen readers hear the full name (widgets.tsx)
+const FUEL_SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel', PDL: 'P.Diesel' };
 
 // ---- the cached snapshot (a compact copy of forecast.json + stations.json kept on the phone for offline renders)
 
@@ -28,21 +30,37 @@ const FUEL_SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P
  *  long reason text. The forecast is stations.json index 5, which older files (and fail-soft days) don't have. */
 export type WPrice = [number, number | null, AdviceCode, string, number | null];
 /** `b` (brand, for your discounts) since 0.7; a cache written before it has none, so those rows show pump prices */
-export type WStation = { id: string; n: string; b?: string; la: number; lo: number; m: 0 | 1; out?: 1; pd?: 1; p: Partial<Record<Fuel, WPrice>> };   // out: outside Sydney (absent in snapshots saved before 2026-11-24); pd: its Diesel is premium diesel (lib/diesel.ts; absent before 2026-11-25)
+export type WStation = { id: string; n: string; b?: string; la: number; lo: number; m: 0 | 1; out?: 1; p: Partial<Record<Fuel, WPrice>> };   // out: outside Sydney (absent in snapshots saved before 2026-11-24)
 export type WidgetSnapshot = {
   forecast: { asof: string; live: LiveRow[] } | null;
-  stations: { asof: string; stations: WStation[] } | null;
+  // sydney: premium diesel's Sydney median (stations.json, 2026-12; absent in older snapshots and files)
+  stations: { asof: string; stations: WStation[]; sydney?: Stations['sydney'] } | null;
   fetchedAt: number;   // ms epoch of the newest part
 };
+
+/** A snapshot saved by a build from before the premium diesel split folded PDL into DL (`pd: 1` on the station: its
+ *  Diesel was premium diesel). Undone once, as it is read: Diesel is regular diesel only now (lib/diesel.ts). */
+export function unmergeSnapshot<T extends WidgetSnapshot | null>(snap: T): T {
+  for (const x of snap?.stations?.stations ?? []) {
+    const o = x as WStation & { pd?: unknown };
+    if (o.pd === 1) {
+      if (!o.p.PDL && o.p.DL) o.p.PDL = o.p.DL;
+      delete o.p.DL;
+    }
+    delete o.pd;
+  }
+  return snap;
+}
 
 export function compactForecast(f: Forecast): NonNullable<WidgetSnapshot['forecast']> {
   return { asof: f.asof, live: f.live };
 }
 
 export function compactStations(s: Stations): NonNullable<WidgetSnapshot['stations']> {
-  withPremiumDiesel(s);   // idempotent: a raw copy (getQueryData skips the query's `select`) gets the same rule
+  unmergeStations(s);   // idempotent: a copy persisted by a build from before the split (getQueryData skips `select`)
   return {
     asof: s.asof,
+    ...(s.sydney ? { sydney: s.sydney } : {}),
     stations: s.stations
       // Only well-formed stations: an id, a name, real coordinates (the API is trusted, but it's input; ids only ever
       // go into encoded deep links)
@@ -54,7 +72,7 @@ export function compactStations(s: Stations): NonNullable<WidgetSnapshot['statio
           const fc = (v as readonly unknown[])[5];
           p[f] = [v[0], v[1], v[2], v[3], typeof fc === 'number' && Number.isFinite(fc) ? fc : null];
         }
-        return { id: String(x.id), n: x.n, b: typeof x.b === 'string' ? x.b : undefined, la: x.la, lo: x.lo, m: x.m, ...(x.out ? { out: 1 as const } : {}), ...(x.pd === 1 ? { pd: 1 as const } : {}), p };
+        return { id: String(x.id), n: x.n, b: typeof x.b === 'string' ? x.b : undefined, la: x.la, lo: x.lo, m: x.m, ...(x.out ? { out: 1 as const } : {}), p };
       }),
   };
 }
@@ -133,7 +151,7 @@ export type WidgetRow = {
   advice: string;               // line 2 left: "Fill by Fri"
   adviceTone: Tone;
   dist: string | null;          // "1.2 km" in Nearest mode, after the advice on two-line rows only
-  tag: string | null;           // "Premium": its diesel is premium diesel (lib/diesel.ts); last on line 2, so it is cut first
+  tag: string | null;           // last on line 2, so it is cut first. None at present ("Premium" went with the premium diesel split)
   note: string;                 // the mode's note (gap, distance or age): line 2 right when there's no forecast
   noteTone: NoteTone;
   fc: string | null;            // line 2 right: "→ 237.4", the station's 7-day forecast (null when the data has none)
@@ -226,15 +244,14 @@ function toRow(s: WStation, fuel: Fuel, median: number | undefined, discounts?: 
   const f7 = typeof adv[4] === 'number' && Number.isFinite(adv[4]) ? (off ? yourPrice(adv[4], off) : adv[4]) : null;
   // A stale price's age matters more than its forecast, so it keeps the "N days old" note
   const fc = f7 != null && !stale ? `→ ${f7.toFixed(1)}` : null;
-  const prem = isPremium(s, fuel);   // premium diesel, the only diesel it lists (lib/diesel.ts): the row's tag
   const advice = shortAdvice(adv[3]);
   return {
     id: s.id, name, price: price.toFixed(1), uri: stationUri(s.id),
-    advice, adviceTone: ADVICE_TONE[adv[2]] ?? 'calm', dist: null, tag: prem ? 'Premium' : null,
+    advice, adviceTone: ADVICE_TONE[adv[2]] ?? 'calm', dist: null, tag: null,
     note, noteTone,
     fc, fcTone: fc ? fcTone(price, f7!) : 'flat',
     stale,
-    a11y: `${name}, ${prem ? 'premium diesel ' : ''}${price.toFixed(1)} cents${off ? ` with your ${offText(off)} off` : ''}, ${advice}${fc ? `, ${f7!.toFixed(1)} in 7 days` : note ? `, ${note === 'at median' ? 'at the median' : note}` : ''}`,
+    a11y: `${name}, ${price.toFixed(1)} cents${off ? ` with your ${offText(off)} off` : ''}, ${advice}${fc ? `, ${f7!.toFixed(1)} in 7 days` : note ? `, ${note === 'at median' ? 'at the median' : note}` : ''}`,
   };
 }
 
@@ -304,8 +321,8 @@ export function chooseRows(
 ): Rows {
   const list = snap?.stations?.stations;
   if (!list) return { mode: 'no-data', caption: null, rows: [], message: 'Open Bowser to load prices' };
-  const median = snap?.forecast?.live.find((r) => r.fuel === prefs.fuel)?.now;
-  const fuel = FUEL_SHORT[prefs.fuel];
+  const median = sydneyMedian(prefs.fuel, snap?.forecast?.live, snap?.stations);   // premium diesel: its own, never diesel's
+  const fuel = prefs.fuel === 'PDL' ? 'premium diesel' : FUEL_SHORT[prefs.fuel];   // a sentence has room for the full name
 
   if (mode === 'pinned' || (!mode && pins.length)) {
     const rows = pinnedRows(list, prefs, pins, median, max, snap?.stations?.asof);
@@ -328,7 +345,7 @@ export function chooseRows(
 
 /** The station a notification names: the cheapest fresh pinned station for the fuel, else the cheapest fresh one within
  *  the radius of home (members respected), at the price you pay (`yours`: a discount applies). Null with neither. */
-export type AlertStation = { id: string; name: string; price: number; yours: boolean; premium?: boolean };   // premium: its diesel is premium diesel
+export type AlertStation = { id: string; name: string; price: number; yours: boolean };
 export function cheapestPick(list: WStation[] | undefined, prefs: WidgetPrefs, pins: string[]): AlertStation | null {
   if (!list?.length) return null;
   const snap: WidgetSnapshot = { forecast: null, stations: { asof: '', stations: list }, fetchedAt: 0 };
@@ -337,14 +354,15 @@ export function cheapestPick(list: WStation[] | undefined, prefs: WidgetPrefs, p
     ?? best(chooseRows(snap, prefs, pins, MAX_ROWS, 'cheapest').rows);
   if (!r) return null;
   const s = list.find((x) => x.id === r.id);
-  return { id: r.id, name: r.name, price: Number(r.price), yours: !!(s?.b && offFor(prefs.discounts, s.b) > 0), ...(isPremium(s, prefs.fuel) ? { premium: true } : {}) };
+  return { id: r.id, name: r.name, price: Number(r.price), yours: !!(s?.b && offFor(prefs.discounts, s.b) > 0) };
 }
 
-/** The Sydney median now and in 7 days for the widget's fuel (forecast.live now, now + d7). */
-export function sydneyForecast(r: LiveRow): WidgetModel['sydney'] {
-  if (!Number.isFinite(r.now) || !Number.isFinite(r.d7)) return null;
-  const a = r.now.toFixed(1), b = (r.now + r.d7).toFixed(1);
-  return { long: `${a} now → ${b} in 7 days`, mid: `${a} → ${b} in 7 days`, short: `${a} → ${b}`, tone: fcTone(r.now, r.now + r.d7) };
+/** The Sydney median now and in 7 days for the widget's fuel (forecast.live now, now + d7). `now`: premium diesel's own
+ *  median, moved by diesel's forecast, the same way the pipeline makes its station 7-day prices (lib/diesel.ts). */
+export function sydneyForecast(r: LiveRow, now = r.now): WidgetModel['sydney'] {
+  if (!Number.isFinite(now) || !Number.isFinite(r.d7)) return null;
+  const a = now.toFixed(1), b = (now + r.d7).toFixed(1);
+  return { long: `${a} now → ${b} in 7 days`, mid: `${a} → ${b} in 7 days`, short: `${a} → ${b}`, tone: fcTone(now, now + r.d7) };
 }
 
 /** Everything both widget sizes need. `today` is the Sydney calendar date (lib/format sydneyToday).
@@ -354,11 +372,14 @@ export function buildModel(
 ): WidgetModel {
   const fuel = fuelLabel(prefs.fuel);
   const f = snap?.forecast;
-  const r = f?.live.find((x) => x.fuel === prefs.fuel);
+  // Premium diesel has no Sydney forecast of its own: diesel's verdict and rise, which its prices follow, and its own
+  // median for the forecast line (none until stations.json carries it: never diesel's median under premium diesel)
+  const r = liveFor(f?.live, prefs.fuel);
+  const own = marketFuel(prefs.fuel) === prefs.fuel ? r?.now : sydneyMedian(prefs.fuel, f?.live, snap?.stations);
   // Show the older of the two dates, so a stale stations file isn't hidden behind today's forecast
   const dates = [f?.asof, snap?.stations?.asof].filter((d): d is string => !!d).sort();
   const base = r && f
-    ? { tone: toneOf(r.verdict.cls), head: r.verdict.head, rise: riseText(r, f.asof, today), riseShort: riseShort(r, f.asof, today), sydney: sydneyForecast(r) }
+    ? { tone: toneOf(r.verdict.cls), head: r.verdict.head, rise: riseText(r, f.asof, today), riseShort: riseShort(r, f.asof, today), sydney: own != null ? sydneyForecast(r, own) : null }
     : f
       ? { tone: 'calm' as Tone, head: `No outlook for ${fuel}`, rise: null, riseShort: null, sydney: null }
       : { tone: 'calm' as Tone, head: 'Open Bowser', rise: 'to load today’s outlook', riseShort: 'to load prices', sydney: null };
@@ -440,10 +461,11 @@ export const fitsLine = (text: string, widthDp: number, sp: number) => text.leng
 export const firstFit = (candidates: string[], widthDp: number, sp: number) =>
   candidates.find((c) => fitsLine(c, widthDp, sp)) ?? candidates[candidates.length - 1];
 
-/** The fuel chip's step dots: one per fuel in FUEL_CYCLE, the widget's own filled. They say "one of five, tap for the
+/** The fuel chip's step dots: one per fuel in FUEL_CYCLE, the widget's own filled. They say "one of six, tap for the
  *  next" where a ▾ promised a dropdown that doesn't exist. */
-// 3.5 + 1.5 since P95 made it five dots (was 4 + 2.5 for four): the same 23.5 dp, so no widget line loses text
-export const FUEL_DOTS = { size: 3.5, gap: 1.5, margin: 5 } as const;
+// 3 + 1.1 since premium diesel made it six dots (3.5 + 1.5 for five, 4 + 2.5 for four): the same 23.5 dp, so no widget
+// line loses text
+export const FUEL_DOTS = { size: 3, gap: 1.1, margin: 5 } as const;
 /** Width of the fuel chip: 10+10 padding around "Diesel" etc. at 12 sp, plus the step dots when shown */
 export const chipW = (m: Pick<WidgetModel, 'fuel'>, dots = true) =>
   20 + m.fuel.length * 12 * AVG_EM + (dots ? FUEL_DOTS.margin + fuelDotsW : 0);
@@ -528,9 +550,9 @@ export function resolveOrigin(
   return { origin: home, live: false, canLocate };
 }
 
-// ---- the per-widget fuel chip (tap cycles U91 -> E10 -> P95 -> P98 -> DL -> U91)
+// ---- the per-widget fuel chip (tap cycles U91 -> E10 -> P95 -> P98 -> DL -> PDL -> U91)
 
-export const FUEL_CYCLE: readonly Fuel[] = ['U91', 'E10', 'P95', 'P98', 'DL'];
+export const FUEL_CYCLE: readonly Fuel[] = ['U91', 'E10', 'P95', 'P98', 'DL', 'PDL'];
 /** Width of the step dots (FUEL_DOTS), one per fuel in the cycle; declared after FUEL_CYCLE, which it reads */
 export const fuelDotsW = FUEL_DOTS.size * FUEL_CYCLE.length + FUEL_DOTS.gap * (FUEL_CYCLE.length - 1);
 /** Custom click action the fuel chip sends (clickActionData: { fuel }, the fuel to switch to). */

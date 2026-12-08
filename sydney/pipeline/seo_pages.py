@@ -34,9 +34,15 @@ import base64, datetime as dt, hashlib, html, json, math, os, re, shutil, statis
 
 SITE = "https://checkbowser.app"
 FUELS = ["U91", "E10", "P95", "P98", "DL"]          # fuels.py order; the pages' own copy so this file has no imports
-NAME = {"U91": "Unleaded 91", "E10": "E10", "P95": "Premium 95", "P98": "Premium 98", "DL": "Diesel"}
+# Premium diesel (FuelCheck PDL, fuels.py STATION_FUELS) is a fuel of its own since 2026-12-08, as in the app and on the
+# dashboard: Diesel is regular diesel only. It is a station-level fuel: in station pages, price tables and "cheapest"
+# cards, but with no Sydney forecast, fuel page or history of its own (FUELS stays the five for those). Its Sydney median
+# is stations.json `sydney` (Site.med_now). 7-Eleven, most BP, Metro and Ampol Foodary list only premium diesel.
+ALL = FUELS + ["PDL"]
+NAME = {"U91": "Unleaded 91", "E10": "E10", "P95": "Premium 95", "P98": "Premium 98", "DL": "Diesel", "PDL": "Premium diesel"}
 WCALL = {"up": "fill now", "down": "wait", "flat": "no rush"}   # the call types, as the accuracy page says them
-SHORT = {"U91": "U91", "E10": "E10", "P95": "95", "P98": "98", "DL": "Diesel"}
+SHORT = {"U91": "U91", "E10": "E10", "P95": "95", "P98": "98", "DL": "Diesel", "PDL": "Prem. diesel"}
+LOW = {"DL": "diesel", "PDL": "premium diesel"}     # mid-sentence names where SHORT would read oddly ("diesel 239.9c")
 FSLUG = {"U91": "unleaded-91", "E10": "e10", "P95": "premium-95", "P98": "premium-98", "DL": "diesel"}
 TONE = {"now": "act", "by": "act", "wait": "wait", "hi": "wait", "up": "act", "down": "wait"}   # anything else: calm
 OWN = ["fuel-prices", "station", "brands", "fuel-price-forecast", "petrol-price-cycle", "best-day-to-buy-petrol", "petrol-prices-christmas",
@@ -214,21 +220,10 @@ def usable(s):
     """A station the pages can show: a numeric id, coordinates and at least one price. Returns its prices, or None."""
     if not isinstance(s, dict) or not re.fullmatch(r"\d{1,12}", str(s.get("id") or "")) or not (num(s.get("la")) and num(s.get("lo"))): return None
     p = {}
-    for f, v in (s.get("p") or {}).items():
-        if f in FUELS and isinstance(v, list) and len(v) >= 5 and num(v[0]):
+    for f, v in (s.get("p") or {}).items():   # premium diesel too (ALL): a station that lists only it keeps its page
+        if f in ALL and isinstance(v, list) and len(v) >= 5 and num(v[0]):
             p[f] = [v[0], v[1] if num(v[1]) else None, str(v[2] or ""), str(v[3] or ""), str(v[4] or "")] + list(v[5:])
-    # Premium diesel (PDL, fuels.py): where a station lists no regular diesel, its premium diesel is its diesel (as in
-    # the app and on the dashboard). 7-Eleven, most BP, Metro and Ampol Foodary list only PDL. premium() names it.
-    v = (s.get("p") or {}).get("PDL")
-    if "DL" not in p and isinstance(v, list) and len(v) >= 5 and num(v[0]):
-        p["DL"] = [v[0], v[1] if num(v[1]) else None, str(v[2] or ""), str(v[3] or ""), str(v[4] or "")] + list(v[5:])
     return p or None
-
-
-def premium(s):
-    """Whether the station's diesel on the pages is premium diesel (usable() moved it there). From the raw row."""
-    raw = s.get("p") or {}
-    return "PDL" in raw and not (isinstance(raw.get("DL"), list) and raw["DL"] and num(raw["DL"][0]))
 
 
 # ---- the look: the dashboard's tokens (template.html), one style block shared by every page
@@ -490,7 +485,10 @@ class Site:
         self.asof = stations["asof"]; self.day, self.sday = long_date(self.asof), short_date(self.asof)
         self.live = {r["fuel"]: r for r in forecast["live"]}
         self.stats, self.fc_asof = forecast.get("stats") or {}, forecast.get("asof") or self.asof
-        self.history, self.details = history or {}, dict(details or {})   # a copy: premium diesel rewrites some entries below
+        self.history, self.details = history or {}, dict(details or {})
+        # Sydney medians of station-level fuels with no forecast row (premium diesel), from stations.json `sydney` (build.py)
+        sy = stations.get("sydney")
+        self.sydney = {f: v for f, v in sy.items() if isinstance(v, dict) and num(v.get("now"))} if isinstance(sy, dict) else {}
         # track.json as track_api.py writes it; any other shape counts as no record rather than stopping the build
         self.track = {k: v for k, v in track.items() if isinstance(v, dict)} if isinstance(track, dict) else {}
         for part in ("replay", "live"):
@@ -514,18 +512,8 @@ class Site:
             k = sub.get(s["id"])
             if k: k = (sub_name.setdefault((slug(k[0]), k[1]), station_name(k[0])), k[1]) if slug(k[0]) else None
             b = brand_name(s.get("b")); b = brand_of.setdefault(slug(b) or "independent", b if slug(b) else "Independent")
-            self.st.append(dict(s, id=str(s["id"]), name=name, brand=b, sub=k, p=p, pd=premium(s), s=str(s.get("s") or s.get("st") or "NSW"),
-                                url=f"station/{slug(name) or 'station'}-{s['id']}/", main=next(f for f in FUELS if f in p)))
-        # A station whose diesel is premium diesel: its file's chart and forecast for it are under PDL (new dicts: the
-        # station files export_api.py writes are untouched)
-        for s in self.st:
-            d = self.details.get(s["id"])
-            if s["pd"] and isinstance(d, dict):
-                hist, fc = dict(d.get("hist") or {}), dict(d.get("fc") or {})
-                hist.pop("DL", None); fc.pop("DL", None)
-                if "PDL" in hist: hist["DL"] = hist["PDL"]
-                if "PDL" in fc: fc["DL"] = fc["PDL"]
-                self.details[s["id"]] = dict(d, hist=hist, fc=fc)
+            self.st.append(dict(s, id=str(s["id"]), name=name, brand=b, sub=k, p=p, s=str(s.get("s") or s.get("st") or "NSW"),
+                                url=f"station/{slug(name) or 'station'}-{s['id']}/", main=next(f for f in ALL if f in p)))
         # A name two stations share ("7-Eleven Blacktown") gets its street in titles, so no two pages have the same title
         seen = {}
         for s in self.st: seen[s["name"].lower()] = seen.get(s["name"].lower(), 0) + 1
@@ -558,9 +546,9 @@ class Site:
         # Sydney stations sells U91: then the fuel most of them sell (Sydney's Costcos sell E10 and 98; one in Canberra sells U91)
         def lead(v):
             syd = [s for s in v if not s.get("out")]
-            n = {f: len(self.cheapest(syd, f, members=True)) for f in FUELS}
-            if syd and not n["U91"] and max(n.values()): return next(f for f in FUELS if n[f] == max(n.values()))
-            return next((f for f in FUELS if self.cheapest(v, f, 1, members=True)), None)
+            n = {f: len(self.cheapest(syd, f, members=True)) for f in ALL}   # ALL: a brand that lists only premium diesel keeps its page
+            if syd and not n["U91"] and max(n.values()): return next(f for f in ALL if n[f] == max(n.values()))
+            return next((f for f in ALL if self.cheapest(v, f, 1, members=True)), None)
         self.brand_f0 = {b: lead(v) for b, v in self.brands.items()}
         self.brand_url = {b: f"brands/{slug(b)}/" for b, v in self.brands.items() if len(v) >= BRAND_MIN and slug(b) and self.brand_f0[b]}
         self.regions = {}
@@ -570,7 +558,7 @@ class Site:
             s["region"] = name if d <= 1 else None
             if s["region"]: self.regions.setdefault(name, []).append(s)
         # a region page needs 5+ stations and a current price to lead with (else nothing links to it)
-        self.regions = {n: v for n, v in self.regions.items() if len(v) >= REGION_MIN and any(self.cheapest(v, f, 1) for f in FUELS)}
+        self.regions = {n: v for n, v in self.regions.items() if len(v) >= REGION_MIN and any(self.cheapest(v, f, 1) for f in ALL)}
         for s in self.st:
             if s.get("region") not in self.regions: s["region"] = None
         self.region_url = {n: f"fuel-prices/{slug(n)}/" for n in self.regions}
@@ -631,14 +619,16 @@ class Site:
         if not ages: return self.asof
         return (dt.date.fromisoformat(self.asof) - dt.timedelta(days=int(min(ages)))).isoformat()
 
-    # Premium diesel shown as a station's diesel (usable(), `pd`) stays out of every average: medians and brand figures
-    # are of regular diesel, as the app's and dashboard's are. It is still listed and still counts for "cheapest".
-    reg = staticmethod(lambda s, f: not (f == "DL" and s.get("pd")))
-
     def median(self, pool, f):
-        """The middle fresh price for fuel f among `pool` (members-only sites and premium diesel left out), or None under 3 prices."""
-        ps = [s["p"][f][0] for s in pool if self.fresh(s, f) and not s.get("m") and self.reg(s, f)]
+        """The middle fresh price for fuel f among `pool` (members-only sites left out), or None under 3 prices."""
+        ps = [s["p"][f][0] for s in pool if self.fresh(s, f) and not s.get("m")]
         return statistics.median(ps) if len(ps) >= 3 else None
+
+    def med_now(self, f):
+        """Sydney's median for fuel f today: its forecast row's, or for premium diesel (no forecast) its own from
+        stations.json `sydney`. Never another fuel's: premium diesel against diesel's median would read 3-10c dear."""
+        r = self.live.get(f) or self.sydney.get(f)
+        return r["now"] if isinstance(r, dict) and num(r.get("now")) else None
 
     @staticmethod
     def faq(items):
@@ -660,9 +650,9 @@ class Site:
 
     def vs_median(self, s, f):
         """'3.2c under the Sydney median' as HTML, or '' outside Sydney."""
-        r = self.live.get(f)
-        if s.get("out") or not r or not num(r.get("now")): return ""
-        g = s["p"][f][0] - r["now"]
+        m = self.med_now(f)
+        if s.get("out") or m is None: return ""
+        g = s["p"][f][0] - m
         if abs(g) < 0.05: return "at the Sydney median"
         return f'<span class="{"cheap" if g < 0 else "dear"}">{cents(g)} {"under" if g < 0 else "over"}</span> the Sydney median'
 
@@ -902,7 +892,7 @@ class Site:
         if index: self.urls.append((path, priority, lastmod or self.asof))
 
     # ---- shared pieces
-    def price_table(self, pool, fuels=FUELS, sort=None, limit=None, where=True, up=""):
+    def price_table(self, pool, fuels=ALL, sort=None, limit=None, where=True, up=""):
         """Stations x fuels. The cheapest fresh price in each column is marked; an old price is greyed with its age."""
         sort = sort or next((f for f in fuels if any(f in s["p"] for s in pool)), fuels[0])
         rows = sorted(pool, key=lambda s: (f"{s['p'][sort][0]:07.1f}" if sort in s["p"] else "9", s["name"]))
@@ -931,7 +921,7 @@ class Site:
     def fuel_cards(self, pool, up, scope):
         """One card per fuel: the cheapest fresh price in `pool` and where."""
         out = []
-        for f in FUELS:
+        for f in ALL:
             top = self.cheapest(pool, f, 1) or self.cheapest(pool, f, 1, members=True)
             if not top: continue
             s = top[0]
@@ -948,13 +938,13 @@ class Site:
         name, pc = key; pool = self.subs[key]; path = self.sub_url[key]; up = "../../"
         out_syd = all(s.get("out") for s in pool)
         state = state_of(pc, next((s.get("st") for s in pool if s.get("st")), None))
-        f0 = next((f for f in FUELS if self.cheapest(pool, f, 1)), None) or next(f for f in FUELS if any(f in s["p"] for s in pool))
+        f0 = next((f for f in ALL if self.cheapest(pool, f, 1)), None) or next(f for f in ALL if any(f in s["p"] for s in pool))
         top = (self.cheapest(pool, f0, 1) or self.cheapest(pool, f0, 1, members=True) or [min((s for s in pool if f0 in s["p"]), key=lambda s: s["p"][f0][0])])[0]
         n = len(pool); stations_n = f"{n} station{'s' if n != 1 else ''}"; label = self.sub_label[key]
         old = not self.fresh(top, f0)                     # every price for this fuel here is over a week old
-        title = f"{label} fuel prices today: {SHORT[f0] if f0 != 'DL' else 'diesel'} from {c1(top['p'][f0][0])}c | Bowser"
+        title = f"{label} fuel prices today: {LOW.get(f0, SHORT[f0])} from {c1(top['p'][f0][0])}c | Bowser"
         if len(title) > 62 or old: title = f"{label} fuel prices today | Bowser"
-        others = [f"{NAME[f]} {c1(t[0]['p'][f][0])}c" for f in FUELS if f != f0 and (t := self.cheapest(pool, f, 1))]
+        others = [f"{NAME[f]} {c1(t[0]['p'][f][0])}c" for f in ALL if f != f0 and (t := self.cheapest(pool, f, 1))]
         body_ = (f" {state} {pc} for {self.sday}: {NAME[f0]} {'last listed at' if old else 'from'} {c1(top['p'][f0][0])}c/L at {top['name']}"
                  + (f", {', '.join(others[:2])}" if others else "") + f". Compare {stations_n}" + ("." if out_syd else " and see whether to fill up or wait."))
         cbr_desc = re.sub(r"\s+", " ", f"Petrol prices in {name}, Canberra{body_}").strip()   # "Canberra" for an ACT suburb, only when it fits whole
@@ -1053,7 +1043,7 @@ class Site:
         rows = [("Lowest", f"{lo:.1f}c on {short_date(str(day(lo_i)))}{day(lo_i).strftime(' %Y') if day(lo_i).year != end.year else ''}"),
                 ("Highest", f"{hi:.1f}c on {short_date(str(day(hi_i)))}{day(hi_i).strftime(' %Y') if day(hi_i).year != end.year else ''}")]
         line = []
-        if len(both) >= FACTS_DAYS and not (f == "DL" and s.get("pd")):
+        if len(both) >= FACTS_DAYS:   # premium diesel has no Sydney median history, so `both` is empty for it
             under = sum(v < m - 0.05 for v, m in both) / len(both)
             rows.append(("Cheaper than the Sydney median", f"{under:.0%} of days"))
             line.append(f"it was cheaper than the Sydney median on {under:.0%} of the {len(both)} days compared")
@@ -1107,12 +1097,12 @@ class Site:
     def station(self, s):
         up = "../../"; f0 = s["main"]; p0 = s["p"][f0]; d = self.details.get(s["id"]) or {}
         where = s["sub"][0] if s["sub"] else s["s"]
-        title = f"{s['label']} fuel prices today: {SHORT[f0] if f0 != 'DL' else 'diesel'} {c1(p0[0])}c | Bowser"
+        title = f"{s['label']} fuel prices today: {LOW.get(f0, SHORT[f0])} {c1(p0[0])}c | Bowser"
         if len(title) > 65: title = f"{s['label']} fuel prices today | Bowser"
         if len(title) > 70:   # too long with the street: the station number keeps it unique where a cut street name wouldn't
             short = s["label"] if s["label"] == s["name"] else f"{s['name']} (no. {s['id']})"
             title = f"{short} fuel prices | Bowser" if len(short) <= 48 else f"{s['name'][:36].rstrip()}… no. {s['id']} fuel prices | Bowser"
-        listed = ", ".join(f"{SHORT[f] if f != 'DL' else 'premium diesel' if s.get('pd') else 'diesel'} {c1(s['p'][f][0])}c" for f in FUELS if f in s["p"])
+        listed = ", ".join(f"{LOW.get(f, SHORT[f])} {c1(s['p'][f][0])}c" for f in ALL if f in s["p"])
         call = "" if s.get("out") or not p0[3] else f" Bowser says: {p0[3].lower()}."
         desc = clip(f"{s['label']} fuel prices for {self.sday}: {listed}.{call}" + (" Today’s prices as reported to NSW FuelCheck." if s.get("out") else " With price history and a 7-day forecast."))
         addr = d.get("addr") if isinstance(d.get("addr"), str) else None
@@ -1126,13 +1116,13 @@ class Site:
                 f'<p class="small">{brand_link} · {esc(addr) if addr else sub_link}{" · Members only" if s.get("m") else ""}</p>',
                 f'<p class="lead">{lead}</p>']
         cards = []
-        for f in FUELS:
+        for f in ALL:   # a station listing both diesels gets a Diesel card and a Premium diesel card
             if f not in s["p"]: continue
             p = s["p"][f]; g = self.vs_median(s, f)
             wk = f'<span class="small">In 7 days: about {c1(p[5])}c</span>' if len(p) > 5 and num(p[5]) and not s.get("out") else ""
             old = f'<span class="small">Updated {p[1]} days ago</span>' if not self.fresh(s, f) else \
                   f'<span class="small">Unchanged since {esc(self.since(p[1]))}</span>' if self.held(s, f) else ""
-            cards.append(f'<div class="card"><span class="eyebrow">{"Premium diesel" if f == "DL" and s.get("pd") else esc(NAME[f])}</span><span class="big">{c1(p[0])}<small>c/L</small></span>'
+            cards.append(f'<div class="card"><span class="eyebrow">{esc(NAME[f])}</span><span class="big">{c1(p[0])}<small>c/L</small></span>'
                          f'{self.advice(s, f)}{f"<span class=small>{g}</span>" if g else ""}{wk}{old}</div>')
         body.append('<div class="grid">' + "".join(cards) + "</div>")
         dirs = f"https://www.google.com/maps/dir/?api=1&destination={s['la']:.5f},{s['lo']:.5f}"
@@ -1164,10 +1154,10 @@ class Site:
             if num(fc.get("d7")) and num(fc.get("lo7")) and num(fc.get("hi7")):
                 txt += (f" In a week Bowser expects about {c1(p0[0] + fc['d7'])}c here (likely range {p0[0] + fc['lo7']:.0f}c to {p0[0] + fc['hi7']:.0f}c).")
             if fc.get("rise"): txt += f" The next price rise is likely around {esc(short_date(fc['rise']))}."
-            fill = TANK * p0[0] / 100; r = self.live.get(f0)
+            fill = TANK * p0[0] / 100; m = self.med_now(f0)
             txt += f" A {TANK} L fill costs about ${fill:.2f} today"
-            if r and num(r.get("now")) and abs(p0[0] - r["now"]) >= 0.5:
-                g = TANK * (p0[0] - r["now"]) / 100
+            if m is not None and abs(p0[0] - m) >= 0.5:
+                g = TANK * (p0[0] - m) / 100
                 txt += f", ${abs(g):.2f} {'less' if g < 0 else 'more'} than at the Sydney median price"
             body.append(f"<p>{txt}.</p>")
             pr = d.get("profile") or {}
@@ -1240,7 +1230,10 @@ class Site:
                         f"a cheap station and a dear one is about ${TANK * (r['p90'] - r['p10']) / 100:.0f}.</p>")
         if top:
             body += [f"<h2>The {len(top) if len(top) < 25 else 25} cheapest {esc(nm)} stations in Sydney</h2>", self.price_table(top, fuels=[f], sort=f, up=up),
-                     '<p class="small">Members-only sites and prices not updated for over a week are left out of this list.</p>']
+                     '<p class="small">Members-only sites and prices not updated for over a week are left out of this list.'
+                     # since the split (2026-12-08) most diesel stations (7-Eleven, most BP) are only on their own pages
+                     + (" Regular diesel only: stations that sell only premium diesel, such as most 7-Eleven and BP sites, "
+                        "show it on their own station pages." if f == "DL" else "") + '</p>']
         H = (self.history.get("hist") or {}).get(f) or {}
         med = [v for v in (H.get("med") or [])][-90:]
         if sum(num(v) for v in med) > 20 and self.history.get("start"):
@@ -1256,7 +1249,7 @@ class Site:
                      f"<p>In the last 90 days the Sydney median for {esc(nm)} has been as low as {min(mv):.1f}c and as high as {max(mv):.1f}c a litre.</p>"]
         rows = []
         for b, pool in self.brands.items():
-            ps = [s["p"][f][0] for s in pool if not s.get("out") and self.fresh(s, f) and not s.get("m") and self.reg(s, f)]
+            ps = [s["p"][f][0] for s in pool if not s.get("out") and self.fresh(s, f) and not s.get("m")]
             if len(ps) >= 5: rows.append((sum(ps) / len(ps), b, len(ps)))
         if rows:
             rows.sort()
@@ -1370,7 +1363,7 @@ class Site:
         """(the Canberra page's lead fuel, {district: (its 5 cheapest, its station count)}) for the sections that page builds."""
         if not hasattr(self, "_cbr"):
             pool = self.regions.get(CANBERRA) or []
-            f0 = next((f for f in FUELS if self.cheapest(pool, f, 1)), None); groups = {}
+            f0 = next((f for f in ALL if self.cheapest(pool, f, 1)), None); groups = {}
             for s in pool: groups.setdefault(self.district(s), []).append(s)
             secs = {}
             for d in [n for n, _ in DISTRICTS] + [ACT_OTHER, NSW_SIDE]:
@@ -1401,11 +1394,11 @@ class Site:
     def region(self, name):
         """A regional centre outside Sydney: its median, its cheapest stations and its suburbs. Prices only, no forecast."""
         up = "../../"; pool = self.regions[name]; path = self.region_url[name]
-        f0 = next((f for f in FUELS if self.cheapest(pool, f, 1)), None)
+        f0 = next((f for f in ALL if self.cheapest(pool, f, 1)), None)   # ALL: as self.regions was chosen, so its link never dangles
         if not f0: return
         top = self.cheapest(pool, f0, 20); m = self.median(pool, f0); syd = self.live.get(f0)
         cbr = name == CANBERRA; tn = REGION_TITLE.get(name, name)
-        title = f"{tn} fuel prices today: {SHORT[f0] if f0 != 'DL' else 'diesel'} from {c1(top[0]['p'][f0][0])}c | Bowser"
+        title = f"{tn} fuel prices today: {LOW.get(f0, SHORT[f0])} from {c1(top[0]['p'][f0][0])}c | Bowser"
         if len(title) > 65: title = f"{tn} fuel prices today | Bowser"
         if cbr:   # leads with "Canberra", says how it sits against Sydney, and what is compared (ACT stations that report, and Queanbeyan)
             vs = ""
@@ -1513,10 +1506,10 @@ class Site:
             pool = self.brands[b]; f0 = self.brand_f0[b]; indep = b.lower() == "independent"
             at_b = "an independent station" if indep else b
             top = self.cheapest(pool, f0, 1, members=True)[0]
-            ps = [s["p"][f0][0] for s in pool if self.fresh(s, f0) and self.reg(s, f0)] or [s["p"][f0][0] for s in pool if self.fresh(s, f0)]   # all premium: its own
+            ps = [s["p"][f0][0] for s in pool if self.fresh(s, f0)]
             avg = sum(ps) / len(ps); x = self.live.get(f0)
-            sp_ = [s["p"][f0][0] for s in pool if self.fresh(s, f0) and not s.get("out") and self.reg(s, f0)]   # the Sydney ones: only they compare with the Sydney median
-            title = f"{b} fuel prices today: {SHORT[f0] if f0 != 'DL' else 'diesel'} from {c1(top['p'][f0][0])}c | Bowser"
+            sp_ = [s["p"][f0][0] for s in pool if self.fresh(s, f0) and not s.get("out")]   # the Sydney ones: only they compare with the Sydney median
+            title = f"{b} fuel prices today: {LOW.get(f0, SHORT[f0])} from {c1(top['p'][f0][0])}c | Bowser"
             if len(title) > 65: title = f"{b} fuel prices today | Bowser"
             desc = clip(f"{b} petrol prices for {self.sday} at {len(pool)} stations: {NAME[f0]} from {c1(top['p'][f0][0])}c/L at {top['name']}, "
                         f"average {avg:.1f}c. Every station’s price" + (", and whether to fill up or wait." if x and len(sp_) >= 3 else ", from NSW FuelCheck data."))
@@ -1539,7 +1532,7 @@ class Site:
                                 f'Compare it with <a href="{up}{esc(self.region_url[CANBERRA])}">Canberra fuel prices</a>.</p>')
             if x and len(sp_) >= 3: body.append(self.verdict_card(f0, up))
             body += [f"<h2>All {esc(b)} stations, cheapest first</h2>", self.price_table(pool, sort=f0, up=up),
-                     f'<p>Compare with <a href="../">other brands</a> or see the <a href="{up}fuel-prices/{FSLUG[f0]}/">cheapest {esc(NAME[f0])} in Sydney</a>.</p>',
+                     f'<p>Compare with <a href="../">other brands</a>' + (f' or see the <a href="{up}fuel-prices/{FSLUG[f0]}/">cheapest {esc(NAME[f0])} in Sydney</a>' if f0 in FSLUG else "") + ".</p>",   # no premium diesel page
                      "" if indep else f'<p class="small">{esc(b)} is a trade mark of its owner. Bowser is independent and not affiliated with {esc(b)}.</p>', self.sources_p()]
             if extra_ld: body.insert(-1, extra_ld[0])
             self.page(path, "brand", "/brands/:brand/", title, desc, "\n".join(x for x in body if x), crumbs=[("Brands", "brands/"), (b, path)],
@@ -2223,7 +2216,7 @@ class Site:
 
     def deal_avg(self, d, f=None):
         """(average price at the stations that take d, the Sydney median for that fuel or None) for fuel f; average None under 3 stations."""
-        f = f or d.get("fuel", "U91"); ps = [s["p"][f][0] for s in self.deal_pool(d, f) if self.reg(s, f)]
+        f = f or d.get("fuel", "U91"); ps = [s["p"][f][0] for s in self.deal_pool(d, f)]
         x = self.live.get(f)
         return (sum(ps) / len(ps) if len(ps) >= 3 else None), (x["now"] if x and num(x.get("now")) else None)
 
@@ -2385,7 +2378,7 @@ class Site:
         if not coles:
             rows = []; cut = d["cut"]
             for b in d["brands"]:
-                ps = [s["p"][f][0] for s in pool if s["brand"] == b and self.reg(s, f)]
+                ps = [s["p"][f][0] for s in pool if s["brand"] == b]
                 a = sum(ps) / len(ps) if len(ps) >= 3 else None
                 name = f'<a href="{up}{esc(self.brand_url[b])}">{esc(b)}</a>' if b in self.brand_url else esc(b)
                 rows.append(f'<tr><td>{name}</td><td class="n">{len(ps)}</td><td class="n">{f"{a:.1f}" if a is not None else "–"}</td>'
@@ -2623,7 +2616,8 @@ class Site:
         u = self.site
         files = [("stations", "getStations", "Every station with today's price for each fuel",
                   "Every NSW and ACT station that reports to NSW FuelCheck, with today's price for each fuel in Australian cents per litre "
-                  "and the days since it changed. `fields` explains each short key."),
+                  "and the days since it changed. `fields` explains each short key. Premium diesel (PDL) is a fuel of its own with no "
+                  "Sydney forecast: `sydney` gives its Sydney median (now, p10, p90, n) and the fuel whose forecast it follows (market: DL)."),
                  ("forecast", "getForecast", "The Sydney forecast for each fuel",
                   "Bowser's own forecast for Sydney (one entry per fuel in `live`): today's median price and the expected change over the "
                   "coming days with a likely range, and the fill-or-wait call. Estimates for planning, not financial advice. Its wholesale "

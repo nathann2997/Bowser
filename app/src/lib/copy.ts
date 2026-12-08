@@ -3,6 +3,7 @@
 // deliberately differs (no "Best for you", "1 day" tile labels, quiet advice chips: docs/DESIGN.md).
 import { daysBetween, fmt, fuelName, nice } from './format';
 import { toneOf, type Tone } from './outlook';
+import { marketFuel } from './diesel';
 import type { AdviceCode, Ctx, Forecast, Fuel, History, LiveRow, Stats, VerdictCls } from './types';
 
 /** Wholesale TGP k days before asof (walking back over gaps), as in renderSignal() */
@@ -87,7 +88,7 @@ export function insights(f: Forecast): { title: string; big: string; body: strin
     { title: 'Margin today', big: `${n(ST.margin_now, 1)}c`, body: `U91 over wholesale, against a typical ${n(ST.margin_typ)}c. Thin margins usually end in a jump.` },
     { title: 'Day of week', big: 'under 1c', body: `${names[lo]} is cheapest and ${names[hi]} dearest, but the gap is under 1c. The cycle matters far more.` },
     { title: 'Shop around', big: `${n(ST.shop_around)}c`, body: 'How much less the cheapest 10% of stations charge than the median, on a typical day.' },
-    { title: 'Diesel premium', big: `${n(ST.dl_gap_now)}c`, body: `Over U91 today, against ${n(ST.dl_gap_2019_25)}c on average from 2019 to 2025.` },
+    { title: 'Diesel over U91', big: `${n(ST.dl_gap_now)}c`, body: `Over U91 today, against ${n(ST.dl_gap_2019_25)}c on average from 2019 to 2025.` },
     { title: 'E10 and Premium', big: `${n(ST.e10_disc)}c / ${n(ST.p95_prem)}c / ${n(ST.p98_prem)}c`, body: `E10 below U91, Premium 95 and 98 above, on average since 2023.` },
     { title: 'Since 2019', big: `${n(ST.low_2019)}c → ${n(ST.high_all)}c`, body: `Sydney U91 median, from the 2020 low to the high on ${day(ST.high_date)}.` },
     { title: 'Oil today', big: `US$${n(CTX.brent_usd)}`, body: `Brent crude a barrel, about A$${n(CTX.brent_aud)} (${day(CTX.fred_last)}).` },
@@ -109,6 +110,7 @@ export function cycleSummary(f: Forecast): string {
 
 /** Empty for a fuel the published backtest doesn't cover yet (P95 until its first backtest run) */
 export function backtestRows(f: Forecast, fuel: Fuel) {
+  fuel = marketFuel(fuel);   // premium diesel: diesel's (lib/diesel.ts)
   const S = f.bt.summary, prod = f.bt.prod;
   return [1, 3, 7, 14].filter((h) => S[`${fuel}|${h}`]).map((h) => {
     const r = S[`${fuel}|${h}`];
@@ -125,6 +127,7 @@ export function backtestRows(f: Forecast, fuel: Fuel) {
 
 export function backtestNote(f: Forecast, fuel: Fuel) {
   const month = (ym: string) => nice(`${ym.slice(0, 7)}-01`).replace(/^1 /, '');
+  fuel = marketFuel(fuel);   // premium diesel: diesel's, named as diesel's
   const auc = f.bt.auc[fuel];
   if (auc == null) return `${fuelName(fuel)} hasn’t been through the monthly accuracy test yet.`;
   return `${fuelName(fuel)}: the average miss in cents a litre, forecasting each month from ${month(f.bt.test_from)} to ${month(f.bt.test_to)} with only the data before it. “No change” assumes today’s price holds. Direction is how often Bowser called the move right, for moves of 1c or more. Jump warnings score ${auc.toFixed(2)} out of 1, where 0.5 is a coin toss.`;

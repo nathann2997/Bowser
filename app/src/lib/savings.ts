@@ -3,6 +3,9 @@
 //   when:  (average median over the 7 days after − median that day) × litres   once 5 of those 7 days are in history.json
 // where + when = what you saved against paying the average price at a typical time that week. Either can be negative.
 // The 7-day window is the same one the track record scores Bowser's calls on (sydney/pipeline/track_api.py).
+// Premium diesel has no Sydney history (history.json): "where" is against the median logged with the fill, and "when" is
+// diesel's move over the week, the market it follows (lib/diesel.ts).
+import { marketFuel } from './diesel';
 import type { Fill } from './fills';
 import { addDays, daysBetween } from './format';
 import type { History } from './types';
@@ -41,8 +44,10 @@ const dollars = (c: number, litres: number) => (c * litres) / 100;
 export function fillSaving(f: Fill, h: History | undefined): FillSaving {
   const base = (h ? medianOn(h, f.fuel, f.date) : null) ?? f.median;
   const where = base != null ? dollars(base - f.paid, f.litres) : null;
-  const after = h ? weekAfter(h, f.fuel, f.date) : null;
-  const when = base != null && after != null ? dollars(after - base, f.litres) : null;
+  const mf = marketFuel(f.fuel);
+  const start = mf === f.fuel ? base : h ? medianOn(h, mf, f.date) : null;   // premium diesel: diesel's own start, so only its move counts
+  const after = h ? weekAfter(h, mf, f.date) : null;
+  const when = start != null && after != null ? dollars(after - start, f.litres) : null;
   return { where, when, total: where == null && when == null ? null : (where ?? 0) + (when ?? 0), pending: when == null };
 }
 

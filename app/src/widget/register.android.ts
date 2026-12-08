@@ -82,7 +82,7 @@ TaskManager.defineTask(REFRESH_TASK, () => inBackgroundTask(async () => {
   try {
     const snap = await loadSnapshot({ allowFetch: true });
     await syncAlerts(snap?.forecast?.live, snap?.forecast?.asof, { stations: snap?.stations?.stations, stationsAsof: snap?.stations?.asof, dataAt: snap?.fetchedAt });
-    await syncDrops(snap?.forecast?.live, snap?.stations?.stations, getStationDetail);
+    await syncDrops(snap?.forecast?.live, snap?.stations?.stations, getStationDetail, { sydney: snap?.stations?.sydney });
     await refreshNow(snap).catch((e) => reportError(e));   // placed widgets show the new data too; none placed: a no-op
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch (e) {
