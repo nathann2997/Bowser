@@ -2,6 +2,19 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-08 — Website analytics count people only; the domain's name is on the page (branch `web/engaged-brand`)
+
+**Analytics.** The 4 Dec crawler test didn't stop the crawlers: they don't name themselves. One-hit visits rose to about 600 a day (4 to 6 Dec), and the "2 or more events" count from 4 Dec counted them too, because some send a `$pageleave` (28 such ids on 5 Dec).
+- **All three trackers hold every event until a person is there** (`template.html`, `share.html`, `seo_pages.py`): the first tap, key press or mouse wheel, or 8 seconds with the page in view. Scroll doesn't count: the dashboard scrolls itself (`scrollIntoView`) and crawlers scroll to load pages. Held events are then sent with the time they happened, and every event from then on carries `engaged` (`input` or `time`; `time` may include a crawler that waits). A visit that ends first sends nothing. The user agent test stays.
+- Checked in Node with a fake browser: load and leave sends nothing, 7 seconds sends nothing, a tap or 8 seconds sends the held `$pageview` and then `$pageleave`, a named crawler sends nothing even when it taps, and the dashboard sends its held `$pageview` before a later event. A test keeps the three copies in step.
+- **`docs/ANALYTICS_PLAN.md`:** the rule, the new count of people, and the corrected query for days before 8 Dec. It gave 1 to 13 real visitors a day from 27 Nov to 7 Dec, against 5 to 32 in mid-November.
+
+**Branded search.** Search Console has never recorded an impression for "checkbowser" in any spelling. Since 1 Nov the only branded query is "bowser watch" (position 67). The homepage is indexed but had no impressions at all from 5 to 7 Dec. The word "checkbowser" was nowhere in the visible text, only in link addresses, and the site called itself "Bowser": a petrol pump to Australians, a game character, and a well-known programming library. Search engines likely read "checkbowser" as "check browser": a non-Google web search did, and returned the programming library. The owner can confirm on Google, and should check Search Console → Manual actions, since a manual action would explain this too.
+- **The homepage title** ends "| Check Bowser". The About page is "About Check Bowser: Sydney, NSW and ACT fuel prices", and its first line names checkbowser.app.
+- **Every search page's footer** starts "**Check Bowser** (checkbowser.app): when to fill up in Sydney, and fuel prices across NSW and the ACT, Canberra included." The dashboard's footer names Check Bowser and checkbowser.app.
+- **Structured data:** the WebSite `name` is "Check Bowser", with alternateName "Bowser", "checkbowser" and "checkbowser.app". This is the site name Google shows. The Organization gets alternateName "Check Bowser" and "checkbowser". `og:site_name` is "Check Bowser".
+- Tests: the homepage title, the site name and the footer line (133 pipeline tests pass).
+
 ## 2026-12-04 — Website analytics: named crawlers no longer counted, and a count of people (branch `web/bot-filter`)
 
 PostHog's daily active users rose (170 on 4 Dec) while Search Console fell to 2 to 5 impressions a day. The rise was crawlers. They have empty storage on every page, so each page a crawler read got a new id and counted as a visitor. On 4 Dec, 136 suburb page views came from 136 ids and 136 sessions, all Desktop, 6 `$pageleave`s, around the clock. On 3 Dec, 15 views with a `www.google.com` referrer came in, all Desktop and 8 of them in one hour, when Search Console recorded 0 clicks.

@@ -128,8 +128,7 @@
       id = get('anon', null);
       if (typeof id !== 'string') { id = uuid7(); set('anon', id); }
     } catch (e) { on = false; }
-    return function (event, props) {
-      if (!on) return;
+    var send = function (event, props, ts) {
       try {
         var now = Date.now(), s = sess || get('session', null);
         sess = s && typeof s.id === 'string' && now - s.t < 30 * 60e3 ? { id: s.id, t: now } : { id: uuid7(), t: now };
@@ -141,9 +140,24 @@
         p.$process_person_profile = false; p.$geoip_disable = true;
         fetch('https://us.i.posthog.com/i/v0/e/', {
           method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', keepalive: true,
-          body: JSON.stringify({ api_key: 'phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW', event: event, distinct_id: id, properties: p })
+          body: JSON.stringify({ api_key: 'phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW', event: event, distinct_id: id, properties: p, timestamp: ts || undefined })
         }).catch(function () {});
       } catch (e) {}
+    };
+    // Held until a person is there: a tap, key or wheel (not scroll: page code and crawlers scroll too), or 8 seconds in view (seo_pages.py and template.html do the same)
+    var human = null, held = [];
+    var engage = function (how) {
+      if (human || !on) return;
+      human = how;
+      for (var i = 0; i < held.length; i++) { held[i][1].engaged = how; send(held[i][0], held[i][1], held[i][2]); }
+      held = [];
+    };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, function () { engage('input'); }, { capture: true, passive: true, once: true }); });
+    var seen = 0, tick = setInterval(function () { if (human) clearInterval(tick); else if (document.visibilityState === 'visible' && ++seen >= 8) { clearInterval(tick); engage('time'); } }, 1000);
+    return function (event, props) {
+      if (!on) return;
+      if (human) { props = props || {}; props.engaged = human; return send(event, props); }
+      held.push([event, props || {}, new Date().toISOString()]);
     };
   })();
   // One pageview per link opened: whether the station was found, and for which fuel

@@ -292,8 +292,7 @@ JS = """(function () {
     id = get('anon', null);
     if (typeof id !== 'string') { id = uuid7(); set('anon', id); }
   } catch (e) { on = false; }
-  var track = function (event, props) {
-    if (!on) return;
+  var send = function (event, props, ts) {
     try {
       var now = Date.now(), s = sess || get('session', null), p = props || {}, pat = root.getAttribute('data-pattern') || '/';
       sess = s && typeof s.id === 'string' && now - s.t < 30 * 60e3 ? { id: s.id, t: now } : { id: uuid7(), t: now };
@@ -304,10 +303,26 @@ JS = """(function () {
       p.$process_person_profile = false; p.$geoip_disable = true;
       fetch('https://us.i.posthog.com/i/v0/e/', {
         method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', keepalive: true,
-        body: JSON.stringify({ api_key: 'phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW', event: event, distinct_id: id, properties: p })
+        body: JSON.stringify({ api_key: 'phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW', event: event, distinct_id: id, properties: p, timestamp: ts || undefined })
       }).catch(function () {});
     } catch (e) {}
   };
+  // Held until a person is there (docs/ANALYTICS_PLAN.md): a tap, key or wheel (not scroll: page code and crawlers scroll too), or 8 seconds with the page in view.
+  // Crawlers that run the page load it and leave, so they send nothing. template.html and share.html do the same; keep the three in step.
+  var human = null, held = [];
+  var track = function (event, props) {
+    if (!on) return;
+    if (human) { props = props || {}; props.engaged = human; return send(event, props); }
+    held.push([event, props || {}, new Date().toISOString()]);
+  };
+  var engage = function (how) {
+    if (human || !on) return;
+    human = how;
+    for (var i = 0; i < held.length; i++) { held[i][1].engaged = how; send(held[i][0], held[i][1], held[i][2]); }
+    held = [];
+  };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, function () { engage('input'); }, { capture: true, passive: true, once: true }); });
+  var seen = 0, tick = setInterval(function () { if (human) clearInterval(tick); else if (document.visibilityState === 'visible' && ++seen >= 8) { clearInterval(tick); engage('time'); } }, 1000);
   var ref = null;
   try { ref = document.referrer ? new URL(document.referrer).hostname : null; } catch (e) {}
   // A visit sent by an AI assistant (docs/ANALYTICS_PLAN.md): known from the referrer, or from the utm_source an assistant
@@ -868,6 +883,7 @@ class Site:
 {body}
 </main>
 <footer>
+<div><b>Check Bowser</b> (checkbowser.app): when to fill up in Sydney, and fuel prices across NSW and the ACT, Canberra included.</div>
 <nav aria-label="Fuels">{fuels}</nav>
 <nav aria-label="Guides">{guides}</nav>
 <nav aria-label="More"><a href="{up}fuel-prices/">{"NSW and ACT" if self.any_out else "Sydney"} fuel prices</a><a href="{up}station/">All stations</a><a href="{up}nsw-fuelcheck/">About NSW FuelCheck</a><a href="{up}fuel-price-apps-nsw/">Fuel apps compared</a><a href="{up}badge/">Free badge for your site</a><a href="{up}about/">About Bowser</a><a href="{up}privacy/">Privacy</a></nav>
@@ -1743,8 +1759,8 @@ class Site:
                   ld=art("nsw-fuelcheck/", "Bowser and NSW FuelCheck: what each one does", d), priority=0.8)
 
         # ---- about, privacy
-        body = ["<h1>About Bowser</h1>",
-                '<p class="lead">Bowser tells Sydney drivers when to fill up, and shows where fuel is cheapest across NSW and the ACT. It is an independent project, free to use.</p>',
+        body = ["<h1>About Check Bowser</h1>",
+                '<p class="lead">Bowser (Check Bowser, at checkbowser.app) tells Sydney drivers when to fill up, and shows where fuel is cheapest across NSW and the ACT. It is an independent project, free to use.</p>',
                 "<p>A bowser is what Australians call a petrol pump. The site and app take the prices NSW and ACT service stations report to the NSW Government’s FuelCheck service, "
                 "add a forecast of where Sydney prices are heading, and turn it into one plain call: fill up now, or wait. "
                 "The fill-or-wait forecast covers Sydney only. Elsewhere in NSW and the ACT you get today’s prices.</p>",
@@ -1763,7 +1779,7 @@ class Site:
                 "Forecasts are estimates for planning, not financial advice, and every call Bowser makes is scored in public a week later.</p>",
                 "<h2>Contact</h2>",
                 f"<p>Found a wrong price or a bug, or have a question? Email {CONTACT}.</p>"]
-        self.page("about/", "about", "/about/", "About Bowser: Sydney fuel prices and when to fill up",
+        self.page("about/", "about", "/about/", "About Check Bowser: Sydney, NSW and ACT fuel prices",
                   "Bowser is an independent, free site and app that uses NSW FuelCheck prices to tell Sydney drivers when to fill up and where fuel is cheapest.",
                   "\n".join(body), crumbs=[("About", "about/")], priority=0.3)
         body = ["<h1>Privacy</h1>",
@@ -2665,15 +2681,15 @@ def home_head(stations, forecast, site=SITE, og="og.png"):
     n = sum(usable(s) is not None for s in stations["stations"]); day = short_date(stations["asof"])
     # "Should you fill up today?" is the question the dashboard answers and the phrase PetrolPulse builds its title on
     # (docs/SEO.md, competitors); the forecast page keeps "fuel price forecast … next week", so the two don't compete
-    title = "Should you fill up today? Sydney fuel prices | Bowser"
+    title = "Should you fill up today? Sydney fuel prices | Check Bowser"   # the domain's words, so a "checkbowser" search finds it
     wide = any(s.get("out") for s in stations["stations"])   # the rest of NSW and the ACT stations that report to FuelCheck
     lead = f"Should you fill up today? Bowser’s call for Sydney: {(v or 'no call today').lower()}. {NAME[r['fuel']]} is {c1(r['now'])}c/L ({day})"
     desc = f"{lead}, with today’s prices at {n:,} {'NSW and ACT' if wide else 'Sydney'} stations."
     if len(desc) > 155: desc = f"{lead}. Prices at {n:,} {'NSW and ACT' if wide else 'Sydney'} stations."   # the longest call with a 4-digit count
     area = {"areaServed": STATES} if wide else {}
-    org = {"@type": "Organization", "@id": site + "/#org", "name": "Bowser", "url": site + "/", "logo": site + "/apple-touch-icon.png", **area}
+    org = {"@type": "Organization", "@id": site + "/#org", "name": "Bowser", "alternateName": ["Check Bowser", "checkbowser"], "url": site + "/", "logo": site + "/apple-touch-icon.png", **area}
     ld = {"@context": "https://schema.org", "@graph": [
-        org, {"@type": "WebSite", "@id": site + "/#site", "name": "Bowser", "alternateName": ["Check Bowser", "checkbowser.app"], "url": site + "/",
+        org, {"@type": "WebSite", "@id": site + "/#site", "name": "Check Bowser", "alternateName": ["Bowser", "checkbowser", "checkbowser.app"], "url": site + "/",
               "inLanguage": "en-AU", "publisher": {"@id": site + "/#org"}, "description": "Fuel prices at every NSW and ACT station that reports to NSW FuelCheck, and a Sydney forecast of when to fill up." if wide
               else "Sydney fuel prices today, the cheapest stations near you and a forecast of when to fill up."},
         {"@type": "WebApplication", "name": "Bowser", "url": site + "/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", **area,
@@ -2681,7 +2697,7 @@ def home_head(stations, forecast, site=SITE, og="og.png"):
     alt = f"Bowser: {v}. {NAME[r['fuel']]} in Sydney, {c1(r['now'])}c/L on {day}" if v else "Bowser: fill up now, or wait?"   # the image's words
     return "\n".join([
         f"<title>{esc(title)}</title>", f'<meta name="description" content="{esc(desc)}">', f'<link rel="canonical" href="{site}/">',
-        '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Bowser">', '<meta property="og:locale" content="en_AU">',
+        '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Check Bowser">', '<meta property="og:locale" content="en_AU">',
         f'<meta property="og:title" content="{esc(title)}">', f'<meta property="og:description" content="{esc(desc)}">',
         f'<meta property="og:url" content="{site}/">', f'<meta property="og:image" content="{site}/{esc(og)}">',
         '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
