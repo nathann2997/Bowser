@@ -125,6 +125,7 @@ details.disc[open]>summary::after{content:"\2212"}
 .hero h3{color:var(--t-fg);font-size:clamp(34px,4.4vw,42px);line-height:1.12;font-weight:800;letter-spacing:-.6px}
 .hero .deadline{font-weight:700}
 .hero .detail{opacity:.92}
+.hero .mknote{color:inherit;opacity:.92}   /* premium diesel: whose outlook this is (on the tone colours, not muted) */
 /* The tank size sits inside the savings sentence ("saves about $4 on a [50 L] tank"): it only sets the dollar figures, so it shouldn't look like a filter */
 .tank-pick{appearance:none;-webkit-appearance:none;font:inherit;font-weight:700;color:inherit;background:transparent;border:0;border-bottom:1.5px dotted currentColor;border-radius:0;padding:0 13px 0 1px;margin:0;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
@@ -339,6 +340,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
       <div class="sec-head"><h2 class="q" id="stQ">Where’s it cheapest?</h2><button type="button" class="chip viewbtn" id="view" hidden></button></div>
       <div class="card areabar">
         <div class="seg fuelseg" id="fuelSeg" role="group" aria-label="Fuel for prices"></div>
+        <div class="ctl-row" id="dieselRow" hidden><div class="seg" id="dieselSeg" role="group" aria-label="Diesel type"></div><span class="small" id="dieselHint"></span></div>
         <div class="arearow">
           <input id="q" type="search" list="subList" placeholder="Your suburb or postcode" aria-label="Your suburb or postcode" autocomplete="off"><datalist id="subList"></datalist>
           <button class="btn" type="button" id="gps">Use my location</button>
@@ -456,16 +458,21 @@ const D = JSON.parse(document.getElementById("bowser-data").textContent);
 // Stations outside Sydney arrive with their price and age only when the advice is the usual "Price only" (build.py
 // leaves it out of the page, about a quarter of its data); put it back so every station reads the same
 D.stations.forEach(s => { if (s.out) for (const f in s.p) if (s.p[f].length === 2) s.p[f].push("na", "Price only", "Outside Sydney: prices only, no forecast"); });
-// Premium diesel (FuelCheck PDL, 2026-11-25; fuels.py): 7-Eleven, most BP, Metro and Ampol Foodary list their only diesel
-// as PDL. A station with no regular diesel shows its premium diesel under Diesel (s.pd); one that lists both keeps
-// regular diesel and the premium price aside (s.pdl). The same rule as the app (app/src/lib/diesel.ts).
-D.stations.forEach(s => { const q = s.p.PDL; if (!q) return; delete s.p.PDL; if (q[0] == null) return; if (s.p.DL && s.p.DL[0] != null) s.pdl = q; else { s.p.DL = q; s.pd = 1; } });
-const prem = (s) => state.fuel === "DL" && s.pd === 1;   // the Diesel price shown is premium diesel, the only diesel it lists
 // Station names, brands, suburbs and advice text come from the NSW API (third-party): escape them before any innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const $ = (id) => document.getElementById(id);
-const FUELS = [["U91","Unleaded 91"],["E10","E10"],["P95","Premium 95"],["P98","Premium 98"],["DL","Diesel"]];
+const FUELS = [["U91","Unleaded 91"],["E10","E10"],["P95","Premium 95"],["P98","Premium 98"],["DL","Diesel"],["PDL","Premium diesel"]];
 const live = {}; D.live.forEach(r => live[r.fuel] = r);
+// Premium diesel (FuelCheck PDL; fuels.py) is its own fuel since 2026-12-08 (owner: not every diesel station sells it),
+// and Diesel is regular diesel only. It has no Sydney forecast, history or track record of its own: those views show
+// diesel's, which it moves with (its station advice already uses diesel's forecast), and say so. Its own Sydney median
+// is D.sydney.PDL (build.py); without it there is no gap or brand figure, never diesel's median in its place.
+const MARKET = {PDL: "DL"};
+const mkt = f => MARKET[f] || f;   // the fuel whose Sydney forecast, history and track record a fuel uses
+const SYD = D.sydney && typeof D.sydney === "object" ? D.sydney : {};
+const medOf = f => live[f] ? live[f].now : SYD[f] && typeof SYD[f].now === "number" && isFinite(SYD[f].now) ? SYD[f].now : null;   // typeof: a null would read as 0
+const okFuel = f => FUELS.some(([k]) => k === f) && !!live[mkt(f)];
+const isMkt = f => mkt(f) !== f;   // a fuel shown on its market's Sydney figures (premium diesel)
 D.stations.forEach(s => { s.b = String(s.b).replace(/\s+logo$/i, ""); });   // FuelCheck lists one brand as "24Xpress logo"
 const ST = D.stats, CTX = D.ctx;
 // Per-viewer conveniences only (fuel, tank, area, filters); the page works the same without storage
@@ -557,7 +564,7 @@ const canStore = (() => { try { localStorage.setItem("bowser.probe", "1"); local
 let pins = [...new Set((Array.isArray(store.get("pins", [])) ? store.get("pins", []) : []).filter(k => typeof k === "string" && k.split("|").length === 4))].slice(0, MAX_PINS);
 const isPinned = i => pins.includes(pinKey(D.stations[i]));
 let state = {
-  fuel: Object.prototype.hasOwnProperty.call(live, store.get("fuel")) ? store.get("fuel") : "U91",
+  fuel: okFuel(store.get("fuel")) ? store.get("fuel") : "U91",
   tank: TANKS.includes(store.get("tank")) ? store.get("tank") : 50,
   area: savedArea && Number.isFinite(savedArea.la) && Number.isFinite(savedArea.lo) ? savedArea : null,
   radius: RADII.includes(store.get("radius")) ? store.get("radius") : 5,
@@ -642,19 +649,25 @@ function outlook(r){
 // ---- header
 $("asofLine").textContent = `Sydney · Prices as of ${nice(CTX.asof)}`;
 const fuelEl = $("fuel");
-fuelEl.innerHTML = FUELS.filter(([k]) => live[k]).map(([k,l]) => `<option value="${k}">${l}</option>`).join("");
+fuelEl.innerHTML = FUELS.filter(([k]) => okFuel(k)).map(([k,l]) => `<option value="${k}">${l}</option>`).join("");
 fuelEl.value = state.fuel;
 /** The one way the fuel changes: the header select and the fuel bar over the stations stay in step. `source` shows
  *  which control people use (the bar was added because the select went unseen). */
 function setFuel(f, source){
-  if (!Object.prototype.hasOwnProperty.call(live, f) || f === state.fuel) return;
+  if (!okFuel(f) || f === state.fuel) return;
   state.fuel = f; store.set("fuel", f); state.shown = PAGE;
-  fuelEl.value = f; syncFuelSeg(); render();
+  fuelEl.value = f; syncFuelSeg(); syncDiesel(); render();
   track("web.fuel_changed", {fuel: f, source});
 }
 fuelEl.addEventListener("change", () => setFuel(fuelEl.value, "header"));
-const shortFuel = k => k === "DL" ? "Diesel" : k;
-const syncFuelSeg = segment($("fuelSeg"), FUELS.filter(([k]) => live[k]).map(([k]) => [k, shortFuel(k)]), () => state.fuel, k => setFuel(k, "stations"));
+const shortFuel = k => k === "DL" ? "Diesel" : k === "PDL" ? "Premium diesel" : k;
+// The bar keeps five segments so it fits a phone: Diesel covers both diesels (lit for either; tapping it while on
+// premium keeps premium), and a Regular / Premium switch under it picks which
+const syncFuelSeg = segment($("fuelSeg"), FUELS.filter(([k]) => okFuel(k) && !isMkt(k)).map(([k]) => [k, shortFuel(k)]), () => mkt(state.fuel), k => setFuel(k === mkt(state.fuel) ? state.fuel : k, "stations"));
+const syncDieselSeg = segment($("dieselSeg"), [["DL","Regular"],["PDL","Premium"]], () => state.fuel, k => setFuel(k, "diesel_type"));
+function syncDiesel(){ $("dieselRow").hidden = mkt(state.fuel) !== "DL" || !okFuel("PDL"); syncDieselSeg(); }
+syncDiesel();
+document.addEventListener("click", e => { const b = e.target.closest("[data-setfuel]"); if (b) setFuel(b.dataset.setfuel, "pinned_nofuel"); });
 document.addEventListener("change", e => {   // the hero is redrawn, so its tank picker is reached by delegation
   const el = e.target.closest?.("[data-tank]"); if (!el) return;
   state.tank = +el.value; store.set("tank", state.tank);
@@ -683,12 +696,12 @@ function findSuburb(q){
 let brandSel = null;   // null = all brands
 const areaSet = () => state.area && !state.area.missing ? state.area : null;
 /** Rows for the fuel, area and filters, sorted; `old` counts old prices (isOld), hidden unless asked for */
-function stationRows(){
-  const f = state.fuel, a = areaSet();
+function stationRows(f = state.fuel, keep = () => true){
+  const a = areaSet();
   let rows = [];
   D.stations.forEach((s, i) => {
     const p = s.p[f];
-    if (!p || p[0] == null || (!state.members && s.m) || (brandSel && !brandSel.has(s.b))) return;
+    if (!p || p[0] == null || (!state.members && s.m) || (brandSel && !brandSel.has(s.b)) || !keep(s)) return;
     if (!a && s.out) return;   // no area set: the list is "Cheapest in Sydney", so stations elsewhere in NSW wait for an area
     rows.push({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null});
   });
@@ -698,10 +711,20 @@ function stationRows(){
   rows.sort(state.sort === "near" && a ? (x,y) => x.d - y.d || x.price - y.price : (x,y) => x.price - y.price || (x.d??0) - (y.d??0));
   return {rows, old};
 }
+const priced = (s, f) => !!(s.p[f] && s.p[f][0] != null);
+/** The other diesel a station sells when it doesn't sell diesel type f (DL or PDL), or null */
+const otherDiesel = (s, f) => { const o = f === "DL" ? "PDL" : f === "PDL" ? "DL" : null; return o && okFuel(o) && !priced(s, f) && priced(s, o) ? o : null; };
+/** Under the diesel switch: how many more stations in this list sell only the other diesel. 594 of 856 Sydney diesel
+ *  stations list only premium diesel (2026-12-08), so a diesel driver needs to know they're one tap away. */
+function dieselHint(){
+  const f = state.fuel, o = f === "DL" ? "PDL" : f === "PDL" ? "DL" : null, el = $("dieselHint");
+  const n = o && !(state.area && state.area.missing) ? stationRows(o, s => !priced(s, f)).rows.length : 0;
+  el.textContent = n ? `${n} more station${n === 1 ? "" : "s"} ${areaSet() ? "here" : "in Sydney"} sell${n === 1 ? "s" : ""} only ${o === "PDL" ? "premium" : "regular"} diesel` : "";
+}
 // A chip that only repeats the Sydney headline is left out ("Wait" on every row on a Wait day); a Fill by date, Fill now,
 // Skip for now and Check price always show (echoesSydney() in app/src/lib/copy.ts)
 const echoesSydney = (code, sydney) => sydney !== "act" && code !== "chk" && code !== "hi" && code !== "na" && ADVICE_TONE[code] === sydney;
-const rowLabel = (name, pinned, s) => `${name}${pinned ? ", pinned" : ""}, ${prem(s) ? "premium diesel " : ""}${s.price.toFixed(1)} cents, ${s.adv[1]}`;
+const rowLabel = (name, pinned, s) => `${name}${pinned ? ", pinned" : ""}, ${s.price.toFixed(1)} cents, ${s.adv[1]}`;
 const pinBtn = (i, name, pinned) => `<button type="button" class="chip" data-pin="${+i}" aria-label="${pinned ? "Unpin" : "Pin"} ${esc(name)}">${pinned ? "Unpin" : "Pin"}</button>`;
 /** The median a station is compared with, its own market (app/src/lib/market.ts): Sydney's in Sydney, its region's
  *  outside it (D.regions from local_median.py, e.g. Canberra), or null */
@@ -729,10 +752,10 @@ function stationItem(s, med, tone, where = "list"){
   const chips = (quiet ? "" : `<span class="badge t-${ADVICE_TONE[s.adv[0]] || "calm"}">${esc(s.adv[1])}</span>`) + (stale ? `<span class="small up">${updatedText(s.age)}</span>` : held(s, s.age) ? `<span class="small">${sinceText(s.age)}</span>` : "");
   return `<details class="st${pinned ? " is-pinned" : ""}" id="st-${where}-${+s.i}" data-i="${+s.i}"><summary aria-label="${esc(rowLabel(name, pinned, s))}">
     <div class="st-main"><div class="st-name"><span>${esc(name)}</span>${PIN_SVG}</div>
-      <div class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}${prem(s) ? " · Premium" : ""}</div>
+      <div class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}</div>
       ${chips ? `<div class="st-chips">${chips}</div>` : ""}</div>
     <div class="st-price"><div class="bignum">${s.price.toFixed(1)}</div>${gap == null ? "" : `<div class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}">${gapTxt}</div>`}</div>
-  </summary><div class="st-more"><p>${esc(s.adv[2])}</p><div class="small">${[ageText(s, s.age) + (stale ? " · check before driving" : ""), prem(s) ? "Its only diesel is premium diesel" : state.fuel === "DL" && s.pdl ? `Premium diesel ${s.pdl[0].toFixed(1)}c` : "", `${esc(s.s)} ${esc(s.pc)}`].filter(Boolean).join(" · ")}</div>
+  </summary><div class="st-more"><p>${esc(s.adv[2])}</p><div class="small">${[ageText(s, s.age) + (stale ? " · check before driving" : ""), `${esc(s.s)} ${esc(s.pc)}`].filter(Boolean).join(" · ")}</div>
     <div class="st-actions">${pinBtn(s.i, name, pinned)}
       ${MAP_OK ? `<button type="button" class="link" data-showmap="${+s.i}">Show on map</button>` : ""}
       <a class="link" href="${mapsUrl(s.la, s.lo)}" target="_blank" rel="noopener noreferrer">Directions →</a></div></div></details>`;
@@ -797,7 +820,7 @@ gpsEl.addEventListener("click", () => {
 $("more").addEventListener("click", () => { state.shown += 20; renderStations(); });
 
 function renderPins(){
-  const f = state.fuel, med = live[f].now, tone = outlook(live[f]).tone, a = areaSet(), el = $("pinList");
+  const f = state.fuel, med = medOf(f), tone = outlook(live[mkt(f)]).tone, a = areaSet(), el = $("pinList");
   $("pinsSec").hidden = !pins.length;
   if (!pins.length) { el.innerHTML = ""; return; }
   const rows = pins.map((k, n) => {
@@ -807,7 +830,13 @@ function renderPins(){
       return `<details class="st missing is-pinned"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">Not in today’s prices</div></div></summary><div class="st-more"><div class="st-actions"><button type="button" class="chip" data-unpin="${n}" aria-label="Unpin ${esc(nm)}">Unpin</button></div></div></details>`;
     }
     const s = D.stations[i], p = s.p[f], nm = stationName(s.n);
-    if (!p || p[0] == null) return `<details class="st missing is-pinned" data-i="${i}"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">No ${f === "DL" ? "Diesel" : esc(f)} here</div></div></summary><div class="st-more"><div class="st-actions">${pinBtn(i, nm, true)}</div></div></details>`;
+    if (!p || p[0] == null) {
+      // The other diesel instead (most 7-Elevens and BPs list only premium): say so, with the switch one tap away
+      const o = otherDiesel(s, f);
+      const why = o ? `Sells ${o === "PDL" ? "premium diesel, not regular" : "regular diesel, not premium"}` : `No ${esc(shortFuel(f))} here`;
+      const sw = o ? `<button type="button" class="chip" data-setfuel="${o}">Show ${o === "PDL" ? "premium" : "regular"} diesel</button>` : "";
+      return `<details class="st missing is-pinned" data-i="${i}"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">${why}</div></div></summary><div class="st-more"><div class="st-actions">${sw}${pinBtn(i, nm, true)}</div></div></details>`;
+    }
     return stationItem({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null}, med, tone, "pin");
   });
   el.innerHTML = `<div class="card list">${rows.join("")}</div>`;
@@ -843,8 +872,9 @@ document.addEventListener("click", e => {
 
 const WHEN = "Each “when to fill” date is the Sydney forecast adjusted for the station: how fast it usually follows a price jump, and whether it follows them at all. Prices are as last reported to FuelCheck.";
 function renderStations(){
-  const f = state.fuel, med = live[f].now, missing = state.area && state.area.missing, area = areaSet();
+  const f = state.fuel, med = medOf(f), missing = state.area && state.area.missing, area = areaSet();
   const onMap = state.view === "map" && MAP_OK;
+  dieselHint();
   $("stTitle").textContent = onMap ? `${shortFuel(f)} prices on the map` : area ? `Cheapest near ${area.gps ? "you" : area.label}` : "Cheapest in Sydney";
   $("listView").hidden = onMap; $("mapView").hidden = !onMap; $("radius").hidden = onMap;
   document.querySelector(".today").classList.toggle("mapmode", onMap);
@@ -859,7 +889,7 @@ function renderStations(){
   oldEl.hidden = onMap || (!old && !state.old);   // the map always shows older prices, greyed
   oldEl.textContent = `Include ${old} old price${old===1?"":"s"}`;
   oldEl.setAttribute("aria-pressed", String(state.old));
-  const tone = outlook(live[f]).tone;
+  const tone = outlook(live[mkt(f)]).tone;
   const list = $("stList");
   if (rows.length) {
     const shown = rows.slice(0, state.shown), note = marketNote(shown, med);
@@ -873,8 +903,8 @@ function renderStations(){
   }
   $("more").hidden = rows.length <= state.shown;
   $("more").textContent = `Show more (${rows.length - state.shown} left)`;
-  const o = outlook(live[f]);
-  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${o.riseDate ? ` · Sydney ${f === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
+  const o = outlook(live[mkt(f)]);   // premium diesel: diesel's forecast, so the line says diesel
+  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${o.riseDate ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
   stationNote();
   if (onMap) showMap();
 }
@@ -892,7 +922,7 @@ function stationNote(){
 // ---- hero: the decision, the saving, the next 14 days
 function sparkline(){
   const el = $("spark"); if (!el) return;
-  const r = live[state.fuel], o = outlook(r);
+  const r = live[mkt(state.fuel)], o = outlook(r);
   const w = el.clientWidth, H = 132, P = {l:6, r:6, t:22, b:22};
   if (!w) return;
   const mid = path(r).map(d => r.now + d), lo = path(r,"lo").map(d => r.now + d), hi = path(r,"hi").map(d => r.now + d);
@@ -911,11 +941,18 @@ function sparkline(){
     ${txt(x(0), H-6, "Today", "start", "fill:var(--muted)")}${txt(x(7), H-6, dayLabel(day(CTX.asof,7)), "middle", "fill:var(--muted)")}${txt(x(14), H-6, dayLabel(day(CTX.asof,14)), "end", "fill:var(--muted)")}
   </svg>`;
 }
+/** Premium diesel's line over diesel's Sydney figures: whose they are, and its own Sydney median when known */
+function mktNote(){
+  const f = state.fuel, m = fuelName(mkt(f)).toLowerCase(), own = medOf(f), base = live[mkt(f)].now, gap = own != null ? own - base : null;
+  return `${fuelName(f)} has no Sydney forecast of its own. It moves with ${m}, so this outlook is ${m}’s.`
+    + (own != null ? ` ${fuelName(f)} in Sydney today: ${own.toFixed(1)}c median${Math.abs(gap) >= 0.5 ? `, about ${Math.abs(gap).toFixed(0)}c ${gap > 0 ? "above" : "below"} ${m}` : ""}.` : "");
+}
 function renderHero(){
-  const f = state.fuel, r = live[f], o = outlook(r);
+  const f = mkt(state.fuel), r = live[f], o = outlook(r);
   const hero = $("hero"); hero.className = `hero t-${o.tone}`;
   const hz = [1,3,7,14].map(h => `<div><span class="eyebrow">${h} day${h > 1 ? "s" : ""}</span><span class="v">${(r.now + r["d"+h]).toFixed(1)}</span><span class="d">${fmt(r["d"+h])}c</span></div>`).join("");
-  hero.innerHTML = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(state.fuel)} median ${r.now.toFixed(1)}c/L</div>
+  hero.innerHTML = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(f)} median ${r.now.toFixed(1)}c/L</div>
+    ${isMkt(state.fuel) ? `<p class="small mknote">${mktNote()}</p>` : ""}
     <h3 id="verdict">${o.head}</h3>
     ${o.deadline ? `<p class="deadline">${o.deadline}</p>` : ""}
     <p class="detail">${o.detail}</p></div>
@@ -924,7 +961,7 @@ function renderHero(){
   sparkline();
 }
 function renderWhy(){
-  const f = state.fuel, r = live[f];
+  const f = mkt(state.fuel), r = live[f];   // premium diesel: diesel's reasons (the hero says whose)
   const tg = f==="DL" ? D.tgp.dl : D.tgp.ulp;
   const ai = daysBetween(D.start, CTX.asof); const back = k => { for (let i=ai-k;i>=0;i--) if (tg[i]!=null) return tg[i]; return null; }; const t28 = back(0) - back(28);
   const typ = ST.margin_typ;
@@ -937,7 +974,7 @@ function renderWhy(){
   $("whyBody").innerHTML = `<p>Expected ${p}. ${why}</p>
     <div style="display:flex;flex-direction:column;gap:4px">
       <div class="fact"><span>Chance of a 5c+ jump this week</span><b>${pct}% (${lvl})</b></div>
-      <div class="fact"><span>Cheapest 10% of Sydney stations</span><b>${r.p10.toFixed(1)}c</b></div>
+      <div class="fact"><span>Cheapest 10% of Sydney ${isMkt(state.fuel) ? `${fuelName(f).toLowerCase()} ` : ""}stations</span><b>${r.p10.toFixed(1)}c</b></div>
       <div class="fact"><span>Wholesale price</span><b>${r.tgp.toFixed(1)}c</b></div>
     </div>
     <p class="small">The shaded band is the likely range.</p>`;
@@ -969,12 +1006,12 @@ const axis = () => ({grid:{color:css("--line"),drawTicks:false}, border:{display
 const tip = () => ({backgroundColor:css("--fg"),titleColor:css("--bg"),bodyColor:css("--bg"),titleFont:{family:FONT,weight:"600"},bodyFont:{family:FONT,size:12},padding:10,cornerRadius:8,boxPadding:4});
 
 function renderMain(){
-  const h = D.hist[state.fuel], r = live[state.fuel];
+  const f = mkt(state.fuel), h = D.hist[f], r = live[f];   // premium diesel: diesel's chart, said in the note and legend
   const gapDays = daysBetween(CTX.history_last, CTX.asof) - CTX.snapshot_days;
-  $("gapNote").textContent = gapDays > 3
+  $("gapNote").textContent = (isMkt(state.fuel) ? `${fuelName(state.fuel)} has no Sydney history of its own: this is ${fuelName(f).toLowerCase()}’s, which it moves with. ` : "") + (gapDays > 3
     ? `Why the gap: the live NSW feed only gives today’s prices, so daily history comes from NSW's monthly files, published about a month late (latest: ${nice(CTX.history_last)}). The daily refresh adds a point each morning, and fills the gap automatically when NSW publishes each new month.`
-    : `History to ${nice(CTX.history_last)} from NSW monthly files, then daily live snapshots.`;
-  $("legend").innerHTML = `<span><i style="background:var(--retail)"></i>${state.fuel === "DL" ? "Diesel" : esc(state.fuel)} median</span>
+    : `History to ${nice(CTX.history_last)} from NSW monthly files, then daily live snapshots.`);
+  $("legend").innerHTML = `<span><i style="background:var(--retail)"></i>${f === "DL" ? "Diesel" : esc(f)} median</span>
     <span><i class="band" style="background:var(--band)"></i>Middle 80% of stations</span>
     <span><i style="background:var(--tgp)"></i>Wholesale price</span>
     <span><i style="background:repeating-linear-gradient(90deg,var(--retail) 0 4px,transparent 4px 7px)"></i>Forecast</span>`;
@@ -985,7 +1022,7 @@ function renderMain(){
   const labels = all.slice(i0); for (let k=1;k<=14;k++) labels.push(day(CTX.asof,k));
   const N = labels.length, nul = () => new Array(N).fill(null);
   const med = nul(), p10 = nul(), p90 = nul(), tg = nul(), fc = nul(), lo = nul(), hi = nul();
-  const ts = state.fuel==="DL" ? D.tgp.dl : D.tgp.ulp;
+  const ts = f==="DL" ? D.tgp.dl : D.tgp.ulp;
   for (let i=i0;i<h.med.length;i++){ med[i-i0]=h.med[i]; p10[i-i0]=h.p10[i]; p90[i-i0]=h.p90[i]; tg[i-i0]=ts[i]; }
   const a = labels.indexOf(CTX.asof);
   const pts = [[0,0,0,0],[1,r.d1,r.lo1,r.hi1],[3,r.d3,r.lo3,r.hi3],[7,r.d7,r.lo7,r.hi7],[14,r.d14,r.lo14,r.hi14]];
@@ -1050,8 +1087,9 @@ function renderInsights(){
 
 let allBrands = false;
 function brandStats(){
-  const f = state.fuel, med = live[f].now, by = Object.create(null);
-  D.stations.forEach(s => { const p = s.p[f]; if (!p || p[0]==null || s.out || (f === "DL" && s.pd)) return; (by[s.b] = by[s.b] || []).push(p[0]); });   // not premium diesel (pd) against the regular median   // Sydney stations only (s.out: elsewhere in NSW)
+  const f = state.fuel, med = medOf(f), by = Object.create(null);
+  if (med == null) return [];   // premium diesel before build.py gave its median: no figure rather than diesel's median
+  D.stations.forEach(s => { const p = s.p[f]; if (!p || p[0]==null || s.out) return; (by[s.b] = by[s.b] || []).push(p[0]); });   // Sydney stations only (s.out: elsewhere in NSW)
   return Object.entries(by).filter(([b,a]) => a.length >= 3).map(([b,a]) => ({brand:b, n:a.length, prem:+(a.reduce((x,y)=>x+y,0)/a.length - med).toFixed(1)})).sort((x,y)=>x.prem-y.prem);
 }
 function renderBrands(){
@@ -1059,10 +1097,12 @@ function renderBrands(){
   $("brands").innerHTML = (allBrands ? b : b.slice(0, SHOWN)).map(x => `<div class="brow" title="${esc(x.brand)}: ${fmt(x.prem)}c vs median, ${x.n} stations">
       <span class="bn">${esc(x.brand)}</span>
       <span class="track"><span class="mid"></span><span class="bar" style="background:var(${x.prem < 0 ? "--cheap" : "--dear"});width:${(Math.abs(x.prem)/maxAbs*50).toFixed(1)}%;${x.prem < 0 ? "right:50%" : "left:50%"}"></span></span>
-      <span class="bv">${x.prem < 0 ? "−" : "+"}${Math.abs(x.prem).toFixed(1)}c</span></div>`).join("") || `<p class="small">No brand has 3+ stations selling ${fuelName(state.fuel)} today.</p>`;
+      <span class="bv">${x.prem < 0 ? "−" : "+"}${Math.abs(x.prem).toFixed(1)}c</span></div>`).join("") || (medOf(state.fuel) == null ? "" : `<p class="small">No brand has 3+ stations selling ${fuelName(state.fuel)} today.</p>`);
   const btn = $("allBrands"); btn.hidden = b.length <= SHOWN; btn.textContent = allBrands ? "Show fewer" : `Show all ${b.length} brands`;
   const costco = D.stations.some(s => s.b === "Costco");
-  $("brandNote").textContent = `Average price at each brand’s Sydney stations vs the Sydney median (${live[state.fuel].now.toFixed(1)}c), ${nice(D.snap_asof)}. Brands with 3+ stations selling this fuel.` + (costco ? " Costco is members-only and only reports E10 and Premium 98." : "");
+  const med = medOf(state.fuel);
+  $("brandNote").textContent = med == null ? `No Sydney median for ${fuelName(state.fuel).toLowerCase()} today, so no brand comparison.`
+    : `Average price at each brand’s Sydney stations vs the Sydney median (${med.toFixed(1)}c), ${nice(D.snap_asof)}. Brands with 3+ stations selling this fuel.` + (costco ? " Costco is members-only and only reports E10 and Premium 98." : "");
 }
 $("allBrands").addEventListener("click", () => { allBrands = !allBrands; renderBrands(); });
 
@@ -1082,7 +1122,7 @@ function renderBT(){
 }
 $("btBox").addEventListener("toggle", () => { loadCharts(); renderBT(); });
 function renderBTTable(){
-  const S = D.bt.summary, f = state.fuel, prod = D.bt.prod;
+  const S = D.bt.summary, f = mkt(state.fuel), prod = D.bt.prod;   // premium diesel: diesel's forecasts, named as diesel
   const month = ym => { const [y,m] = ym.split("-").map(Number); return `${MO[m-1]} ${y}`; };
   if (!S[f+"|7"] || D.bt.auc[f] == null) {   // a fuel the backtest doesn't cover yet (P95 until its first monthly run)
     $("btTable").innerHTML = ""; $("accStats").innerHTML = "";
@@ -1098,7 +1138,7 @@ function renderBTTable(){
   const better = Math.round((1 - r7[prod]/r7.naive)*100);
   $("accLine").textContent = better > 0 ? `About ${better}% closer than assuming prices stay put.` : `Tested on every month since ${month(D.bt.test_from)}.`;
   $("accTest").textContent = `Price forecasts for ${fuelName(f)}, 7 days ahead${better > 0 ? `: about ${better}% closer than assuming prices stay put` : ""}. Tested on every month since ${month(D.bt.test_from)}, using only the data available at the time.`;
-  $("btNote").textContent = `${fuelName(f)}: the average miss in cents a litre, forecasting each month from ${month(D.bt.test_from)} to ${month(D.bt.test_to)} with only the data before it. “No change” assumes today’s price holds. Direction is how often Bowser called the move right, for moves of 1c or more. Jump warnings score ${D.bt.auc[f].toFixed(2)} out of 1, where 0.5 is a coin toss.`;
+  $("btNote").textContent = (isMkt(state.fuel) ? `${fuelName(state.fuel)} has no forecast of its own; these are ${fuelName(f).toLowerCase()}’s. ` : "") + `${fuelName(f)}: the average miss in cents a litre, forecasting each month from ${month(D.bt.test_from)} to ${month(D.bt.test_to)} with only the data before it. “No change” assumes today’s price holds. Direction is how often Bowser called the move right, for moves of 1c or more. Jump warnings score ${D.bt.auc[f].toFixed(2)} out of 1, where 0.5 is a coin toss.`;
 }
 // The daily call's track record (api/v1/track.json, track_api.py), worded as the app's Track record screen
 // (app/src/lib/track.ts: keep the two in step): the rule tested on the last year of the replay against the best rule
@@ -1106,11 +1146,12 @@ function renderBTTable(){
 // anywhere else, or if the file is missing, the card stays hidden.
 let TRACK = null;
 function renderTrack(){
-  const all = TRACK && TRACK.replay && TRACK.replay[state.fuel];
+  const all = TRACK && TRACK.replay && TRACK.replay[mkt(state.fuel)];   // premium diesel: diesel's calls, which its stations follow
   if (!all || !all.n) { $("trackCard").hidden = $("trackHow").hidden = true; $("trackLive").textContent = ""; $("accLine").hidden = false; return; }
   const pct = t => Math.round(t.right/t.n*100), word = {up:"Fill", down:"Wait", flat:"No rush"};
   const r = all.recent && all.recent.n >= 300 && all.recent.to ? all.recent : all;
-  $("trackEyebrow").textContent = r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}` : "Over the past year";
+  // premium diesel shows diesel's record: say so on the card itself, not only in the folded "How it's tested"
+  $("trackEyebrow").textContent = (isMkt(state.fuel) ? "Diesel’s calls · " : "") + (r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}` : "Over the past year");
   // Dollars saved a tank lead when track.json has them (`save`: against filling up the day you check) and they come to
   // 50c or more, as the app's worth()/compareText(): a hit rate flatters "always Wait", which is right half the time but
   // costs money on the jump weeks (Reddit feedback 2026-11-20). Else the hit rate leads, as before.
@@ -1128,9 +1169,9 @@ function renderTrack(){
       : `About the same as ${rule} (${b}%)${r.base.cls === "flat" ? ": prices rarely moved enough here to test the calls" : ""}.`;
   }
   $("trackLift").textContent = lift; $("trackLift").hidden = !lift;
-  $("trackHow").textContent = `${r === all ? `Tested on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Tested on the year to ${nice(r.to)}`}: each day’s “fill or wait” call, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
+  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Tested on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Tested on the year to ${nice(r.to)}`}: each day’s “fill or wait” call, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
   $("trackHow").hidden = false; $("accLine").hidden = true;
-  const l = TRACK.live && TRACK.live[state.fuel];
+  const l = TRACK.live && TRACK.live[mkt(state.fuel)];
   $("trackLive").textContent = l && l.n && l.since
     ? `Live calls since ${nice(l.since)}: ${l.n} scored, ${l.right} right, ${l.close} neutral (prices barely moved) and ${l.wrong} wrong.${l.pending ? ` ${l.pending} more await a result.` : ""}`
     : "";
@@ -1503,12 +1544,12 @@ function openPop(i, refresh = false){
   const r = MD.byI.get(i); if (!r) return;
   if (noSel != null) { noTags.get(noSel)?.getElement().classList.remove("sel"); noSel = null; }
   selI = i; restyleTags(); bestBar();
-  const name = stationName(r.n), mk = marketFor(r, live[state.fuel].now), gap = mk ? r.price - mk.med : null, stale = isOld(r, r.age);   // to its own market's median
+  const name = stationName(r.n), mk = marketFor(r, medOf(state.fuel)), gap = mk ? r.price - mk.med : null, stale = isOld(r, r.age);   // to its own market's median
   const gapTxt = gap == null ? "" : Math.abs(gap) < 0.05 ? `at the ${esc(mk.name)} median` : `${gap < 0 ? "−" : "+"}${Math.abs(gap).toFixed(1)}c vs ${esc(mk.name)} median`;
   const el = $("mapSel"); el.hidden = false;
   el.innerHTML = `<div class="ph"><div style="flex:1;min-width:0"><div class="pn">${esc(name)}</div>
       <div class="small">${esc(brandSuburb(name, r.b, r.s))}${r.d != null ? ` · ${r.d.toFixed(1)} km` : ""}${r.m ? " · Members" : ""}</div></div>
-      <div style="text-align:right"><div class="bignum" style="font-size:22px"><span class="small" style="font-weight:700;color:var(--fg2)">${prem(r) ? "Premium diesel" : shortFuel(state.fuel)}</span> ${r.price.toFixed(1)}</div>${gap == null ? "" : `<div class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}" style="font-weight:600">${gapTxt}</div>`}</div>
+      <div style="text-align:right"><div class="bignum" style="font-size:22px"><span class="small" style="font-weight:700;color:var(--fg2)">${shortFuel(state.fuel)}</span> ${r.price.toFixed(1)}</div>${gap == null ? "" : `<div class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}" style="font-weight:600">${gapTxt}</div>`}</div>
       <button type="button" class="x" data-closesel aria-label="Close">✕</button></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${i === bestI ? `<span class="badge" style="background:var(--cheap);color:var(--on-tier)">Cheapest in view</span>` : ""}<span class="badge t-${ADVICE_TONE[r.adv[0]] || "calm"}">${esc(r.adv[1])}</span></div>
     ${r.adv[2] ? `<p class="small" style="color:var(--fg2)">${esc(r.adv[2])}</p>` : ""}
@@ -1524,7 +1565,7 @@ function openNoFuel(i){
   noSel = i; $("bestBar").hidden = true;
   noTags.get(i)?.getElement().classList.add("sel");   // the open tag's thick outline, as for a priced tag
   const name = stationName(s.n), fl = shortFuel(state.fuel);
-  const sells = FUELS.filter(([k]) => live[k] && s.p[k] && s.p[k][0] != null).map(([k]) => k);
+  const sells = FUELS.filter(([k]) => okFuel(k) && priced(s, k)).map(([k]) => k);
   const el = $("mapSel"); el.hidden = false;
   el.innerHTML = `<div class="ph"><div style="flex:1;min-width:0"><div class="pn">${esc(name)}</div>
       <div class="small">Doesn’t sell ${esc(fl)}${sells.length ? ` · sells ${sells.map(shortFuel).join(", ")}` : ""}</div></div>

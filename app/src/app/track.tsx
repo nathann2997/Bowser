@@ -13,6 +13,7 @@ import { useReady } from '@/lib/analytics';
 import { isNotFound, useTrack } from '@/lib/api';
 import { fuelName, nice } from '@/lib/format';
 import { useSettings } from '@/lib/settings';
+import { marketFuel } from '@/lib/diesel';
 import { canShare, shareText, trackMessage } from '@/lib/share';
 import {
   callsFor, callValue, callWord, compareText, countsText, gainText, liftText, LIVE_MIN, liveLeads, liveNote, MARK, outcomeText, rangeText, runs,
@@ -26,18 +27,19 @@ export default function TrackRecord() {
   const q = useTrack();
   useReady(!q.isPending);
   const t = q.data;
-  const live = t?.live[s.fuel];
-  const x = t ? tested(t, s.fuel) : null;
+  const fuel = marketFuel(s.fuel);   // premium diesel has no calls of its own: diesel's (lib/diesel.ts)
+  const live = t?.live[fuel];
+  const x = t ? tested(t, fuel) : null;
   const lead = liveLeads(live);
-  const { pending, scored } = runs(t ? callsFor(t, s.fuel) : []);
-  const brag = t ? trackMessage(t, s.fuel, s.tankL) : null;
+  const { pending, scored } = runs(t ? callsFor(t, fuel) : []);
+  const brag = t ? trackMessage(t, fuel, s.tankL) : null;
   const liveCard = live?.since ? <LiveCard key="live" l={live} tankL={s.tankL} lead={lead} /> : null;
   const testedCard = x ? <TestedCard key="tested" x={x} tankL={s.tankL} lead={!lead} /> : null;
 
   return (
     <Screen
       title="Track record"
-      subtitle={`Sydney ${fuelName(s.fuel)}`}
+      subtitle={`Sydney ${fuelName(fuel)}`}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       onRefresh={() => q.refetch()}
       refreshing={q.isRefetching}>
@@ -49,6 +51,9 @@ export default function TrackRecord() {
         )
       ) : (
         <>
+          {fuel !== s.fuel ? (
+            <T kind="small">Premium diesel has no Sydney forecast of its own. It moves with diesel, so these are diesel’s calls.</T>
+          ) : null}
           {lead ? [liveCard, testedCard] : [testedCard, liveCard]}
 
           {x?.by ? <ByCall by={x.by} period={x.period} /> : null}

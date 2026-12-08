@@ -114,7 +114,7 @@ if quarantined:
 # `regions`. Fails soft: without it the app and site show no gap outside Sydney, as before.
 try:
     import local_median
-    regions = local_median.add(app_stations, FUELS)
+    regions = local_median.add(app_stations, STATION_FUELS)   # PDL too (2026-12-08): premium diesel is its own fuel in the clients
 except Exception as e:
     regions = {}
     for st in app_stations: st.pop("rg", None)
@@ -128,6 +128,9 @@ stations = {"schema": SCHEMA, "asof": data["snap_asof"], **STAMP,
                             "7-day forecast price c/L (= station/{id}.json fc.now + fc.d7; absent if station files failed, and outside Sydney)]"},
             "stations": app_stations, "suburbs": suburbs, "suburb_stats": data["suburbs"],
             "regions": regions,   # {region: {"name": short name, "f": {fuel: [median c/L, current prices]}}}, 8+ prices (local_median.py)
+            # {fuel: {"now", "p10", "p90", "n", "market"}}: Sydney's median for a station-level fuel with no forecast of its
+            # own (PDL, premium diesel; its forecast is its market's, `market`), from build.py. Added 2026-12-08
+            "sydney": data.get("sydney", {}),
             }
 history = {"schema": SCHEMA, **STAMP, "start": data["start"], "hist": data["hist"], "tgp": data["tgp"]}
 

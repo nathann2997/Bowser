@@ -6,11 +6,12 @@ export const FUELS: [Fuel, string][] = [
   ['P95', 'Premium 95'],
   ['P98', 'Premium 98'],
   ['DL', 'Diesel'],
+  ['PDL', 'Premium diesel'],   // its own fuel since 2026-12 (lib/diesel.ts); before, it was shown under Diesel
 ];
 
 export const fuelName = (f: Fuel) => FUELS.find((x) => x[0] === f)![1];
-/** The short name, as on the fuel bar and the map: U91, E10, P95, P98, Diesel */
-export const shortFuel = (f: Fuel) => (f === 'DL' ? 'Diesel' : f);
+/** The short name, as on the header chip and the map: U91, E10, P95, P98, Diesel, Premium diesel (no code people know) */
+export const shortFuel = (f: Fuel) => (f === 'DL' ? 'Diesel' : f === 'PDL' ? 'Premium diesel' : f);
 
 /** Signed number, e.g. +1.2 / -0.4 / 0.0 */
 export const fmt = (v: number, d = 1) => (v > 0 ? '+' : '') + v.toFixed(d);

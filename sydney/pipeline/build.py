@@ -5,7 +5,7 @@ usage: python build.py BASE  -> BASE/out/dashboard.html
 import json, os, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fuels import FUELS, MARKET
+from fuels import FUELS, MARKET, STATION_FUELS
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE = f"{BASE}/store"
@@ -141,9 +141,18 @@ for code, g in S.groupby("code"):
                 **({"st": state} if state and state != "NSW" else {}),  # the state when it isn't NSW (ACT); absent for NSW
                 "p": {f: [r1(x.price), age(x)] + (advise(f, float(x.price), age(x), r0.get("key")) if r0.syd else advise_out(age(x)))
                       for f, x in g.set_index("fueltype").iterrows()}})
+# ---- Sydney's median for a station-level fuel (PDL, premium diesel: fuels.py), by update.py's rule for the tracked
+# fuels' daily rows: every Sydney price in today's feed. It has no forecast of its own (its market's: MARKET), so it
+# isn't in `live`; the clients compare its station prices with this, never with diesel's median (3-7c lower). Under
+# 50 prices (export_api.py's quarantine floor) it's left out, and the clients show no gap for it.
+sydney = {}
+for f, m in MARKET.items():
+    a = S[S.syd & (S.fueltype == f)].price.dropna().to_numpy(dtype=float)
+    if len(a) >= 50:
+        sydney[f] = {"now": r1(np.median(a)), "p10": r1(np.percentile(a, 10)), "p90": r1(np.percentile(a, 90)), "n": int(len(a)), "market": m}
 data = {"stations": sta, "start": str(start.date()), "hist": hist, "tgp": tgp, "live": FC["live"], "ctx": FC["ctx"], "bt": BT,
         "stats": stats, "brands": [{"brand": b, "n": int(r.n), "prem": r1(r.prem)} for b, r in brands.iterrows()],
-        "suburbs": subs, "snap_asof": ST["asof"]}
+        "suburbs": subs, "snap_asof": ST["asof"], "sydney": sydney}
 tpl = open(f"{BASE}/pipeline/template.html", encoding="utf-8").read()
 os.makedirs(f"{BASE}/out", exist_ok=True)
 # The page's copy leaves out the advice that is the same for every station outside Sydney (NA): [price, age] only,
@@ -154,7 +163,7 @@ page = {**data, "stations": [{**s, "p": {f: (v[:2] if s.get("out") and v[2:] == 
 # the page's station copies and `regions` beside them. Fails soft: no regional gaps on the page, as before.
 try:
     import local_median
-    page["regions"] = local_median.add(page["stations"], FUELS)
+    page["regions"] = local_median.add(page["stations"], STATION_FUELS)   # PDL too: premium diesel is its own fuel on the page
 except Exception as e:
     page["regions"] = {}
     for s in page["stations"]: s.pop("rg", None)

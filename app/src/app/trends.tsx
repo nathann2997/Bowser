@@ -12,6 +12,7 @@ import { chartData, RANGES, type RangeKey } from '@/lib/chart';
 import { cycleSummary, historyNote, insights } from '@/lib/copy';
 import { fuelName, refreshedText } from '@/lib/format';
 import { useSettings } from '@/lib/settings';
+import { liveFor, sydneyMedian } from '@/lib/diesel';
 import type { Fuel, Stations } from '@/lib/types';
 
 const RANGE_OPTS = RANGES.map(([k]) => [k, k] as const);
@@ -24,7 +25,7 @@ function brandStats(st: Stations, fuel: Fuel, median: number) {
   const by: Record<string, number[]> = {};
   for (const s of st.stations) {
     const p = s.p[fuel];
-    if (p && p[0] != null && !s.out && !s.pd) (by[s.b] ??= []).push(p[0]);   // Sydney only (out: elsewhere in NSW); not premium diesel (pd), against the regular median
+    if (p && p[0] != null && !s.out) (by[s.b] ??= []).push(p[0]);   // Sydney only (out: elsewhere in NSW)
   }
   return Object.entries(by)
     .filter(([, a]) => a.length >= 3)
@@ -42,9 +43,13 @@ export default function TrendsScreen() {
   const sq = useStations();
   useReady(!hq.isPending && !fq.isPending);
   const f = fq.data, h = hq.data;
-  const r = f?.live.find((x) => x.fuel === fuel);
-  const d = useMemo(() => (h && r && f ? chartData(h, r, f.ctx, fuel, range) : null), [h, r, f, fuel, range]);
-  const brands = useMemo(() => (sq.data && r ? brandStats(sq.data, fuel, r.now) : []), [sq.data, fuel, r]);
+  // Premium diesel has no Sydney history or forecast: the chart is diesel's, and says so; its brand figures are against
+  // its own median (lib/diesel.ts)
+  const r = liveFor(f?.live, fuel);
+  const mf = r?.fuel ?? fuel;
+  const med = sydneyMedian(fuel, f?.live, sq.data);
+  const d = useMemo(() => (h && r && f ? chartData(h, r, f.ctx, mf, range) : null), [h, r, f, mf, range]);
+  const brands = useMemo(() => (sq.data && med != null ? brandStats(sq.data, fuel, med) : []), [sq.data, fuel, med]);
   const maxAbs = Math.max(1, ...brands.map((b) => Math.abs(b.prem)));
   const all = f ? insights(f) : [];
   const where = f ? cycleSummary(f) : '';
@@ -64,7 +69,10 @@ export default function TrendsScreen() {
 
           <Card style={{ gap: Spacing.three }}>
             <Segmented options={RANGE_OPTS} value={range} onChange={setRange} />
-            <PriceChart d={d} label={fuelName(fuel)} />
+            <PriceChart d={d} label={fuelName(mf)} />
+            {mf !== fuel ? (
+              <T kind="small">Premium diesel has no Sydney history of its own. It moves with diesel, so this chart is diesel’s.</T>
+            ) : null}
           </Card>
 
           <Section title="Know the cycle">
@@ -106,7 +114,7 @@ export default function TrendsScreen() {
                 <Button label={allBrands ? 'Show fewer' : `Show all ${brands.length} brands`} kind="secondary" onPress={() => setAllBrands(!allBrands)} />
               ) : null}
               <T kind="small">
-                Average vs the Sydney median ({r!.now.toFixed(1)}c). Brands with 3+ stations.
+                Average {fuel === 'PDL' ? 'premium diesel price ' : ''}vs the Sydney {fuel === 'PDL' ? 'premium diesel ' : ''}median ({med!.toFixed(1)}c). Brands with 3+ stations.
                 {brands.some((b) => b.brand === 'Costco') ? ' Costco is members-only.' : ''}
               </T>
             </Section>

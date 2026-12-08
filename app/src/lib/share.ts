@@ -9,6 +9,7 @@ import { fuelName, nice, stationName } from './format';
 import { money, type SavingsSummary } from './savings';
 import { dollars } from './outlook';
 import { countsText, tested, worth } from './track';
+import { marketFuel } from './diesel';
 import type { Fuel, Track } from './types';
 
 /** The share page sits beside the API: …/api/v1 → …/s/ */
@@ -39,6 +40,7 @@ export const SITE = API_BASE.replace(/\/api\/v1\/?$/, '') + '/';
  *  leading with (as the Track record screen), else the tested hit rate with what it beats; then the live calls so far.
  *  Null with no tested figure (a fuel the backtest doesn't cover). */
 export function trackMessage(t: Track, fuel: Fuel, tankL = 50): string | null {
+  fuel = marketFuel(fuel);   // premium diesel: diesel's calls, named as diesel's (lib/diesel.ts)
   const x = tested(t, fuel);
   if (!x) return null;
   const l = t.live?.[fuel];

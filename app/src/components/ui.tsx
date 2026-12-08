@@ -20,6 +20,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { HttpError } from '@/lib/api';
 import { track } from '@/lib/analytics';
+import { isDiesel } from '@/lib/diesel';
 import { FUELS, fuelName, nice, shortFuel, sydneyToday } from '@/lib/format';
 import type { Tone } from '@/lib/outlook';
 import { getSettings, setSettings, useSettings } from '@/lib/settings';
@@ -309,7 +310,22 @@ export function FuelChip() {
   );
 }
 
+// Five segments, not six: "Diesel" stands for both kinds of diesel, and a second switch under it picks regular or premium
+// (premium diesel is its own fuel since 2026-12, lib/diesel.ts). Six don't fit a phone's width with a name people know.
 const FUEL_SHORT = [['U91', 'U91'], ['E10', 'E10'], ['P95', 'P95'], ['P98', 'P98'], ['DL', 'Diesel']] as const;
+type BarFuel = (typeof FUEL_SHORT)[number][0];
+const DIESEL_KINDS = [['DL', 'Regular'], ['PDL', 'Premium']] as const;
+/** The bar's segment for a fuel: Diesel for either kind */
+const barFuel = (f: Fuel): BarFuel => (f === 'PDL' ? 'DL' : f);
+/** Tapping Diesel keeps the kind already chosen; from a petrol, regular */
+const fromBar = (k: BarFuel, now: Fuel): Fuel => (k === 'DL' && isDiesel(now) ? now : k);
+
+/** Regular or premium, under the fuel bar while the fuel is a diesel */
+function DieselKind({ source }: { source: string }) {
+  const { fuel } = useSettings();
+  if (!isDiesel(fuel)) return null;
+  return <Segmented label="Diesel type" options={DIESEL_KINDS} value={fuel as 'DL' | 'PDL'} onChange={(f) => changeFuel(f, `${source}_diesel_type`)} />;
+}
 
 /** Set the fuel, and log where it was changed from: the fuel bar on the Stations tab was added because people
  *  missed the header chip (2026-11), and `source` shows which control people use. */
@@ -323,14 +339,24 @@ export function changeFuel(fuel: Fuel, source: string) {
 export function FuelPicker({ source = 'settings' }: { source?: string }) {
   const { fuel } = useSettings();
   // Short names, as on the header chip: the full names wrapped "Diesel" onto a second row
-  return <Segmented options={FUEL_SHORT} value={fuel} onChange={(f) => changeFuel(f, source)} />;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Segmented options={FUEL_SHORT} value={barFuel(fuel)} onChange={(f) => changeFuel(fromBar(f, fuel), source)} />
+      <DieselKind source={source} />
+    </View>
+  );
 }
 
 /** The Stations tab's fuel bar: one tap, full width, at the top of both the map and the list, so the fuel is in
  *  sight where people look first (the map) instead of behind a small chip in the corner */
 export function FuelBar({ source, label = 'Fuel type' }: { source: string; label?: string }) {
   const { fuel } = useSettings();
-  return <Segmented fill label={label} options={FUEL_SHORT} value={fuel} onChange={(f) => changeFuel(f, source)} />;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Segmented fill label={label} options={FUEL_SHORT} value={barFuel(fuel)} onChange={(f) => changeFuel(fromBar(f, fuel), source)} />
+      <DieselKind source={source} />
+    </View>
+  );
 }
 
 /** What went wrong, for people: the technical message goes to analytics (data.fetch_failed), not the screen */

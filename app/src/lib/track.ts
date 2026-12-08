@@ -4,6 +4,7 @@
 // after each call.
 import { nice } from './format';
 import { dollars } from './outlook';
+import { marketFuel } from './diesel';
 import type { Call, CallStatus, Counts, Fuel, LiveTally, TestedTally, Track, VerdictCls } from './types';
 
 /** Live calls lead once this many are scored AND they include a Fill and a Wait (liveLeads). Calls are daily and each
@@ -54,7 +55,7 @@ export type Tested = {
  *  from 2021 hid a weak 2026), else the whole replay. The year is named by its last day, because the replay ends a
  *  week or more before today (and further back if the monthly backtest is late). */
 export function tested(t: Track, fuel: Fuel): Tested | null {
-  const r = t.replay?.[fuel];
+  const r = t.replay?.[marketFuel(fuel)];   // premium diesel: diesel's calls (lib/diesel.ts)
   if (!r || !r.n) return null;
   const years = r.from && r.to ? `${r.from.slice(0, 4)}–${r.to.slice(0, 4)}` : 'past';
   const lead = r.recent && r.recent.n >= RECENT_MIN ? r.recent : r;
@@ -71,7 +72,7 @@ export type Headline = { pct: number; n: number; live: boolean; save: number | n
 
 /** The one number for Today's tile: live calls once they lead (liveLeads), until then the tested figure */
 export function headline(t: Track, fuel: Fuel): Headline | null {
-  const live = t.live?.[fuel];
+  const live = t.live?.[marketFuel(fuel)];
   if (liveLeads(live)) {
     const pct = pctOf(live);
     return { pct, n: live.n, live: true, save: live.save ?? null, text: `Right ${pct}% of the time`, sub: `${live.n} live calls since ${nice(live.since ?? live.from!, false)}` };
@@ -140,7 +141,7 @@ export function callValue(c: Call, tankL: number): { text: string; good: boolean
 }
 
 /** Calls for one fuel, newest first */
-export const callsFor = (t: Track, fuel: Fuel) => t.calls.filter((c) => c.fuel === fuel);
+export const callsFor = (t: Track, fuel: Fuel) => t.calls.filter((c) => c.fuel === marketFuel(fuel));
 
 /** A stretch of days with the same call (newest first), so three weeks of "Wait" is one line, not 21 */
 export type Run = Counts & { cls: VerdictCls; calls: Call[]; from: string; to: string };

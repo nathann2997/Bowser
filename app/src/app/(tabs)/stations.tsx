@@ -8,7 +8,7 @@ import { FilterIcon, ListIcon, MapIcon } from '@/components/icons';
 import { SourceLine } from '@/components/source-line';
 import { MissingPinItem, rowKey, StationItem } from '@/components/station-row';
 import { StationMap } from '@/components/station-map';
-import { Button, Card, Chip, Disclosure, FuelBar, Loading, Screen, Sheet, StaleBanner, T } from '@/components/ui';
+import { Button, Card, changeFuel, Chip, Disclosure, FuelBar, Loading, Screen, Sheet, StaleBanner, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useArea, useAreaLive } from '@/hooks/use-area';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,6 +22,7 @@ import { mapStations } from '@/lib/map';
 import { toneOf } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { resetFilters, setSettings, useSettings } from '@/lib/settings';
+import { liveFor, otherDiesel, sydneyMedian } from '@/lib/diesel';
 
 const PAGE = 30;
 
@@ -69,8 +70,18 @@ export default function Stations() {
   const total = pinned.filter((p) => p.row).length + rows.length;   // greyed pins with no price don't count
   const nFilters = filterCount(s);
 
-  const r = fq.data?.live.find((x) => x.fuel === s.fuel);
+  const r = liveFor(fq.data?.live, s.fuel);   // premium diesel: diesel's (its station advice follows diesel's forecast)
   const sydney = r ? toneOf(r.verdict.cls) : undefined;   // rows leave out advice that only repeats it
+  const med = sydneyMedian(s.fuel, fq.data?.live, data);   // gaps: premium diesel's own Sydney median, never diesel's
+  // Diesel is regular diesel only since the split (lib/diesel.ts), so most 7-Elevens and BPs aren't in its list: say how
+  // many nearby list only the other kind, with a switch (and the reverse under Premium diesel)
+  const other = otherDiesel(s.fuel);
+  const kind = other === 'PDL' ? 'premium' : 'regular';
+  const otherOnly = useMemo(() => {
+    if (!data || !other) return 0;
+    const only = data.stations.filter((x) => x.p[other]?.[0] != null && x.p[s.fuel]?.[0] == null);
+    return applyFilters(rankStations(only, other, { home, radiusKm: s.radiusKm, members: s.members, sort: s.sort, discounts: s.discounts }), { ...s, brands: [], advice: [], maxPrice: null }).length;
+  }, [data, other, s, home]);
   const area = home && data ? areaName(home, data.suburbs, live) : null;
   const order = s.pinnedOnly ? 'pinned only' : `${home ? `within ${s.radiusKm} km, ` : ''}${home && s.sort === 'distance' ? 'nearest' : 'cheapest'} first`;
 
@@ -164,7 +175,7 @@ export default function Stations() {
             home={home}
             live={live}
             radiusKm={s.radiusKm}
-            median={r?.now}
+            median={med}
             refreshed={refreshedText(data.generated_at) || `Prices as of ${nice(data.asof)}`}
             footer={toggle}
           />
@@ -239,13 +250,22 @@ export default function Stations() {
             <T kind="small" style={{ marginTop: -Spacing.two }}>Swipe a station left to pin it or see it on the map.</T>
           ) : null}
 
+          {other && otherOnly > 0 && !s.pinnedOnly ? (
+            <Pressable onPress={() => changeFuel(other, 'list_other_diesel')} accessibilityRole="button" hitSlop={6}>
+              <T kind="small" color={c.fg2}>
+                {`${otherOnly} more ${home ? 'nearby ' : ''}${otherOnly === 1 ? 'sells' : 'sell'} only ${kind} diesel. `}
+                <T kind="small" color={c.link} style={{ fontWeight: '700' }}>{`Show ${kind} diesel →`}</T>
+              </T>
+            </Pressable>
+          ) : null}
+
           {pinned.length ? (
             <View style={{ gap: Spacing.two }}>
               <T kind="eyebrow">Pinned</T>
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 {pinned.map((p, i) =>
                   p.row ? (
-                    <StationItem key={p.id} r={p.row} median={r?.now} sydney={sydney} last={i === pinned.length - 1} />
+                    <StationItem key={p.id} r={p.row} median={med} sydney={sydney} last={i === pinned.length - 1} />
                   ) : (
                     <MissingPinItem key={p.id} id={p.id} station={p.station} fuel={s.fuel} last={i === pinned.length - 1} />
                   ),
@@ -268,7 +288,7 @@ export default function Stations() {
               {pinned.length ? <T kind="eyebrow">{home ? `Within ${s.radiusKm} km` : 'All stations'}</T> : null}
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 {rows.slice(0, show).map((x, i, a) => (
-                  <StationItem key={rowKey(x)} r={x} median={r?.now} sydney={sydney} last={i === a.length - 1} />
+                  <StationItem key={rowKey(x)} r={x} median={med} sydney={sydney} last={i === a.length - 1} />
                 ))}
               </Card>
             </View>

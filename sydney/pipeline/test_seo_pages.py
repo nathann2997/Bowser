@@ -300,6 +300,60 @@ class Built(unittest.TestCase):
         self.assertIn("Why accuracy figures differ between sites", a)
 
 
+class PremiumDiesel(unittest.TestCase):
+    """Premium diesel (PDL) on the pages since the split (2026-12-08): its own card, never in diesel's rankings, and a
+    station that lists only premium diesel keeps its page and its place in the sitemap"""
+    @classmethod
+    def setUpClass(cls):
+        stations, forecast, history, details, track = sample()
+        stations["stations"] += [
+            station(21, "BP Ryde", "BP", "Ryde", 2112, -33.815, 151.10, {"U91": (205.9, 0), "PDL": (263.9, 0)}),
+            station(22, "Ampol Ryde", "Ampol", "Ryde", 2112, -33.816, 151.101, {"DL": (258.9, 0), "PDL": (261.9, 0)}),
+            station(23, "Metro Ryde", "Metro Fuel", "Ryde", 2112, -33.817, 151.102, {"PDL": (262.9, 0)})]
+        stations["sydney"] = {"PDL": {"now": 262.0, "p10": 250.0, "p90": 270.0, "n": 3, "market": "DL"}}
+        cls.data = (stations, forecast)
+        cls.tmp = tempfile.TemporaryDirectory(); cls.out = cls.tmp.name
+        cls.report = sp.build(cls.out, stations, forecast, history, details, track)
+
+    @classmethod
+    def tearDownClass(cls): cls.tmp.cleanup()
+
+    def page(self, path):
+        with open(os.path.join(self.out, path, "index.html"), encoding="utf-8") as fh: return fh.read()
+
+    def test_a_station_with_only_premium_diesel_keeps_its_page(self):
+        self.assertEqual(self.report["stations"], 11)   # the sample's 8 and all three Ryde stations
+        t = self.page("station/metro-ryde-23")
+        self.assertIn('<span class="eyebrow">Premium diesel</span><span class="big">262.9', t)
+        self.assertIn("Premium diesel is <b>262.9c/L</b>", t)
+        self.assertIn("premium diesel 262.9c", t)                        # the description names it
+        with open(os.path.join(self.out, "sitemap-stations.xml"), encoding="utf-8") as fh: sm = fh.read()
+        for u in ("station/metro-ryde-23/", "station/bp-ryde-21/", "station/ampol-ryde-22/"): self.assertIn(u, sm)
+
+    def test_both_diesels_get_a_card_each(self):
+        t = self.page("station/ampol-ryde-22")
+        self.assertIn('<span class="eyebrow">Diesel</span><span class="big">258.9', t)
+        self.assertIn('<span class="eyebrow">Premium diesel</span><span class="big">261.9', t)
+        self.assertNotIn('<span class="eyebrow">Diesel</span><span class="big">263.9', self.page("station/bp-ryde-21"))
+
+    def test_premium_diesel_is_held_to_its_own_median(self):
+        # 263.9 against premium diesel's Sydney median (262.0), never diesel's (264.9, which would read as under)
+        t = self.page("station/bp-ryde-21")
+        self.assertIn("1.9c over</span> the Sydney median", t)
+        S = sp.Site(None, *self.data)
+        self.assertEqual(S.med_now("PDL"), 262.0); self.assertEqual(S.med_now("DL"), 264.9)
+        stations, forecast = self.data
+        self.assertIsNone(sp.Site(None, dict(stations, sydney=None), forecast).med_now("PDL"))   # absent: no figure, not diesel's
+
+    def test_diesel_rankings_are_regular_diesel_only(self):
+        d = self.page("fuel-prices/diesel")
+        self.assertIn("Ampol Ryde", d)
+        self.assertNotIn("BP Ryde", d); self.assertNotIn("Metro Ryde", d)
+        s = self.page("fuel-prices/ryde-2112")
+        self.assertIn('<th class="n">Diesel</th>', s); self.assertIn('<th class="n">Prem. diesel</th>', s)
+        self.assertIn("Cheapest Premium diesel", s)
+
+
 class Pieces(unittest.TestCase):
     def test_station_name(self):
         self.assertEqual(sp.station_name("APEX PETROLEUM (WEST RYDE)"), "Apex Petroleum (West Ryde)")
@@ -310,15 +364,15 @@ class Pieces(unittest.TestCase):
         self.assertEqual(sp.station_name("O'CONNELL FUEL D'ARCY ST"), "O'Connell Fuel D'Arcy ST")
         self.assertEqual(sp.station_name("Yogi's Place"), "Yogi's Place")
 
-    def test_premium_diesel(self):
-        """PDL is a station's diesel only where it lists no regular diesel; the pages say premium (fuels.py)"""
+    def test_premium_diesel_is_its_own_fuel(self):
+        """Since 2026-12-08 premium diesel (PDL) is never shown as a station's diesel (fuels.py): its own key, its own name"""
         only = station(7, "BP Ryde", "BP", "Ryde", 2112, -33.8, 151.1, {"U91": (205.9, 0), "PDL": (263.9, 0)})
         both = station(8, "Ampol Ryde", "Ampol", "Ryde", 2112, -33.8, 151.1, {"DL": (258.9, 0), "PDL": (261.9, 0)})
         none = station(9, "Metro Ryde", "Metro Fuel", "Ryde", 2112, -33.8, 151.1, {"PDL": (262.9, 0)})
-        self.assertEqual(sp.usable(only)["DL"][0], 263.9); self.assertTrue(sp.premium(only))
-        self.assertEqual(sp.usable(both)["DL"][0], 258.9); self.assertFalse(sp.premium(both))
-        self.assertEqual(list(sp.usable(none)), ["DL"]); self.assertTrue(sp.premium(none))
-        self.assertNotIn("PDL", sp.usable(only))
+        self.assertEqual(sorted(sp.usable(only)), ["PDL", "U91"])
+        self.assertEqual(sp.usable(both)["DL"][0], 258.9); self.assertEqual(sp.usable(both)["PDL"][0], 261.9)
+        self.assertEqual(list(sp.usable(none)), ["PDL"])   # only premium diesel: still a station with a page
+        self.assertEqual(sp.NAME["PDL"], "Premium diesel"); self.assertNotIn("PDL", sp.FUELS)   # no Sydney forecast or fuel page of its own
 
     def test_slug(self):
         self.assertEqual(sp.slug("St Mary's & King’s Cross"), "st-marys-and-kings-cross")

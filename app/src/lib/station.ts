@@ -26,9 +26,12 @@ export function fuelsSold(d: StationDetail): Fuel[] {
   return FUELS.map(([f]) => f).filter((f) => !!d.fc[f] || hasData(d.hist[f]));
 }
 
-/** The user's fuel if this station sells it, else the first fuel it does sell */
+/** The user's fuel if this station sells it, else the other kind of diesel for a diesel driver (a 7-Eleven sells only
+ *  premium diesel: show that, not its U91), else the first fuel it does sell */
 export function pickFuel(sold: Fuel[], preferred: Fuel): Fuel | null {
-  return sold.includes(preferred) ? preferred : (sold[0] ?? null);
+  if (sold.includes(preferred)) return preferred;
+  const other = preferred === 'DL' ? 'PDL' : preferred === 'PDL' ? 'DL' : null;
+  return other && sold.includes(other) ? other : (sold[0] ?? null);
 }
 
 /** Index of `asof` in the station's history (clamped to the series) */

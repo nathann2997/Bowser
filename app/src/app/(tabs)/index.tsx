@@ -22,6 +22,7 @@ import { dayLabel, outlook, riseDay } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { useSettings } from '@/lib/settings';
 import { marketNote } from '@/lib/market';
+import { borrowsMarket, liveFor, sydneyMedian } from '@/lib/diesel';
 
 export default function Today() {
   const c = useTheme();
@@ -33,7 +34,11 @@ export default function Today() {
   const hq = useHistory();   // only for the 4-week wholesale move in the "why" text
   useReady(!fq.isPending);
   const f = fq.data;
-  const r = f?.live.find((x) => x.fuel === s.fuel);
+  // Premium diesel has no Sydney forecast of its own: the card is diesel's, and says so (lib/diesel.ts)
+  const r = liveFor(f?.live, s.fuel);
+  const mf = r?.fuel ?? s.fuel;
+  const med = sydneyMedian(s.fuel, f?.live, sq.data);   // what station prices are compared with: premium diesel's own
+  const pdl10 = sq.data?.sydney?.PDL?.p10;
   const o = r && f ? outlook(r, f.asof, s.tankL) : null;
   const t = toneColors(c, o?.tone ?? 'calm');
 
@@ -45,7 +50,7 @@ export default function Today() {
   }, [sq.data, home, s.fuel, s.radiusKm, s.members, s.discounts]);
   // Whose median the rows' gaps are to when it isn't only Sydney's (lib/market.ts): every row, not just the first, since
   // near a market edge the list can mix Sydney and a region
-  const local = marketNote(best, s.fuel, r?.now, sq.data?.regions);
+  const local = marketNote(best, s.fuel, med, sq.data?.regions);
   const mine = useMemo(
     () => (sq.data ? pinnedRows(sq.data.stations, s.fuel, pins, home, s.discounts) : []),
     [sq.data, s.fuel, pins, home, s.discounts],
@@ -66,9 +71,11 @@ export default function Today() {
         <>
           <StaleBanner asof={f.asof} />
 
+          {borrowsMarket(s.fuel) ? <BorrowedNote med={med} diesel={r.now} /> : null}
+
           <View style={[styles.hero, { backgroundColor: t.bg }]}>
             <T kind="small" color={t.fg} style={{ fontWeight: '600' }}>
-              Sydney {shortFuel(s.fuel)} median {r.now.toFixed(1)}c/L
+              Sydney {shortFuel(mf)} median {r.now.toFixed(1)}c/L
             </T>
             <T kind="hero" color={t.fg} style={{ fontSize: 34, lineHeight: 40 }}>{o.head}</T>
             {o.deadline ? <T color={t.fg} style={{ fontWeight: '700' }}>{o.deadline}</T> : null}
@@ -97,7 +104,7 @@ export default function Today() {
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 {mine.map((p, i) =>
                   p.row ? (
-                    <StationItem key={p.id} r={p.row} median={r.now} sydney={o.tone} last={i === mine.length - 1} />
+                    <StationItem key={p.id} r={p.row} median={med} sydney={o.tone} last={i === mine.length - 1} />
                   ) : (
                     <MissingPinItem key={p.id} id={p.id} station={p.station} fuel={s.fuel} last={i === mine.length - 1} />
                   ),
@@ -107,7 +114,7 @@ export default function Today() {
           </Section>
 
           <Section
-            title={`Cheapest ${shortFuel(s.fuel)} near ${home && !home.gps ? home.label.replace(/\s\d{4}$/, '') : 'you'}`}   // the suburb without its postcode: one line
+            title={`Cheapest ${s.fuel === 'PDL' ? 'premium diesel' : shortFuel(s.fuel)} near ${home && !home.gps ? home.label.replace(/\s\d{4}$/, '') : 'you'}`}   // the suburb without its postcode: one line
             action={home ? { label: 'See all →', onPress: () => router.navigate('/stations') } : undefined}>
             {!sq.data ? (
               <Loading error={sq.error} onRetry={() => sq.refetch()} />
@@ -122,7 +129,7 @@ export default function Today() {
               <>
                 <Card style={{ padding: 0, overflow: 'hidden' }}>
                   {best.map((x, i) => (
-                    <StationItem key={rowKey(x)} r={x} median={r.now} sydney={o.tone} last={i === best.length - 1} />
+                    <StationItem key={rowKey(x)} r={x} median={med} sydney={o.tone} last={i === best.length - 1} />
                   ))}
                 </Card>
                 {local ? (
@@ -144,7 +151,12 @@ export default function Today() {
             <T>{signalWhy(r, f.stats, f.ctx, hq.data)}</T>
             <View style={{ gap: Spacing.one }}>
               <Fact k="Chance of a 5c+ jump this week" v={`${jumpRisk(r).pct}% (${jumpRisk(r).label.toLowerCase()})`} />
-              <Fact k="Cheapest 10% of Sydney stations" v={`${r.p10.toFixed(1)}c`} />
+              {/* premium diesel: its own cheapest 10% (stations.json), never diesel's beside premium prices; none without it */}
+              {s.fuel === 'PDL' ? (
+                typeof pdl10 === 'number' ? <Fact k="Cheapest 10% of Sydney premium diesel" v={`${pdl10.toFixed(1)}c`} /> : null
+              ) : (
+                <Fact k="Cheapest 10% of Sydney stations" v={`${r.p10.toFixed(1)}c`} />
+              )}
               <Fact k="Wholesale price" v={`${r.tgp.toFixed(1)}c`} />
             </View>
             <T kind="small">The shaded band is the likely range.</T>
@@ -161,6 +173,23 @@ export default function Today() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** Above diesel's outlook when the fuel is premium diesel: whose forecast it is, and premium diesel's own median */
+function BorrowedNote({ med, diesel }: { med: number | undefined; diesel: number }) {
+  const c = useTheme();
+  const gap = med != null ? med - diesel : null;
+  return (
+    <Card style={{ gap: Spacing.one }}>
+      <T color={c.fg2}>Premium diesel has no Sydney forecast of its own. It moves with diesel, so this outlook is diesel’s.</T>
+      {med != null && gap != null ? (
+        <T kind="small" color={c.fg2}>
+          Premium diesel in Sydney today: {med.toFixed(1)}c median
+          {Math.abs(gap) >= 0.5 ? ` (about ${Math.abs(gap).toFixed(0)}c ${gap > 0 ? 'above' : 'below'} diesel)` : ''}.
+        </T>
+      ) : null}
+    </Card>
   );
 }
 

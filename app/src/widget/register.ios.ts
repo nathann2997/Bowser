@@ -19,7 +19,7 @@ TaskManager.defineTask(REFRESH_TASK, () => inBackgroundTask(async () => {
   try {
     const snap = await pushWidgetTimeline({ allowFetch: true });
     await syncAlerts(snap?.forecast?.live, snap?.forecast?.asof, { stations: snap?.stations?.stations, stationsAsof: snap?.stations?.asof, dataAt: snap?.fetchedAt });
-    await syncDrops(snap?.forecast?.live, snap?.stations?.stations, getStationDetail);
+    await syncDrops(snap?.forecast?.live, snap?.stations?.stations, getStationDetail, { sydney: snap?.stations?.sydney });
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch (e) {
     console.warn('Bowser background refresh failed', e);
