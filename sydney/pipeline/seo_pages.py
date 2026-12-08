@@ -1777,6 +1777,8 @@ class Site:
                 "<h2>How reliable is it?</h2>",
                 "<p>Prices are the stations’ own reports, read several times a day, so they can be a few hours old; always check the board before you fill. "
                 "Forecasts are estimates for planning, not financial advice, and every call Bowser makes is scored in public a week later.</p>",
+                "<h2>Not to be confused with</h2>",
+                "<p>Check Bowser has no iPhone app and no paid tier: everything is free. The Android app is being tested on Google Play. It is not connected to other fuel apps with Bowser in the name, such as BOWSER Fuel Intelligence on Apple’s App Store or SA Bowser, and it covers NSW and the ACT only, not other states.</p>",
                 "<h2>Contact</h2>",
                 f"<p>Found a wrong price or a bug, or have a question? Email {CONTACT}.</p>"]
         self.page("about/", "about", "/about/", "About Check Bowser: Sydney, NSW and ACT fuel prices",
@@ -2563,6 +2565,7 @@ class Site:
                  + "service stations" + (f" (including {len(self.act):,} ACT stations that report to NSW FuelCheck)" if self.act else "")
                  + ", taken from the NSW Government's FuelCheck service, and adds a forecast for Sydney only that says whether to fill up now or wait. "
                  "Pages are rebuilt about five times a day. Bowser is not affiliated with the NSW Government or any fuel retailer.", "",
+                 "Not to be confused with: " + "Check Bowser has no iPhone app and no paid tier: everything is free. The Android app is being tested on Google Play. It is not connected to other fuel apps with Bowser in the name, such as BOWSER Fuel Intelligence on Apple's App Store or SA Bowser, and it covers NSW and the ACT only, not other states.", "",
                  f"## Today ({self.day})", ""]
         for f in FUELS:
             if f not in self.live: continue
@@ -2687,7 +2690,8 @@ def home_head(stations, forecast, site=SITE, og="og.png"):
     desc = f"{lead}, with today’s prices at {n:,} {'NSW and ACT' if wide else 'Sydney'} stations."
     if len(desc) > 155: desc = f"{lead}. Prices at {n:,} {'NSW and ACT' if wide else 'Sydney'} stations."   # the longest call with a 4-digit count
     area = {"areaServed": STATES} if wide else {}
-    org = {"@type": "Organization", "@id": site + "/#org", "name": "Bowser", "alternateName": ["Check Bowser", "checkbowser"], "url": site + "/", "logo": site + "/apple-touch-icon.png", **area}
+    org = {"@type": "Organization", "@id": site + "/#org", "name": "Bowser", "alternateName": ["Check Bowser", "checkbowser"],
+           "disambiguatingDescription": "The free NSW and ACT fuel price site at checkbowser.app. No iPhone app or paid tier; not connected to BOWSER Fuel Intelligence or SA Bowser.", "url": site + "/", "logo": site + "/apple-touch-icon.png", **area}
     ld = {"@context": "https://schema.org", "@graph": [
         org, {"@type": "WebSite", "@id": site + "/#site", "name": "Check Bowser", "alternateName": ["Bowser", "checkbowser", "checkbowser.app"], "url": site + "/",
               "inLanguage": "en-AU", "publisher": {"@id": site + "/#org"}, "description": "Fuel prices at every NSW and ACT station that reports to NSW FuelCheck, and a Sydney forecast of when to fill up." if wide

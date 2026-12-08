@@ -13,7 +13,8 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 - **The homepage title** ends "| Check Bowser". The About page is "About Check Bowser: Sydney, NSW and ACT fuel prices", and its first line names checkbowser.app.
 - **Every search page's footer** starts "**Check Bowser** (checkbowser.app): when to fill up in Sydney, and fuel prices across NSW and the ACT, Canberra included." The dashboard's footer names Check Bowser and checkbowser.app.
 - **Structured data:** the WebSite `name` is "Check Bowser", with alternateName "Bowser", "checkbowser" and "checkbowser.app". This is the site name Google shows. The Organization gets alternateName "Check Bowser" and "checkbowser". `og:site_name` is "Check Bowser".
-- Tests: the homepage title, the site name and the footer line (133 pipeline tests pass).
+- **Not to be confused with** (owner, 8 Dec): Google now shows Check Bowser first for "checkbowser.app", and Search Console has no manual action. But its AI Overview mixed the site up with an unrelated iOS app, BOWSER Fuel Intelligence: national coverage and a $2.99 BOWSER+ plan, neither of which is ours. The About page gets a "Not to be confused with" section: no iPhone app, no paid tier, the Android app in testing, NSW and ACT only, and not connected to BOWSER Fuel Intelligence or SA Bowser. The same goes in `llms.txt` and in the Organization's `disambiguatingDescription`.
+- Tests: the homepage title, the site name, the footer line and the disambiguation (133 pipeline tests pass).
 
 ## 2026-12-04 — Website analytics: named crawlers no longer counted, and a count of people (branch `web/bot-filter`)
 

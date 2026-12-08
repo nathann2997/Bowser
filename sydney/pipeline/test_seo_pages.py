@@ -331,7 +331,7 @@ class Pieces(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://checkbowser.app/">', head)
         self.assertIn("Unleaded 91 is 213.6c/L (17 Nov)", head)
         self.assertIn("<title>Should you fill up today? Sydney fuel prices | Check Bowser</title>", head)
-        self.assertIn('"name":"Check Bowser"', head); self.assertIn('"checkbowser"', head)   # the site name Google shows, and the domain's word
+        self.assertIn('"name":"Check Bowser"', head); self.assertIn('"checkbowser"', head); self.assertIn("not connected to BOWSER Fuel Intelligence", head)   # the site name Google shows, and the domain's word
         self.assertIn('<meta property="og:image" content="https://checkbowser.app/og.png">', head)   # the static image by default
         self.assertIn('<meta property="og:image:width" content="1200">', head); self.assertNotIn("#ffb22e", head)   # theme-color is the page's
         self.assertIn('content="https://checkbowser.app/og/today.png?d=2026-11-17"', sp.home_head(stations, forecast, og="og/today.png?d=2026-11-17"))
