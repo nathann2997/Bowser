@@ -2,7 +2,7 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`)
+## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
 The owner asked for it: premium diesel was folded into Diesel, but not every diesel station sells premium diesel. Since 25 Nov (PR #62) a station whose only diesel is premium diesel (FuelCheck `PDL`) showed it as its Diesel, tagged "Premium". On 8 Dec, of the 856 Sydney stations under Diesel, 262 list regular diesel and 594 only premium diesel; 687 list premium diesel (93 list both).
 - **Diesel is regular diesel only, and Premium diesel is a sixth fuel** in the app, the dashboard, the share page and the search pages. The fuel bar keeps five buttons (six don't fit a phone, and "PDL" means nothing to most people): Diesel lights up for either, and a Regular / Premium switch shows under it (the app's settings picker works the same way). The dashboard's select lists all six. The "Premium" tags and notes are gone, since the fuel's name says it. The widget chip says "P.Diesel" (the full name doesn't fit).
@@ -16,6 +16,7 @@ The owner asked for it: premium diesel was folded into Diesel, but not every die
 - **Analytics** (`docs/ANALYTICS_PLAN.md`): fuel `PDL`, and new fuel-change sources for the Regular / Premium switch, the pinned station's switch button and the list's link.
 - **Tests:** `diesel.test.ts` rewritten (fuel list, raw and folded data, idempotence, widget rows, alerts, drops, savings); `widget.test.ts` for six fuels in the widget's fuel cycle; `test_seo_pages.py` for the separate card, the premium-only station's page and sitemap entry, diesel pages without premium diesel, and the gap to premium diesel's own median.
 - **Who sees it:** the site and the API from the first `daily-forecast` run after the merge. The app part is an OTA update at runtime 1.1.1, so it reaches the sideloaded 1.1.1 APK now, and Play testers (on 1.0.1) only once 1.1.1 is promoted on Play (HANDOFF → Owner to do).
+- **Shipped 8 Dec:** rebased on PR #80 (only CHANGELOG clashed; #80's held-until-engaged tracker keeps `track(event, props)`, so the new events go through it), merged 02:38 UTC. OTA preview `5e50e931` / production `a82f9ace`, runtime 1.1.1. The 02:13 UTC `daily-forecast` slot hadn't started by 02:46, so it was dispatched by hand (run 47973486588, on `6ed9289`), deployed 02:48. Checked live: `stations.json` `sydney.PDL` 249.9c median from 689 stations; Sydney 262 stations list diesel, 689 premium diesel, 93 both; no `pd` flags in `stations.json`; the dashboard has the Regular / Premium switch; 7-Eleven Belmore's page has a Premium diesel card (249.9), Shell Reddy Express Wattle Grove's has both (255.9 and 259.9); the diesel page carries the regular-only note; the station sitemap has 965 URLs (963 in the PR's CI run; 2,404 stations today against 2,402).
 
 ## 2026-12-08 — Website analytics count people only; the domain's name is on the page (branch `web/engaged-brand`)
 
