@@ -181,7 +181,8 @@ class Built(unittest.TestCase):
         for app in ("NSW FuelCheck", "PetrolSpy", "Fuel Map Australia", "My 7-Eleven", "PetrolPulse", "Fuel Daddy"): self.assertIn(app, t)
         self.assertIn('"@type":"FAQPage"', t); self.assertIn('"dateModified":"2026-12-01"', t)
         self.assertNotIn("github.com", t)
-        self.assertIn('<a href="../fuel-price-apps-nsw/">Fuel apps compared</a>', self.page("fuel-prices"))   # linked from every page's footer
+        self.assertIn('<a href="../fuel-price-apps-nsw/">Fuel apps compared</a>', self.page("fuel-prices"))
+        self.assertIn("<b>Check Bowser</b> (checkbowser.app)", self.page("fuel-prices"))   # the brand as words, for "checkbowser" searches   # linked from every page's footer
         with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as fh: self.assertIn("/fuel-price-apps-nsw/", fh.read())
 
     def test_ai_source_lists_match(self):
@@ -201,6 +202,10 @@ class Built(unittest.TestCase):
         found = [re.search(r"!navigator\.webdriver && !(/[^\n]+?/i)\.test\(navigator\.userAgent\)", s) for s in srcs]
         self.assertTrue(all(found)); self.assertEqual(len({m.group(1) for m in found}), 1)
         self.assertIn("lighthouse", found[0].group(1))    # PageSpeed checks aren't visits either
+        # and every tracker holds events until a person is there: a tap, key or wheel, or 8 seconds in view
+        for s in srcs:
+            self.assertRegex(s, r"""\[['"]pointerdown['"], ['"]keydown['"], ['"]wheel['"], ['"]touchstart['"]\]""")
+            self.assertRegex(s, r"\+\+seen >= 8"); self.assertIn("timestamp: ts || undefined", s)
 
     def test_station_page(self):
         t = self.page("station/7-eleven-parramatta-1")
@@ -325,7 +330,8 @@ class Pieces(unittest.TestCase):
         self.assertEqual(head.count("<title>"), 1); self.assertTrue(head.startswith("<title>"))
         self.assertIn('<link rel="canonical" href="https://checkbowser.app/">', head)
         self.assertIn("Unleaded 91 is 213.6c/L (17 Nov)", head)
-        self.assertIn("<title>Should you fill up today? Sydney fuel prices | Bowser</title>", head)
+        self.assertIn("<title>Should you fill up today? Sydney fuel prices | Check Bowser</title>", head)
+        self.assertIn('"name":"Check Bowser"', head); self.assertIn('"checkbowser"', head); self.assertIn("not connected to BOWSER Fuel Intelligence", head)   # the site name Google shows, and the domain's word
         self.assertIn('<meta property="og:image" content="https://checkbowser.app/og.png">', head)   # the static image by default
         self.assertIn('<meta property="og:image:width" content="1200">', head); self.assertNotIn("#ffb22e", head)   # theme-color is the page's
         self.assertIn('content="https://checkbowser.app/og/today.png?d=2026-11-17"', sp.home_head(stations, forecast, og="og/today.png?d=2026-11-17"))
@@ -545,7 +551,7 @@ class Pieces(unittest.TestCase):
         self.assertIn('"areaServed":[{"@type":"State","name":"New South Wales"},{"@type":"State","name":"Australian Capital Territory"}]', head)
         hd = html.unescape(re.search(r'<meta name="description" content="(.*?)">', head).group(1))
         self.assertIn("with today’s prices at 18 NSW and ACT stations.", hd); self.assertLessEqual(len(hd), 155)
-        self.assertIn("<title>Should you fill up today? Sydney fuel prices | Bowser</title>", head)
+        self.assertIn("<title>Should you fill up today? Sydney fuel prices | Check Bowser</title>", head)
         self.assertIn('<meta property="og:image" content="https://checkbowser.app/og.png">', head)   # the static image by default
         self.assertIn('<meta property="og:image:width" content="1200">', head); self.assertNotIn("#ffb22e", head)   # theme-color is the page's
         self.assertIn('content="https://checkbowser.app/og/today.png?d=2026-11-17"', sp.home_head(stations, forecast, og="og/today.png?d=2026-11-17"))

@@ -437,7 +437,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
   </section>
 
   <footer>
-    <div>Data: <a href="https://www.fuelcheck.nsw.gov.au/">NSW Government FuelCheck</a> (© State of NSW, CC BY-SA 3.0 AU), with forecasts added. Forecasts are estimates for planning, not financial advice. Bowser is independent, not a government service, and is not affiliated with the NSW Government.</div>
+    <div>Data: <a href="https://www.fuelcheck.nsw.gov.au/">NSW Government FuelCheck</a> (© State of NSW, CC BY-SA 3.0 AU), with forecasts added. Forecasts are estimates for planning, not financial advice. Bowser (Check Bowser, checkbowser.app) is independent, not a government service, and is not affiliated with the NSW Government.</div>
     <details class="srcs"><summary>Sources and definitions</summary><div>Sources: NSW Government FuelCheck API (live) and monthly price history on data.nsw.gov.au (© State of NSW, NSW Fair Trading, CC BY-SA 3.0 AU; adapted, with forecasts added); Australian Institute of Petroleum terminal gate prices; Brent crude from the U.S. Energy Information Administration (Refinitiv) and AUD/USD from the Reserve Bank of Australia (WM/Reuters). Stations: NSW and ACT service stations that report to NSW FuelCheck; the fill-or-wait forecast covers Sydney only. Sydney means postcodes 2000 to 2234, 2555 to 2574 and 2740 to 2786. Prices in Australian cents per litre including GST.</div></details>
     <!--SEO_LINKS-->
     <div>Visits are counted anonymously so we can see what helps: no cookies, and never your location, your area or your IP address.</div>
@@ -510,8 +510,7 @@ const usage = (() => {
     store.set("session", sess);
     return sess.id;
   };
-  const track = (event, props = {}) => {
-    if (!on) return;
+  const send = (event, props = {}, ts) => {
     try {
       const properties = {
         ...props, internal, $lib: "bowser-web", $session_id: session(), $current_url: location.origin + location.pathname,
@@ -520,9 +519,26 @@ const usage = (() => {
       };
       fetch("https://us.i.posthog.com/i/v0/e/", {
         method: "POST", headers: {"Content-Type": "text/plain"}, credentials: "omit", keepalive: true,
-        body: JSON.stringify({api_key: "phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW", event, distinct_id: id, properties}),
+        body: JSON.stringify({api_key: "phc_soNtCQQTfbqiWoJYeDCVp8dkd7xwbnr6n7rD6NSPEkXW", event, distinct_id: id, properties, timestamp: ts || undefined}),
       }).catch(() => {});
     } catch {}
+  };
+  // Held until a person is there (docs/ANALYTICS_PLAN.md): a tap, key or wheel (not scroll: page code and crawlers scroll too), or 8 seconds with the page in view.
+  // Crawlers that run the page load it and leave, so they send nothing. seo_pages.py and share.html do the same; keep the three in step.
+  let human = null, held = [];
+  const engage = (how) => {
+    if (human || !on) return;
+    human = how;
+    for (const [event, props, ts] of held) send(event, {...props, engaged: how}, ts);
+    held = [];
+  };
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach(t => addEventListener(t, () => engage("input"), {capture: true, passive: true, once: true}));
+  let seen = 0;
+  const tick = setInterval(() => { if (human) clearInterval(tick); else if (document.visibilityState === "visible" && ++seen >= 8) { clearInterval(tick); engage("time"); } }, 1000);
+  const track = (event, props = {}) => {
+    if (!on) return;
+    if (human) return send(event, {...props, engaged: human});
+    held.push([event, props, new Date().toISOString()]);
   };
   return {track};
 })();

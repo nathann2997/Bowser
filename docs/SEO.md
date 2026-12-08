@@ -254,3 +254,11 @@ In rough order of value:
     - Fewer, stronger pages in search (`THIN_DAYS`, `SUBURB_MIN`): 3,524 → 1,177 in the sitemap on live data, with every page still up and linked.
     - Each Sydney station page gains "the past year in numbers" (`station_facts`), built from its own history.
     - Next chance to be re-judged: the December 2026 core update.
+
+- **2026-12-07/08 (full review; Search Console API with fresh data, PostHog, PageSpeed, live fetches).**
+  - **Search:** 0 impressions on 5, 6 and 7 Dec (fresh data, so not lag). Only the homepage has shown since 30 Nov, at positions 50–88. The station pages at positions 4–12 were last seen on 25–28 Nov.
+  - **Index (16 URLs inspected):** two indexed, the homepage (crawled 2 Dec) and one station page. The forecast, hub, E10, diesel, price cycle, Christmas (`/petrol-prices-christmas/`), about, brand, suburb and region pages are "crawled, currently not indexed", most last crawled on 17–27 Nov. `/fuel-price-apps-nsw/` is unknown to Google, though Google re-read the sitemap on 1 Dec. Google is crawling very little, which fits the site-wide judgement from the November core update.
+  - **Technical, all fine:** robots allows Googlebot. The sitemap index lists 3 files with 1,236 pages (79, 209, 948). Thin pages work. PageSpeed (mobile lab) is 97 for the homepage (LCP 2.0 s) and 100 for a station page (0.8 s), SEO 100.
+  - **Branded search:** no impression for "checkbowser" in any spelling since 1 Nov; the only branded query is "bowser watch" (67). "checkbowser" was not visible text anywhere (fixed on 8 Dec, see CHANGELOG). A non-Google web search read it as "check browser" and returned the "bowser" programming library; Google likely does the same. Owner to check: Search Console → Manual actions, and a private-window search for `checkbowser.app` and `"checkbowser"`.
+  - **Visits:** 1–13 real visitors a day from 27 Nov (PostHog, ids with 2 or more pages or an action, plus phones), about none from Google. About 600 crawler hits a day on station pages don't name themselves. The trackers now wait for a person (PR of 8 Dec).
+  - **December core update:** announced 24 Nov, not started by early December ("not imminent"). The next real reading is a week after it finishes. Until then: no structural changes, request indexing for the Christmas and comparison pages, and get links.
