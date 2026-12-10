@@ -2,6 +2,28 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-10 — Bowser 1.1.2 (prepared, not shipped): resource shrinking, and Play's bitmap advice reviewed (branch `app/resource-shrinking`)
+
+Play Console showed two "Memory usage" suggestions on release 1.1.1. Neither is a policy issue or has a deadline.
+- **"Resource shrinking isn't enabled": now on** (`expo-build-properties` `enableShrinkResourcesInReleaseBuilds`, with R8 already on). Expo's template applies it to release builds only.
+  - It was left off in 1.1.1 for fear of losing resources found by name at run time. Those are the assets bundled from JS: React Native names them after their path (`assets_brand_widgetmark` for the widget's mark, `node_modules_exporouter_assets_*`). React Native, expo-asset, expo-updates and the widget library (`getIdentifier`) look them up by that name.
+  - Expo CLI's release bundling (`export:embed`) already lists each of them by exact name in a generated `raw/keep.xml` (the QA audit checked a real export: 30 files).
+  - `plugins/with-resource-keep.js` adds a broader net by path prefix: `res/raw/bowser_keep.xml`, safe mode, drawable and raw `assets_*`, `src_*` and `node_modules_*`. It's named so it can't clash with Expo's `keep.xml`. It means a future Expo that stops writing its file can't silently drop the widget's mark.
+  - Layouts and XML (the widget's layouts, its provider) are named in code and the manifest, so they stay without help. Safe mode keeps names that appear as strings in the code (`expo_runtime_version`, `notification_icon`). Mipmaps, the splash logo and the notification icon are reached from the manifest and styles.
+  - Everything else unused (library drawables, layouts, strings, menus) goes. The gain is mostly download size.
+- **"Manually downloading and decoding images from the network": no change.** Play's scan lists code paths in the bundle (`BitmapFactory.decodeStream` after `URLConnection`), not what runs. In the open-source libraries Bowser ships, those paths are:
+  - react-native-android-widget, for an image given as a web address (`ResourceUtils.getBitmap`). Bowser's widget mark is a bundled image, found by resource name;
+  - expo-notifications, for a notification with a picture (`DownloadImage.kt`). Bowser's alerts have none;
+  - expo-updates, for a custom reload-screen image (`ReloadScreenView`). `lib/ota.ts` reloads without one.
+  The rest are obfuscated names, probably Google Maps / Play services' own code. Bowser loads no images from the network, so there's nothing to move to an image library. Removing the paths would mean patching three libraries for no change on a phone.
+- Native, so 1.1.2 (`app.json` `version`, `release_notes.txt`). When merged, `app-ci` builds the APK and the update notice, and uploads a Play internal draft. **Merge only after 1.1.1 is live in production and PR #83 is in**, then check on a phone: the widget's mark and fuel dots draw, the app's images, the splash, a notification's icon, and an OTA after the install.
+- Tests: `resource-keep.test.ts`, with React Native's own naming (`@react-native/asset-utils`): the widget mark, expo-router's icons and a font are kept, and a library's own drawable and layout aren't; the plugin writes `bowser_keep.xml` and never `keep.xml`; the resolved config has minify and shrink on. 509 pass; tsc and eslint clean.
+- QA audit (subagent):
+  - Blocker: my first version wrote `res/raw/keep.xml`, the same name Expo CLI writes into the generated resources. That would have been a duplicate resource or a silent overwrite in the release build. Renamed.
+  - Should-fix: keeping every layout and XML threw away much of the gain. Dropped.
+  - Should-fix: the reasoning here was wrong. Corrected.
+  - Checked: every runtime lookup by name in the shipped Android code is covered, and the template wiring is release-only.
+
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
 The owner asked for it: premium diesel was folded into Diesel, but not every diesel station sells premium diesel. Since 25 Nov (PR #62) a station whose only diesel is premium diesel (FuelCheck `PDL`) showed it as its Diesel, tagged "Premium". On 8 Dec, of the 856 Sydney stations under Diesel, 262 list regular diesel and 594 only premium diesel; 687 list premium diesel (93 list both).
