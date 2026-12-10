@@ -69,14 +69,17 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
   - `web.area_set` with source (gps or suburb), logged once typing settles on a suburb;
   - `web.station_pinned` and `web.station_unpinned` with the pin count;
   - `web.map_cheapest_opened` (added 2026-11-12), when the map's "Cheapest in view" bar is selected. No properties: no station, price or location.
+  - `web.app_link` with place (added 2026-12-11): a Google Play link was followed, `dashboard` (the line under the call, not shown on iPhone or iPad) or `footer`.
 - **Share page events:**
   - `$pageview` with page: share, found and fuel;
   - `share_page.open_app` (the "Have Bowser? Open it" link);
   - `share_page.directions`;
+  - `share_page.get_app` (added 2026-12-11: the "No Bowser yet? Get it free on Google Play" link, not shown on iPhone or iPad);
   - `$pageleave`.
 
   With the app's `app.opened` source `share`, this shows whether shared links bring people to Bowser.
-- **Search pages** (added 2026-11-17, `seo_pages.py`): the same tracker rules. One `$pageview` with `page` (hub, fuel, suburb, station, brand, forecast, cycle, fuelcheck, …), `$referring_domain` and, when an AI assistant sent the visit, `ai_source`; `seo.cta` with `cta` when a main link is used (directions, open the map); `$pageleave`. The address sent is the page type's pattern (`/fuel-prices/:suburb/`, `/station/:station/`), never the real one, so no suburb or station is sent.
+- **Search pages** (added 2026-11-17, `seo_pages.py`): the same tracker rules. One `$pageview` with `page` (hub, fuel, suburb, station, brand, forecast, cycle, fuelcheck, …), `$referring_domain` and, when an AI assistant sent the visit, `ai_source`; `seo.cta` with `cta` when a main link is used (directions, open the map; since 2026-12-11 the Google Play links: `footer-play` on every page, `about-play`, `apps-play`); `$pageleave`. The address sent is the page type's pattern (`/fuel-prices/:suburb/`, `/station/:station/`), never the real one, so no suburb or station is sent.
+- **Google Play** (2026-12-11): every Play link a visitor can follow carries `utm_source=checkbowser.app&utm_medium=website&utm_campaign=<place>` (dashboard, dashboard-footer, share, footer, about, apps), so Play Console's acquisition report can show installs that came from the site. Structured data (`sameAs`, the app's `url`) uses the bare listing address.
 - **Where it sends from** (2026-11-17): `checkbowser.app` as well as `nathann2997.github.io`.
 - **Notice:** both footers say visits are counted anonymously, with no cookies, location or IP address.
 

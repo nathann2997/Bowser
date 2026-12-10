@@ -185,6 +185,30 @@ class Built(unittest.TestCase):
         self.assertIn("<b>Check Bowser</b> (checkbowser.app)", self.page("fuel-prices"))   # the brand as words, for "checkbowser" searches   # linked from every page's footer
         with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as fh: self.assertIn("/fuel-price-apps-nsw/", fh.read())
 
+    def test_google_play_links(self):
+        """Bowser for Android is public on Google Play (checked 2026-12-11): every page's footer, About, the app comparison, privacy and
+        llms.txt link the listing, links a visitor follows say where they were, and no copy still says it is in testing."""
+        play = sp.PLAY_URL + "&amp;utm_source=checkbowser.app&amp;utm_medium=website&amp;utm_campaign="
+        for path in ("fuel-prices", "fuel-price-forecast", "about", "station"):
+            self.assertIn(f'<a href="{play}footer" rel="noopener" data-cta="footer-play">Android app (Google Play)</a>', self.page(path), path)
+        self.assertIn(f'<a href="{play}about" rel="noopener" data-cta="about-play">The Bowser app for Android</a>', self.page("about"))
+        self.assertIn("The Android app is on Google Play.", self.page("about"))
+        self.assertIn(f'Website, <a href="{play}apps" rel="noopener" data-cta="apps-play">Android</a>', self.page("fuel-price-apps-nsw"))
+        self.assertIn(f'<a href="{sp.PLAY_URL}" rel="noopener">Bowser’s listing</a>', self.page("privacy"))
+        with open(os.path.join(self.out, "llms.txt"), encoding="utf-8") as fh: llms = fh.read()
+        self.assertIn(f"- [Bowser for Android on Google Play]({sp.PLAY_URL}):", llms); self.assertIn("The Android app is on Google Play.", llms)
+        for path, t in list(self.pages.items()) + [("llms.txt", llms)]:
+            self.assertNotIn("being tested", t, path); self.assertNotIn("in testing", t, path)
+        # the dashboard and the station share page carry the same listing address (template.html, share.html)
+        here = os.path.dirname(os.path.abspath(__file__))
+        for f, place in (("template.html", "dashboard"), ("template.html", "dashboard-footer"), ("share.html", "share")):
+            with open(os.path.join(here, f), encoding="utf-8") as fh: self.assertIn(f'href="{play}{place}" rel="noopener"', fh.read(), f)
+        head = sp.home_head(*sample()[:2])
+        ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.S).group(1))
+        org, app = ld["@graph"][0], ld["@graph"][-1]
+        self.assertEqual(org["sameAs"], [sp.PLAY_URL]); self.assertIn("No iPhone app", org["disambiguatingDescription"])
+        self.assertEqual((app["@type"], app["operatingSystem"], app["installUrl"], app["offers"]["price"]), ("MobileApplication", "Android", sp.PLAY_URL, "0"))
+
     def test_ai_source_lists_match(self):
         """The dashboard and the search pages name the same assistants with the same matches (kept in step by hand)."""
         grab = lambda src, start: dict(re.findall(r"(\w+): ['\"]([^'\"]+)['\"]", src[src.index(start):src.index("}", src.index(start))]))

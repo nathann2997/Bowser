@@ -24,7 +24,7 @@ A forecast of the Sydney fuel price cycle (fill now / wait, with a 1–14 day ou
 
 ## Operating Context
 
-- Two surfaces, one brand and one data API: an Android app (Expo / React Native, on Google Play in closed testing; iOS builds but isn't distributed) that renders Bowser's own design language rather than Material, and the web dashboard at https://checkbowser.app with about 3,500 static search pages. The web is not a wrapper of the app.
+- Two surfaces, one brand and one data API: an Android app (Expo / React Native, public on Google Play since December 2026; iOS builds but isn't distributed) that renders Bowser's own design language rather than Material, and the web dashboard at https://checkbowser.app with about 3,500 static search pages. The web is not a wrapper of the app.
 - Phone first, outdoors and in cars: glanceable, one hand, sometimes bright sun or at night.
 - Entry points: the app's Today and Stations (map first) tabs, the Android widget, shared links (`/s/` share page, social previews), search pages per suburb, station, region and brand.
 - Data refreshes five times a day on GitHub Actions; nothing runs on a laptop. App JS changes ship as OTA updates.

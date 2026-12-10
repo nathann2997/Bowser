@@ -334,6 +334,8 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
       <h2 class="q">Should I fill up?</h2>
       <section class="hero t-calm" id="hero" aria-live="polite" aria-labelledby="verdict"></section>
       <details class="disc"><summary>Why we think this</summary><div class="disc-body" id="whyBody"></div></details>
+      <!-- Bowser for Android (seo_pages.PLAY_URL; utm_campaign says where the tap was). Not shown on iPhone or iPad: there is no iOS app -->
+      <p class="small" id="appLine">On Android? <a href="https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&amp;utm_source=checkbowser.app&amp;utm_medium=website&amp;utm_campaign=dashboard" rel="noopener" data-play="dashboard">Get the Bowser app</a>: an alert before Sydney prices jump, and today’s call on your home screen. Free on Google Play.</p>
     </div>
 
     <section class="section" id="stations" aria-labelledby="stQ">
@@ -441,6 +443,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
   <footer>
     <div>Data: <a href="https://www.fuelcheck.nsw.gov.au/">NSW Government FuelCheck</a> (© State of NSW, CC BY-SA 3.0 AU), with forecasts added. Forecasts are estimates for planning, not financial advice. Bowser (Check Bowser, checkbowser.app) is independent, not a government service, and is not affiliated with the NSW Government.</div>
     <details class="srcs"><summary>Sources and definitions</summary><div>Sources: NSW Government FuelCheck API (live) and monthly price history on data.nsw.gov.au (© State of NSW, NSW Fair Trading, CC BY-SA 3.0 AU; adapted, with forecasts added); Australian Institute of Petroleum terminal gate prices; Brent crude from the U.S. Energy Information Administration (Refinitiv) and AUD/USD from the Reserve Bank of Australia (WM/Reuters). Stations: NSW and ACT service stations that report to NSW FuelCheck; the fill-or-wait forecast covers Sydney only. Sydney means postcodes 2000 to 2234, 2555 to 2574 and 2740 to 2786. Prices in Australian cents per litre including GST.</div></details>
+    <div><a href="https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&amp;utm_source=checkbowser.app&amp;utm_medium=website&amp;utm_campaign=dashboard-footer" rel="noopener" data-play="footer">Bowser for Android</a>, free on Google Play.</div>
     <!--SEO_LINKS-->
     <div>Visits are counted anonymously so we can see what helps: no cookies, and never your location, your area or your IP address.</div>
   </footer>
@@ -550,6 +553,9 @@ const usage = (() => {
   return {track};
 })();
 const track = usage.track;
+// The Google Play links: counted, with which one (no other property); the line under the call goes on iPhone and iPad
+document.addEventListener("click", e => { const a = e.target.closest("a[data-play]"); if (a) track("web.app_link", {place: a.dataset.play}); });
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("appLine").hidden = true;
 const TANKS = [30,40,50,60,70,80], RADII = [2,5,10,20], STALE_DAYS = 7, PAGE = 10;
 // Outside Sydney (s.out: the rest of NSW and the ACT) prices change less often, so a price there is old only from day 21
 // (OUT_STALE, the same rule as build.py, seo_pages.py and the app); from day 8 it reads "Unchanged since 12 Nov" instead
