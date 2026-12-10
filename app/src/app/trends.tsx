@@ -71,7 +71,7 @@ export default function TrendsScreen() {
             <Segmented options={RANGE_OPTS} value={range} onChange={setRange} />
             <PriceChart d={d} label={fuelName(mf)} />
             {mf !== fuel ? (
-              <T kind="small">Premium diesel has no Sydney history of its own. It moves with diesel, so this chart is diesel’s.</T>
+              <T kind="small">Premium Diesel has no Sydney history of its own. It moves with diesel, so this chart is diesel’s.</T>
             ) : null}
           </Card>
 
@@ -114,7 +114,7 @@ export default function TrendsScreen() {
                 <Button label={allBrands ? 'Show fewer' : `Show all ${brands.length} brands`} kind="secondary" onPress={() => setAllBrands(!allBrands)} />
               ) : null}
               <T kind="small">
-                Average {fuel === 'PDL' ? 'premium diesel price ' : ''}vs the Sydney {fuel === 'PDL' ? 'premium diesel ' : ''}median ({med!.toFixed(1)}c). Brands with 3+ stations.
+                Average {fuel === 'PDL' ? 'Premium Diesel price ' : ''}vs the Sydney {fuel === 'PDL' ? 'Premium Diesel ' : ''}median ({med!.toFixed(1)}c). Brands with 3+ stations.
                 {brands.some((b) => b.brand === 'Costco') ? ' Costco is members-only.' : ''}
               </T>
             </Section>

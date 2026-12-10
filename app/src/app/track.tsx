@@ -52,7 +52,7 @@ export default function TrackRecord() {
       ) : (
         <>
           {fuel !== s.fuel ? (
-            <T kind="small">Premium diesel has no Sydney forecast of its own. It moves with diesel, so these are diesel’s calls.</T>
+            <T kind="small">Premium Diesel has no Sydney forecast of its own. It moves with diesel, so these are diesel’s calls.</T>
           ) : null}
           {lead ? [liveCard, testedCard] : [testedCard, liveCard]}
 

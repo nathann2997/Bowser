@@ -131,7 +131,12 @@ function Field({ value, onChange, bad, a11y, suffix, autoFocus }: { value: strin
 export type FillNoteData = { text: string; fill?: Fill };
 
 /** The note after a fill is logged, with Undo (which removes that fill). The caller clears it after a few seconds. */
-export function FillNote({ note, onDone }: { note: FillNoteData; onDone: () => void }) {
+export function FillNote({ note, onDone, onUndone }: {
+  note: FillNoteData; onDone: () => void;
+  /** Undo tapped: a caller that keeps the note past this component (the map's card remounts when the phone turns) swaps
+   *  it for "Fill removed.", so a removed fill's Undo can't come back */
+  onUndone?: () => void;
+}) {
   const c = useTheme();
   const [undone, setUndone] = useState(false);
   // "Fill removed." stays 1.5 s, then the note goes. Cleared on unmount: a newer fill's note (FillNote is keyed by the
@@ -146,7 +151,7 @@ export function FillNote({ note, onDone }: { note: FillNoteData; onDone: () => v
       <T kind="small" color={c.bg} style={{ fontWeight: '600', flexShrink: 1 }}>{undone ? 'Fill removed.' : note.text}</T>
       {note.fill && !undone ? (
         <Pressable
-          onPress={() => { removeFill(note.fill!.id); setUndone(true); }}
+          onPress={() => { removeFill(note.fill!.id); setUndone(true); onUndone?.(); }}
           accessibilityRole="button"
           accessibilityLabel="Undo, remove this fill"
           hitSlop={10}>

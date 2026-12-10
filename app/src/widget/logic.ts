@@ -322,7 +322,7 @@ export function chooseRows(
   const list = snap?.stations?.stations;
   if (!list) return { mode: 'no-data', caption: null, rows: [], message: 'Open Bowser to load prices' };
   const median = sydneyMedian(prefs.fuel, snap?.forecast?.live, snap?.stations);   // premium diesel: its own, never diesel's
-  const fuel = prefs.fuel === 'PDL' ? 'premium diesel' : FUEL_SHORT[prefs.fuel];   // a sentence has room for the full name
+  const fuel = prefs.fuel === 'PDL' ? 'Premium Diesel' : FUEL_SHORT[prefs.fuel];   // a sentence has room for the full name
 
   if (mode === 'pinned' || (!mode && pins.length)) {
     const rows = pinnedRows(list, prefs, pins, median, max, snap?.stations?.asof);

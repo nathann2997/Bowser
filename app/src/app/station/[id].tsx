@@ -33,7 +33,7 @@ import {
 import type { Fuel, Station } from '@/lib/types';
 import { gapWords, marketFor, type Market } from '@/lib/market';
 
-const SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel', PDL: 'Premium diesel' };
+const SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P98: 'P98', DL: 'Diesel', PDL: 'Premium Diesel' };
 
 export default function StationPage() {
   const { id, src } = useLocalSearchParams<{ id: string; src?: string }>();

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AreaPicker } from '@/components/area-picker';
@@ -18,7 +18,7 @@ import { WHEN_NOTE } from '@/lib/copy';
 import { applyFilters, brandCounts, filterCount, pinnedRows, RADII } from '@/lib/filters';
 import { nice, refreshedText } from '@/lib/format';
 import { areaName, rankStations } from '@/lib/geo';
-import { mapStations } from '@/lib/map';
+import { mapLayout, mapStations } from '@/lib/map';
 import { toneOf } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { resetFilters, setSettings, useSettings } from '@/lib/settings';
@@ -32,6 +32,9 @@ const MAPS_ON = Platform.OS !== 'web';
 export default function Stations() {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  // A phone on its side: the controls go in a panel beside the map (lib/map.ts). The root layout already pads the side insets.
+  const layout = mapLayout(win.width - insets.left - insets.right, win.height);
   const s = useSettings();
   const home = useArea();
   const live = useAreaLive();
@@ -76,7 +79,7 @@ export default function Stations() {
   // Diesel is regular diesel only since the split (lib/diesel.ts), so most 7-Elevens and BPs aren't in its list: say how
   // many nearby list only the other kind, with a switch (and the reverse under Premium diesel)
   const other = otherDiesel(s.fuel);
-  const kind = other === 'PDL' ? 'premium' : 'regular';
+  const kind = other === 'PDL' ? 'Premium Diesel' : 'regular diesel';   // the fuel's name, or the kind of diesel
   const otherOnly = useMemo(() => {
     if (!data || !other) return 0;
     const only = data.stations.filter((x) => x.p[other]?.[0] != null && x.p[s.fuel]?.[0] == null);
@@ -126,47 +129,69 @@ export default function Stations() {
     </Pressable>
   );
 
+  // A first launch with nothing saved yet: the map's own layout, with the spinner (or the error and Try again) where the
+  // map goes, so a new user's first look at this tab is the map, not the list flashing up until the prices arrive
+  // (owner, 2026-12-10). Returning users have the saved copy, so they go straight to the map.
+  if (view === 'map' && !data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>
+          <FuelBar source="map" label="Stations, fuel type" />
+        </View>
+        <View style={[styles.mapShell, { borderTopColor: c.line }]}>
+          <Loading error={sq.error} onRetry={() => sq.refetch()} />
+        </View>
+      </View>
+    );
+  }
+
   if (onMap) {
     const where = home ? `Near ${area!.text}` : 'Set your area';
     const lastKnown = !!area?.lastKnown;
+    // The fuel bar takes the title row (user feedback 2026-11: eyes go straight to the map, so the fuel chip in the
+    // corner went unseen). "Refreshed" moved to the strip above the map (station-map.tsx); the tab bar names the tab.
+    // Above the map on a phone held upright; in the panel beside it on a phone on its side.
+    const head = (
+      <>
+        <FuelBar source="map" label="Stations, fuel type" />
+        <View style={styles.toolbar}>
+          <Pressable
+            onPress={() => {
+              track('area.change_opened', { view: 'map' });
+              setAreaSheet(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Area: ${where}${home ? `, ${s.radiusKm} kilometres` : ''}${lastKnown ? ', last known location' : ''}. Change area`}
+            style={[styles.area, styles.mapArea, { backgroundColor: c.surface, borderColor: c.line }]}>
+            <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+              {home?.gps && !lastKnown ? '◎  ' : ''}{where}
+            </T>
+            {/* the place name gives way first: "· 5 km" never wraps under itself */}
+            {home ? <T color={c.fg} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>· {s.radiusKm} km</T> : null}
+            {lastKnown ? <T kind="small" color={c.muted} numberOfLines={1}>last known</T> : null}
+            <View style={{ flex: 1 }} />
+            <T kind="small" color={c.link} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>Change</T>
+          </Pressable>
+          <Pressable
+            onPress={openFilters}
+            accessibilityRole="button"
+            accessibilityLabel={nFilters ? `Filters, ${nFilters} on` : 'Filters'}
+            style={({ pressed }) => [
+              styles.iconBtn,
+              { borderColor: nFilters ? c.fg : c.line, backgroundColor: nFilters ? c.fg : c.surface, opacity: pressed ? 0.7 : 1 },
+            ]}>
+            <FilterIcon size={18} color={nFilters ? c.bg : c.fg} />
+            {nFilters ? <T style={{ fontWeight: '700', fontSize: 14 }} color={c.bg}>{nFilters}</T> : null}
+          </Pressable>
+        </View>
+        <StaleBanner asof={data.asof} />
+      </>
+    );
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
-        {/* The list's header (Screen in ui.tsx) without the scroll, so switching views doesn't move it */}
-        {/* The fuel bar takes the title row (user feedback 2026-11: eyes go straight to the map, so the fuel chip in the
-            corner went unseen). "Refreshed" moved to the strip above the map (station-map.tsx); the tab bar names the tab. */}
-        <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>
-          <FuelBar source="map" label="Stations, fuel type" />
-          <View style={styles.toolbar}>
-            <Pressable
-              onPress={() => {
-                track('area.change_opened', { view: 'map' });
-                setAreaSheet(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Area: ${where}${home ? `, ${s.radiusKm} kilometres` : ''}${lastKnown ? ', last known location' : ''}. Change area`}
-              style={[styles.area, styles.mapArea, { backgroundColor: c.surface, borderColor: c.line }]}>
-              <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                {home?.gps && !lastKnown ? '◎  ' : ''}{where}
-              </T>
-              {home ? <T color={c.fg} style={{ fontWeight: '700' }}>· {s.radiusKm} km</T> : null}
-              {lastKnown ? <T kind="small" color={c.muted}>last known</T> : null}
-              <View style={{ flex: 1 }} />
-              <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Change</T>
-            </Pressable>
-            <Pressable
-              onPress={openFilters}
-              accessibilityRole="button"
-              accessibilityLabel={nFilters ? `Filters, ${nFilters} on` : 'Filters'}
-              style={({ pressed }) => [
-                styles.iconBtn,
-                { borderColor: nFilters ? c.fg : c.line, backgroundColor: nFilters ? c.fg : c.surface, opacity: pressed ? 0.7 : 1 },
-              ]}>
-              <FilterIcon size={18} color={nFilters ? c.bg : c.fg} />
-              {nFilters ? <T style={{ fontWeight: '700', fontSize: 14 }} color={c.bg}>{nFilters}</T> : null}
-            </Pressable>
-          </View>
-          <StaleBanner asof={data.asof} />
-        </View>
+        {/* The list's header (Screen in ui.tsx) without the scroll, so switching views doesn't move it. A null in its
+            place on a phone on its side, so the map below keeps its place in the tree when the phone turns. */}
+        {layout.side ? null : <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>{head}</View>}
         <View style={{ flex: 1 }}>
           <StationMap
             rows={mapRows}
@@ -178,6 +203,7 @@ export default function Stations() {
             median={med}
             refreshed={refreshedText(data.generated_at) || `Prices as of ${nice(data.asof)}`}
             footer={toggle}
+            side={layout.side ? { width: layout.panel, head } : undefined}
           />
         </View>
         {sheetEl}
@@ -253,8 +279,8 @@ export default function Stations() {
           {other && otherOnly > 0 && !s.pinnedOnly ? (
             <Pressable onPress={() => changeFuel(other, 'list_other_diesel')} accessibilityRole="button" hitSlop={6}>
               <T kind="small" color={c.fg2}>
-                {`${otherOnly} more ${home ? 'nearby ' : ''}${otherOnly === 1 ? 'sells' : 'sell'} only ${kind} diesel. `}
-                <T kind="small" color={c.link} style={{ fontWeight: '700' }}>{`Show ${kind} diesel →`}</T>
+                {`${otherOnly} more ${home ? 'nearby ' : ''}${otherOnly === 1 ? 'sells' : 'sell'} only ${kind}. `}
+                <T kind="small" color={c.link} style={{ fontWeight: '700' }}>{`Show ${kind} →`}</T>
               </T>
             </Pressable>
           ) : null}
@@ -345,6 +371,7 @@ const styles = StyleSheet.create({
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 14, minHeight: 44 },
   mapHead: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, gap: Spacing.three },
   mapArea: { flex: 1, paddingVertical: 0, paddingHorizontal: Spacing.three, minHeight: 44, gap: 6 },
+  mapShell: { flex: 1, padding: Spacing.four, borderTopWidth: StyleSheet.hairlineWidth },
   iconBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: Radius.chip, minWidth: 44, minHeight: 44, paddingHorizontal: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   toggleWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },

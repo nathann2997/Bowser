@@ -179,7 +179,7 @@ export function MissingPinItem({ id, station, fuel, last }: { id: string; statio
   const where = station ? brandSuburb(name, station.b, station.s) : dq.data ? brandSuburb(name, dq.data.b, dq.data.s) : null;
   const other = otherDiesel(fuel);
   const alt = other && station?.p[other]?.[0] != null ? other : null;   // the other kind of diesel, where it sells that
-  const why = !station ? 'Not in today’s prices' : alt ? (alt === 'PDL' ? 'Premium diesel only' : 'Regular diesel only') : `No ${shortFuel(fuel)} here`;
+  const why = !station ? 'Not in today’s prices' : alt ? (alt === 'PDL' ? 'Premium Diesel only' : 'Regular diesel only') : `No ${shortFuel(fuel)} here`;
   const switchTo = () => { if (alt) changeFuel(alt, 'pin_switch'); };
   return (
     <View style={[styles.outer, { backgroundColor: c.surface }, !last && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth }]}>

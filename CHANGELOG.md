@@ -2,6 +2,39 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-10 — Stations: premium diesel one tap away, the map beside its controls on a phone held sideways, the map first before prices load (branch `app/landscape-map-pdl`)
+
+From the owner's phone check of 1.1.1 (updated in place from Play 1.0.1 on 10 Dec, running OTA `a82f9ace`): on a phone held sideways the controls left about 115 dp of map, and premium diesel couldn't be found on the Stations tab. It sat behind a Regular / Premium switch that only showed once Diesel was picked, and the phone was on P98. Design calls made as the designer (owner delegation).
+- **Premium diesel is a segment of the fuel bar** (Stations map and list) and of the fuel picker (More, welcome): U91 · E10 · P95 · P98 · Diesel · Premium diesel, each one tap. The Regular / Premium switch is gone. `Segmented` `fill` now sizes each segment to its name and shares out the room left over. Only the two-word "Premium Diesel" gives way, wrapping onto two lines (it's on one line from about 390 dp). Where even that can't fit the names whole, the bar takes two rows of three: `segmentsFit()` decides from the measured width and the font scale, and `splitsAWord()` on `onTextLayout` is the safety net, because Android breaks "Premiu / m Diesel" rather than shrinking it. That covers a 360 dp phone with larger text, a big Display size, and the picker in a card (More, welcome), which now uses the same bar. The bar caps font scale at 1.2 (was 1.3). Options: `BAR_FUELS` (`lib/format.ts`). The list's "N more sell only premium diesel" link and the pinned station's switch stay. Analytics: the `<control>_diesel_type` sources end (`docs/ANALYTICS_PLAN.md`).
+- **The map on a phone held sideways** (`mapLayout()` in `lib/map.ts`: wider than tall, at least 640 dp wide, and under 600 dp tall or 900+ dp wide). A panel down the left (40% of the width, 360–400 dp) holds the fuel bar, area and filters, the count and legend, and the cheapest station. The map fills the rest at full height, up under the status bar.
+  - A tapped station's card takes the panel's place until it's closed, as in a maps app, so nothing covers the map. In the panel the price sits under the name, and Directions has a row of its own. The locate button and the Map / List toggle stay.
+  - On the owner's phone (about 891 x 411 dp) the map goes from about 115 dp tall to the full height beside a 360 dp panel.
+  - Portrait is unchanged apart from the fuel bar. Split screen and windows with height to spare stay stacked.
+  - The map keeps its place in the component tree, so turning the phone keeps where you'd panned. A card's height counts only in the layout that measured it, so after a turn the map isn't padded or centred by a stale one, and the panel's card never sets it.
+  - The "Filled up" sheet and its Undo note live in the map component, not the card, so turning the phone mid-fill keeps what you typed.
+  - Google reports camera moves, not resizes: after a turn the map reads its corners again (`regionOfBounds()`), so the tags, count and cheapest station describe the new view without a pan.
+- **The map first, even on a first launch.** The map was already the default every launch (`normalize`). With nothing saved yet, the list showed until the prices arrived. Now it's the map's own layout with the spinner (or the error and Try again).
+- Small: the area row's "· 5 km" and "Change", and the cheapest bar's distance, no longer wrap or shrink. The place or station name gives way.
+- **The fuel's name is "Premium Diesel"** (owner, 2026-12-10: capital D, as station boards and FuelCheck write it; not "PDL", a code few drivers know). It applies wherever the app names the fuel: the fuel bar, the header chip and pickers, the map, the station page, Today ("Cheapest Premium Diesel near you", the note over diesel's outlook), Trends, Track record, savings, the widget's sentence and both alerts ("Your cheapest Premium Diesel: …"; the rise alert no longer lower-cases it). The list's link reads "N more sell only Premium Diesel. Show Premium Diesel →" (and "regular diesel" the other way). The widget chip stays "P.Diesel", which is all that fits. The website and search pages still say "Premium diesel": that's the pipeline's, for a separate change.
+- Tests: `map.test.ts` (the layout for phones upright and sideways, split screen, tablets and a foldable, and its edges; a brand new phone opens on the map; the region from the map's corners) and `diesel.test.ts` (six fuels on the bar; only Premium Diesel's name can wrap; when one row fits; a word broken across lines). 511 pass; tsc and eslint clean.
+- Checked in the web preview (headless Chrome): the fuel bar at 360, 393 and 412 dp, and the picker on welcome and More at 360 dp (two rows). With a local, uncommitted stand-in for the native map: the side panel at 891 x 411 and 720 x 360 with a station card open, and portrait at 393. **Not seen on a phone yet** (the map is native only): turning the phone with the map panned and with a card open, a tapped tag centred beside the panel, and the fuel bar in Android's font.
+- JS only: an OTA at runtime 1.1.1 (preview and production channels) once merged.
+- QA audit (subagent, on the change before the rename): no blockers. Fixed:
+  - a fill being logged was lost on a turn;
+  - "Premium" could break mid-word on a narrow or large-text phone (the two-row bar);
+  - the More and welcome picker left Premium Diesel alone on a second row;
+  - the panel card set the map's card height;
+  - the tags and count could lag after a turn;
+  - boundary tests for `mapLayout`;
+  - a stale comment, and HANDOFF naming an analytics source no code sends.
+  Left as is: the first-launch loading screen is always stacked, even sideways (it switches when prices arrive). There are no component tests; layout, turning and the fuel bar in Android's font need a phone.
+- QA re-audit (same subagent, on all four commits; each typechecks and passes on its own): no blockers. Fixed in a follow-up commit:
+  - the word-break safety net was reset by the bar's first width measurement;
+  - Undo came back for a fill already removed, if the card closed or the phone turned within 1.5 s ("Fill removed." now replaces the note);
+  - the bar hides for the one frame before it's measured, instead of flashing a squeezed row;
+  - the resize timer is cleared on unmount.
+  Confirmed: the rename touches display text only (codes everywhere else); the two-row bar can't flip back and forth. The website still says "Premium diesel" (`seo_pages.py`).
+
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
 The owner asked for it: premium diesel was folded into Diesel, but not every diesel station sells premium diesel. Since 25 Nov (PR #62) a station whose only diesel is premium diesel (FuelCheck `PDL`) showed it as its Diesel, tagged "Premium". On 8 Dec, of the 856 Sydney stations under Diesel, 262 list regular diesel and 594 only premium diesel; 687 list premium diesel (93 list both).

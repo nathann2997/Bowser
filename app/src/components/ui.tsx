@@ -11,6 +11,7 @@ import {
   View,
   type StyleProp,
   type TextProps,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { RefreshControl as GHRefreshControl, ScrollView as GHScrollView } from 'react-native-gesture-handler';
@@ -20,8 +21,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { HttpError } from '@/lib/api';
 import { track } from '@/lib/analytics';
-import { isDiesel } from '@/lib/diesel';
-import { FUELS, fuelName, nice, shortFuel, sydneyToday } from '@/lib/format';
+import { BAR_FUELS, FUELS, fuelName, nice, segmentsFit, shortFuel, splitsAWord, sydneyToday } from '@/lib/format';
 import type { Tone } from '@/lib/outlook';
 import { getSettings, setSettings, useSettings } from '@/lib/settings';
 import type { Fuel } from '@/lib/types';
@@ -135,14 +135,34 @@ export function Segmented<K extends string>({
   options, value, onChange, fill = false, label,
 }: {
   options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void;
-  /** Full width, equal segments on one row (the fuel bar): no wrapping, labels capped at 1.3x font scale */
+  /** Full width (the fuel bar). One row: each segment as wide as its name, the room left over shared out, and only a
+   *  two-word name ("Premium Diesel") giving way, onto two lines; the one-word names (U91 … Diesel) never shrink.
+   *  Where even that can't fit a name whole (a narrow window, large text or a big Display size: Android would break
+   *  "Premiu / m Diesel", and only shrinks text past its line limit), two rows of three. Labels capped at 1.2x font. */
   fill?: boolean;
   label?: string;
 }) {
   const c = useTheme();
+  // fill: two rows when the names can't fit one row whole (from the measured width and the text size), or once a
+  // segment's text breaks inside a word all the same (onTextLayout, the safety net); one row again when the width changes
+  const { fontScale } = useWindowDimensions();
+  const [rows, setRows] = useState({ w: 0, two: false });
+  const two = fill && (rows.two || (rows.w > 0 && !segmentsFit(options.map((o) => o[1]), rows.w, fontScale)));
   return (
-    <View style={[styles.seg, fill && styles.segFill, { backgroundColor: c.sunk }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      {options.map(([k, label]) => {
+    <View
+      onLayout={fill ? (e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        // The first measurement isn't a change of width: keep a mid-word break onTextLayout caught before it (Fabric
+        // sends that first, and won't send the same lines again)
+        setRows((x) => (x.w === w ? x : { w, two: x.w === 0 && x.two }));
+      } : undefined}
+      style={[
+        styles.seg, fill && (two ? styles.segTwoRows : styles.segFill), { backgroundColor: c.sunk },
+        fill && rows.w === 0 && { opacity: 0 },   // hidden for the frame before it's measured: no squeezed row flashing up
+      ]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}>
+      {options.map(([k, name]) => {
         const on = k === value;
         return (
           <Pressable
@@ -151,14 +171,24 @@ export function Segmented<K extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             hitSlop={{ top: 3, bottom: 3 }}   // with the control's 3 px padding: a 44 dp target
-            style={[styles.segBtn, fill && styles.segBtnFill, on && (fill ? { backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: c.surface, borderColor: c.line })]}>
+            style={[
+              styles.segBtn,
+              fill && (two ? styles.segBtnThird : [styles.segBtnFill, { flexShrink: name.includes(' ') ? 1 : 0 }]),
+              on && (fill ? { backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: c.surface, borderColor: c.line }),
+            ]}>
             <Text
-              numberOfLines={fill ? 1 : undefined}
-              maxFontSizeMultiplier={fill ? 1.3 : undefined}
-              adjustsFontSizeToFit={fill}   // "Diesel" on a narrow phone shrinks a little rather than clipping
+              onTextLayout={fill && !two ? (e) => {
+                if (splitsAWord(e.nativeEvent.lines.map((l) => l.text), name)) setRows((x) => (x.two ? x : { ...x, two: true }));
+              } : undefined}
+              numberOfLines={fill ? 2 : undefined}
+              maxFontSizeMultiplier={fill ? 1.2 : undefined}
+              adjustsFontSizeToFit={fill}   // the last resort on a very narrow window: a little smaller rather than clipped
               minimumFontScale={0.85}
-              style={{ color: on ? (fill ? c.onBrand : c.fg) : c.muted, fontWeight: on ? '700' : '600', fontSize: fill ? 14 : 13, textAlign: 'center' }}>
-              {label}
+              style={[
+                { color: on ? (fill ? c.onBrand : c.fg) : c.muted, fontWeight: on ? '700' : '600', fontSize: fill ? 14 : 13, textAlign: 'center' },
+                fill && { lineHeight: 16 },   // two lines still fit the 38 dp segment
+              ]}>
+              {name}
             </Text>
           </Pressable>
         );
@@ -310,22 +340,10 @@ export function FuelChip() {
   );
 }
 
-// Five segments, not six: "Diesel" stands for both kinds of diesel, and a second switch under it picks regular or premium
-// (premium diesel is its own fuel since 2026-12, lib/diesel.ts). Six don't fit a phone's width with a name people know.
-const FUEL_SHORT = [['U91', 'U91'], ['E10', 'E10'], ['P95', 'P95'], ['P98', 'P98'], ['DL', 'Diesel']] as const;
-type BarFuel = (typeof FUEL_SHORT)[number][0];
-const DIESEL_KINDS = [['DL', 'Regular'], ['PDL', 'Premium']] as const;
-/** The bar's segment for a fuel: Diesel for either kind */
-const barFuel = (f: Fuel): BarFuel => (f === 'PDL' ? 'DL' : f);
-/** Tapping Diesel keeps the kind already chosen; from a petrol, regular */
-const fromBar = (k: BarFuel, now: Fuel): Fuel => (k === 'DL' && isDiesel(now) ? now : k);
-
-/** Regular or premium, under the fuel bar while the fuel is a diesel */
-function DieselKind({ source }: { source: string }) {
-  const { fuel } = useSettings();
-  if (!isDiesel(fuel)) return null;
-  return <Segmented label="Diesel type" options={DIESEL_KINDS} value={fuel as 'DL' | 'PDL'} onChange={(f) => changeFuel(f, `${source}_diesel_type`)} />;
-}
+// Every fuel is one tap, premium diesel included (owner, 2026-12-10: on 8 Dec it went behind a Regular / Premium
+// switch that only showed once Diesel was picked, and a P98 driver never saw it). Six segments sized to their names:
+// "Premium Diesel" is on one line from about 390 dp, on two on a 360 dp phone, and the bar takes two rows where even that
+// won't fit (Segmented `fill`). BAR_FUELS: lib/format.ts
 
 /** Set the fuel, and log where it was changed from: the fuel bar on the Stations tab was added because people
  *  missed the header chip (2026-11), and `source` shows which control people use. */
@@ -338,25 +356,15 @@ export function changeFuel(fuel: Fuel, source: string) {
 /** The fuel picker as a segmented control, for the settings screen */
 export function FuelPicker({ source = 'settings' }: { source?: string }) {
   const { fuel } = useSettings();
-  // Short names, as on the header chip: the full names wrapped "Diesel" onto a second row
-  return (
-    <View style={{ gap: Spacing.two }}>
-      <Segmented options={FUEL_SHORT} value={barFuel(fuel)} onChange={(f) => changeFuel(fromBar(f, fuel), source)} />
-      <DieselKind source={source} />
-    </View>
-  );
+  // The fuel bar's control: in a card (More, welcome) it takes two rows of three rather than leave Premium Diesel alone
+  return <Segmented fill label="Fuel" options={BAR_FUELS} value={fuel} onChange={(f) => changeFuel(f, source)} />;
 }
 
 /** The Stations tab's fuel bar: one tap, full width, at the top of both the map and the list, so the fuel is in
  *  sight where people look first (the map) instead of behind a small chip in the corner */
 export function FuelBar({ source, label = 'Fuel type' }: { source: string; label?: string }) {
   const { fuel } = useSettings();
-  return (
-    <View style={{ gap: Spacing.two }}>
-      <Segmented fill label={label} options={FUEL_SHORT} value={barFuel(fuel)} onChange={(f) => changeFuel(fromBar(f, fuel), source)} />
-      <DieselKind source={source} />
-    </View>
-  );
+  return <Segmented fill label={label} options={BAR_FUELS} value={fuel} onChange={(f) => changeFuel(f, source)} />;
 }
 
 /** What went wrong, for people: the technical message goes to analytics (data.fetch_failed), not the screen */
@@ -405,7 +413,9 @@ const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.card, padding: Spacing.four },
   seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: Radius.chip, padding: 3, gap: 2, alignSelf: 'flex-start' },
   segFill: { flexWrap: 'nowrap', alignSelf: 'stretch' },
-  segBtnFill: { flex: 1, paddingHorizontal: 4, alignItems: 'center' },
+  segBtnFill: { flexGrow: 1, flexBasis: 'auto', minWidth: 44, paddingHorizontal: 6, alignItems: 'center' },
+  segTwoRows: { flexWrap: 'wrap', alignSelf: 'stretch' },
+  segBtnThird: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: 6, alignItems: 'center' },   // three to a row
   segBtn: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12, borderRadius: Radius.chip, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
   chip: { borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   badge: { borderRadius: Radius.chip, paddingVertical: 3, paddingHorizontal: 9, alignSelf: 'flex-start' },

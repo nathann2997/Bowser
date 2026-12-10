@@ -6,12 +6,33 @@ export const FUELS: [Fuel, string][] = [
   ['P95', 'Premium 95'],
   ['P98', 'Premium 98'],
   ['DL', 'Diesel'],
-  ['PDL', 'Premium diesel'],   // its own fuel since 2026-12 (lib/diesel.ts); before, it was shown under Diesel
+  ['PDL', 'Premium Diesel'],   // its own fuel since 2026-12; capital D as on station boards and FuelCheck (owner, 2026-12-10) (lib/diesel.ts); before, it was shown under Diesel
 ];
 
 export const fuelName = (f: Fuel) => FUELS.find((x) => x[0] === f)![1];
-/** The short name, as on the header chip and the map: U91, E10, P95, P98, Diesel, Premium diesel (no code people know) */
-export const shortFuel = (f: Fuel) => (f === 'DL' ? 'Diesel' : f === 'PDL' ? 'Premium diesel' : f);
+/** The short name, as on the header chip and the map: U91, E10, P95, P98, Diesel, Premium Diesel (not PDL: a code few drivers know) */
+export const shortFuel = (f: Fuel) => (f === 'DL' ? 'Diesel' : f === 'PDL' ? 'Premium Diesel' : f);
+/** The fuel bar's and the settings picker's options: every fuel, in the usual order, by its short name. Premium diesel is
+ *  a segment of its own (2026-12-10), not a Regular / Premium switch under Diesel. */
+export const BAR_FUELS: readonly (readonly [Fuel, string])[] = FUELS.map(([f]) => [f, shortFuel(f)] as const);
+/** Whether a full-width segmented control (ui.tsx Segmented `fill`) fits its labels on one row `width` dp wide. Each
+ *  segment needs its longest word (a two-word name may wrap onto two lines) at about 8 dp a character at 14 sp, a bit
+ *  over Roboto's average, plus 12 dp of padding, and at least 44 dp; then the control's padding and gaps, and 6 dp to
+ *  spare. Font scale as the bar caps it (1.2). The six fuels: one row on a 360 dp phone at normal text size (328 dp of
+ *  bar), two rows in a card on one (296 dp) or with larger text. */
+export function segmentsFit(labels: readonly string[], width: number, fontScale = 1): boolean {
+  const s = Math.min(fontScale, 1.2);
+  const word = (l: string) => Math.max(...l.split(/\s+/).map((w) => w.length));
+  const need = labels.reduce((t, l) => t + Math.max(44, word(l) * 8 * s + 12), 0) + 6 + 2 * (labels.length - 1) + 6;
+  return width >= need;
+}
+
+/** Whether a label laid out as `lines` (a Text's onTextLayout) was broken inside a word ("Premiu" / "m Diesel") or cut
+ *  short with an ellipsis: then the control needs more room for it (ui.tsx Segmented) */
+export function splitsAWord(lines: readonly string[], label: string): boolean {
+  const words = new Set(label.split(/\s+/).filter(Boolean));
+  return lines.some((l) => l.trim().split(/\s+/).some((w) => w !== '' && !words.has(w)));
+}
 
 /** Signed number, e.g. +1.2 / -0.4 / 0.0 */
 export const fmt = (v: number, d = 1) => (v > 0 ? '+' : '') + v.toFixed(d);
