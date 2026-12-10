@@ -17,6 +17,35 @@ export function regionFor(p: Place, radiusKm: number): Region {
   return { latitude: p.la, longitude: p.lo, latitudeDelta, longitudeDelta: latitudeDelta / Math.cos((p.la * Math.PI) / 180) };
 }
 
+/**
+ * How the Stations map is laid out in a window `w` x `h` dp (the side safe-area insets already taken off `w`).
+ * Stacked: the controls above the map, full width (a phone upright). Side: a panel down the left holds the fuel bar, the
+ * area, the count and the cheapest station (or the tapped station's card), and the map fills the rest at full height.
+ * Height is what a phone on its side lacks: stacked, a 411 dp tall phone kept about 115 dp of map under the controls,
+ * the tab bar and the overlays (owner, 2026-12-10). Wide windows only: in split screen (about 420 x 400) a panel would
+ * leave a sliver of map, so that stays stacked; a tablet on its side (900+ wide) gets the panel too.
+ */
+export function mapLayout(w: number, h: number): { side: boolean; panel: number } {
+  const side = w > h && w >= 640 && (h < 600 || w >= 900);
+  // At least 360 dp, a small phone's width, so the panel's fuel bar, area row and cheapest bar look as they do on one
+  // (at 320 "Premium diesel" broke mid-word); 40% of the width, at most 400, so the map keeps the larger part
+  return { side, panel: side ? Math.round(Math.min(400, Math.max(360, w * 0.4))) : 0 };
+}
+
+type LatLng = { latitude: number; longitude: number };
+/** The region a map's on-screen corners make (react-native-maps getMapBoundaries), or null for a map not drawn yet */
+export function regionOfBounds(b: { northEast?: LatLng; southWest?: LatLng } | null | undefined): Region | null {
+  const ne = b?.northEast;
+  const sw = b?.southWest;
+  if (!ne || !sw) return null;
+  const latitudeDelta = ne.latitude - sw.latitude;
+  const lonSpan = ne.longitude - sw.longitude;
+  const longitudeDelta = lonSpan < 0 ? lonSpan + 360 : lonSpan;   // across the 180th meridian (never near Sydney)
+  if (!(latitudeDelta > 0) || !(longitudeDelta > 0)) return null;
+  const lo = sw.longitude + longitudeDelta / 2;
+  return { latitude: sw.latitude + latitudeDelta / 2, longitude: lo > 180 ? lo - 360 : lo, latitudeDelta, longitudeDelta };
+}
+
 /** Google's zoom level for a region shown `widthDp` wide (0 = the whole world on one 256 dp tile), for clustering */
 export const zoomOf = (r: Region, widthDp: number) =>
   Math.max(0, Math.min(21, Math.log2((360 * widthDp) / (256 * Math.max(r.longitudeDelta, 1e-9)))));

@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import Supercluster from 'supercluster';
 
 import { km } from '../geo';
-import { areaMoved, bboxOf, brandLabel, cheapestOf, inBox, lonSpanAt, mapStations, padBox, priceTiers, regionFor, zoomOf } from '../map';
+import { areaMoved, bboxOf, brandLabel, cheapestOf, inBox, lonSpanAt, mapLayout, mapStations, padBox, priceTiers, regionFor, regionOfBounds, zoomOf } from '../map';
 import { DEFAULTS, normalize } from '../settings';
 import type { Station } from '../types';
 
@@ -134,6 +134,45 @@ describe('misc', () => {
     expect(DEFAULTS.view).toBe('map');
     expect(normalize({ view: 'list' }).view).toBe('map');
     expect(normalize({ view: 'globe' }).view).toBe('map');
+    // a brand new phone: no settings saved at all
+    expect(normalize(null).view).toBe('map');
+    expect(normalize({}).view).toBe('map');
+  });
+  it('puts the controls beside the map on a phone held sideways, and keeps them above it otherwise (2026-12-10)', () => {
+    // phones upright, and split screen: stacked
+    for (const [w, h] of [[360, 740], [393, 852], [412, 915], [420, 400], [600, 380]]) expect(mapLayout(w, h)).toEqual({ side: false, panel: 0 });
+    // phones on their side (the owner's: about 891 x 411 after the side insets): a panel, 360 to 400 dp
+    expect(mapLayout(891, 411)).toEqual({ side: true, panel: 360 });
+    expect(mapLayout(712, 360)).toEqual({ side: true, panel: 360 });
+    expect(mapLayout(960, 432)).toEqual({ side: true, panel: 384 });
+    // tablets: upright stays stacked (plenty of height); on its side, a panel at most 400 dp
+    expect(mapLayout(800, 1280).side).toBe(false);
+    expect(mapLayout(1280, 800)).toEqual({ side: true, panel: 400 });
+    // a big square-ish window (foldable open) with height to spare: stacked
+    expect(mapLayout(840, 760).side).toBe(false);
+    // the edges: 640 wide is enough, 639 isn't; under 600 tall, or 900+ wide whatever the height
+    expect(mapLayout(640, 360).side).toBe(true);
+    expect(mapLayout(639, 360).side).toBe(false);
+    expect(mapLayout(700, 599).side).toBe(true);
+    expect(mapLayout(700, 600).side).toBe(false);
+    expect(mapLayout(899, 700).side).toBe(false);
+    expect(mapLayout(900, 700).side).toBe(true);
+    expect(mapLayout(700, 700).side).toBe(false);   // square: not wider than tall
+  });
+  it('reads the region on screen from the map\'s corners, after the phone turns', () => {
+    const r = regionOfBounds({ southWest: { latitude: -34, longitude: 151 }, northEast: { latitude: -33.8, longitude: 151.4 } })!;
+    expect(r.latitude).toBeCloseTo(-33.9, 9);
+    expect(r.longitude).toBeCloseTo(151.2, 9);
+    expect(r.latitudeDelta).toBeCloseTo(0.2, 9);
+    expect(r.longitudeDelta).toBeCloseTo(0.4, 9);
+    // across the 180th meridian
+    const x = regionOfBounds({ southWest: { latitude: -1, longitude: 179 }, northEast: { latitude: 1, longitude: -179 } })!;
+    expect(x.longitudeDelta).toBeCloseTo(2, 9);
+    expect(Math.abs(x.longitude)).toBeCloseTo(180, 9);
+    // a map not drawn yet
+    expect(regionOfBounds(null)).toBeNull();
+    expect(regionOfBounds({})).toBeNull();
+    expect(regionOfBounds({ southWest: { latitude: 0, longitude: 0 }, northEast: { latitude: 0, longitude: 0 } })).toBeNull();
   });
   it('clusters with supercluster under jest', () => {
     const sc = new Supercluster({ radius: 56, maxZoom: 14 });

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type LayoutChangeEvent } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE, type MapStyleElement } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Supercluster from 'supercluster';
@@ -22,7 +22,7 @@ import { brandSuburb, FUELS, shortFuel, stationName, sydneyToday, unchangedText,
 import type { Place, StationRow } from '@/lib/geo';
 import type { Fuel, Station } from '@/lib/types';
 import {
-  areaMoved, bboxOf, brandLabel, cheapestOf, inBox, lonSpanAt, padBox, priceTiers, regionFor, SYDNEY, zoomOf, type Region, type Tier,
+  areaMoved, bboxOf, brandLabel, cheapestOf, inBox, lonSpanAt, padBox, priceTiers, regionFor, regionOfBounds, SYDNEY, zoomOf, type Region, type Tier,
 } from '@/lib/map';
 import { togglePin, usePins } from '@/lib/pins';
 import { useSettings } from '@/lib/settings';
@@ -51,6 +51,10 @@ type Props = {
   radiusKm: number;                // the list's radius: how far the map shows when it opens
   median: number | undefined;
   refreshed?: string;              // "Refreshed 9:13 pm": in the strip above the map (the header gave its row to the fuel bar)
+  // A phone on its side (lib/map.ts mapLayout): the Stations tab's controls (`head`: fuel bar, area, filters) go in a
+  // panel `width` dp wide down the left, with the count, the legend and the cheapest station; a tapped station's card
+  // takes the panel's place until it's closed. The map gets the rest at full height. Absent: the stacked layout.
+  side?: { width: number; head: ReactNode };
 };
 
 /** Clustering stops at this zoom (about a suburb across a phone screen): past it every station has its own tag */
@@ -61,7 +65,7 @@ const BRAND_ZOOM = 14;
 /** Room at the bottom of the map for the toggle; the Google logo sits above it */
 const TOGGLE_ROOM = 72;
 
-export function StationMap({ rows, pinned, unsold = [], footer, home, live, radiusKm, median, refreshed }: Props) {
+export function StationMap({ rows, pinned, unsold = [], footer, home, live, radiusKm, median, refreshed, side }: Props) {
   const c = useTheme();
   const fuelCode = useSettings().fuel;
   const fuel = shortFuel(fuelCode);   // named where the eye lands: the strip, the Cheapest bar, the card
@@ -72,7 +76,24 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
   const [region, setRegion] = useState<Region>(start);
   const [width, setWidth] = useState(360);   // dp, for the zoom level
   const [selected, setSelected] = useState<string | null>(null);
-  const [cardH, setCardH] = useState(0);
+  // The open card's height, and which layout measured it: a height from before the phone turned means nothing now (the
+  // overlay card measures itself again), so it counts as none
+  const [cardM, setCardM] = useState({ h: 0, side: false });
+  const cardH = cardM.side === !!side ? cardM.h : 0;
+  const setCardH = (h: number) => setCardM({ h, side: !!side });
+  // A fill being logged from the card (its sheet) and the note after it, with Undo: kept here, not in the card, which
+  // remounts when the phone turns (it moves between the map and the panel)
+  const [filling, setFilling] = useState<StationRow | null>(null);
+  const [note, setNote] = useState<{ id: string; data: FillNoteData } | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 7000);   // time to read the line and Undo
+    return () => clearTimeout(t);
+  }, [note]);
+  const settings = useSettings();
+  const fq = useForecast();   // the fill sheet takes the Sydney median only when it is today's
+  const stq = useStations();
+  const medAsof = settings.fuel === 'PDL' ? stq.data?.asof : fq.data?.asof;   // premium diesel's median comes with stations.json
 
   const all = useMemo(() => [...pinned, ...rows], [pinned, rows]);
   const pinIds = useMemo(() => new Set(pinned.map((p) => p.id)), [pinned]);
@@ -96,7 +117,10 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
   // The cheapest fresh price in view: its own tag (left out of the groups below), and named in the bar over the map
   const best = useMemo(() => cheapestOf(inView, STALE_DAYS, OUT_STALE_DAYS), [inView]);
   const bestId = best?.id ?? null;
-  const close = () => setSelected(null);
+  const close = () => {
+    setSelected(null);
+    setCardH(0);   // the next card measures itself: never padded or centred by this one's height
+  };
 
   const index = useMemo(() => {
     // 60 of supercluster's 512 = 30 dp at Google's zoom: only tags that would sit on top of each other merge.
@@ -132,11 +156,13 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
     goHome();
   }, [home, radiusKm]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A tapped tag is centred in the map above the card, once the card has its height (the map's bottom padding follows it)
+  // A tapped tag is centred in the map above the card, once the card has its height (the map's bottom padding follows it).
+  // Side by side the card is in the panel, not over the map: centre straight away, and never wait on (or pad for) a
+  // height left over from a card opened before the phone was turned.
   useEffect(() => {
-    if (!sel || !cardH) return;
+    if (!sel || (!side && !cardH)) return;
     ref.current?.animateCamera({ center: { latitude: sel.la, longitude: sel.lo } }, { duration: 250 });
-  }, [selected, cardH]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected, cardH, !!side]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomInto = useCallback((id: number, la: number, lo: number) => {
     const z = Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1) + 0.3;
@@ -149,6 +175,24 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
     }
   }, [index, width]);
 
+  // Google reports a camera move, not a resize: when the phone turns, the map's new edges would have no tags and the
+  // count would describe the old view until a pan. So after a resize, read what's on screen now.
+  const size = useRef('');
+  const onMapLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setWidth(w);
+    const k = `${Math.round(w)}x${Math.round(h)}`;
+    if (size.current && size.current !== k) {
+      setTimeout(() => {
+        ref.current?.getMapBoundaries().then((b) => {
+          const r = regionOfBounds(b);
+          if (r) setRegion(r);
+        }).catch(() => {});
+      }, 350);   // once the map has drawn at its new size
+    }
+    size.current = k;
+  };
+
   const showBest = () => {
     if (!best) return;
     track('map.cheapest_opened');
@@ -159,18 +203,82 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
   const iosTabs = Platform.OS === 'ios' ? insets.bottom + 50 : 0;
   const open = !!sel;
 
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={[styles.info, { borderBottomColor: c.line, backgroundColor: c.bg }]}>
-        <T kind="small" style={{ flex: 1 }} numberOfLines={1}>
-          {n
-            ? `${n} ${fuel} price${n === 1 ? '' : 's'} in view${refreshed ? ` · ${refreshed.charAt(0).toLowerCase()}${refreshed.slice(1)}` : ''}`
-            : `No ${fuel} prices in view. Zoom out, or change fuel or filters.`}
-        </T>
-        <MapLegend />
-      </View>
+  const countText = n
+    ? `${n} ${fuel} price${n === 1 ? '' : 's'} in view${refreshed ? ` · ${refreshed.charAt(0).toLowerCase()}${refreshed.slice(1)}` : ''}`
+    : `No ${fuel} prices in view. Zoom out, or change fuel or filters.`;
 
-      <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+  // The cheapest station in view: over the top of the map (stacked), or in the panel under the count (side by side)
+  const bestEl = best ? (
+    <Pressable
+      onPress={showBest}
+      accessibilityRole="button"
+      accessibilityLabel={`Cheapest ${fuel} in view: ${stationName(best.n)}, ${best.price.toFixed(1)} cents${best.d != null ? `, ${best.d.toFixed(1)} kilometres away` : ''}`}
+      accessibilityHint="Shows it on the map"
+      style={({ pressed }) => [
+        styles.bestBar,
+        side ? styles.bestInline : [styles.bestFloat, { right: home ? Spacing.four + 48 + Spacing.two : Spacing.four }],
+        { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 },
+      ]}>
+      <View style={[styles.bestPrice, { backgroundColor: tierColors(c, 'low').bg }]}>
+        <Text style={[styles.bestPriceText, { color: tierColors(c, 'low').fg }]}>{best.price.toFixed(1)}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.bestLabel, { color: c.muted }]} numberOfLines={1}>{`CHEAPEST ${fuel.toUpperCase()} IN VIEW`}</Text>
+        {/* the name gives way first; the distance always shows */}
+        <View style={{ flexDirection: 'row' }}>
+          <Text style={[styles.bestName, { color: c.fg, flexShrink: 1 }]} numberOfLines={1}>{stationName(best.n)}</Text>
+          {best.d != null ? <Text style={[styles.bestName, { color: c.fg2, flexShrink: 0 }]} numberOfLines={1}>{` · ${best.d.toFixed(1)} km`}</Text> : null}
+        </View>
+      </View>
+      <Text style={{ color: c.muted, fontSize: 20, fontWeight: '700' }}>›</Text>
+    </Pressable>
+  ) : null;
+
+  const card = sel ? (
+    <StationCard
+      r={sel}
+      pinned={pinIds.has(sel.id)}
+      cheapest={sel.id === bestId}
+      median={median}
+      onClose={close}
+      bottom={side ? 0 : iosTabs}
+      onHeight={side ? noop : setCardH}   // in the panel nothing covers the map: its height means nothing to it
+      inline={!!side}
+      onFill={() => setFilling(sel)}
+      note={note?.id === sel.id ? note.data : null}
+      onNoteDone={() => setNote(null)}
+    />
+  ) : null;
+
+  // The map's container keeps its place in the tree in both layouts (the first child changes, not the second), so
+  // turning the phone doesn't remount the map: it keeps where you'd panned to.
+  return (
+    <View style={{ flex: 1, flexDirection: side ? 'row' : 'column' }}>
+      {side ? (
+        <ScrollView
+          style={[styles.panel, { width: side.width, backgroundColor: c.bg, borderRightColor: c.line }]}
+          contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingHorizontal: Spacing.four, paddingBottom: Spacing.four + iosTabs, gap: Spacing.three }}
+          keyboardShouldPersistTaps="handled">
+          {/* One thing at a time, as in a maps app: the controls, or the tapped station until it's closed */}
+          {card ?? (
+            <>
+              {side.head}
+              <View style={{ gap: Spacing.two }}>
+                <T kind="small" numberOfLines={2}>{countText}</T>
+                <MapLegend />
+              </View>
+              {bestEl}
+            </>
+          )}
+        </ScrollView>
+      ) : (
+        <View style={[styles.info, { borderBottomColor: c.line, backgroundColor: c.bg }]}>
+          <T kind="small" style={{ flex: 1 }} numberOfLines={1}>{countText}</T>
+          <MapLegend />
+        </View>
+      )}
+
+      <View style={{ flex: 1 }} onLayout={onMapLayout}>
         <MapView
           ref={ref}
           style={StyleSheet.absoluteFill}
@@ -187,8 +295,9 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
           moveOnMarkerPress={false}
           rotateEnabled={false}
           pitchEnabled={false}
-          // The Google logo and the centre of the map sit above whatever covers the bottom: the toggle, or the card
-          mapPadding={{ top: 0, right: 0, bottom: open && cardH ? cardH : TOGGLE_ROOM + iosTabs, left: 0 }}>
+          // The Google logo and the centre of the map sit above whatever covers the bottom: the toggle, or the card.
+          // Side by side the map runs up under the status bar, so the centre sits below it.
+          mapPadding={{ top: side ? insets.top : 0, right: 0, bottom: !side && open && cardH ? cardH : TOGGLE_ROOM + iosTabs, left: 0 }}>
           {home?.gps && live !== false ? <MeMarker key={`me${c.bg}`} home={home} c={c} /> : null}
           {clusters.map((f) => {
             const [lo, la] = f.geometry.coordinates;
@@ -222,62 +331,44 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
           {unsold.map((st) => <NoFuelMarker key={`n${st.id}|${fuelCode}|${c.bg}`} s={st} fuel={fuelCode} c={c} />)}
         </MapView>
 
-        {best && !open ? (
-          <Pressable
-            onPress={showBest}
-            accessibilityRole="button"
-            accessibilityLabel={`Cheapest ${fuel} in view: ${stationName(best.n)}, ${best.price.toFixed(1)} cents${best.d != null ? `, ${best.d.toFixed(1)} kilometres away` : ''}`}
-            accessibilityHint="Shows it on the map"
-            style={({ pressed }) => [
-              styles.bestBar,
-              { right: home ? Spacing.four + 48 + Spacing.two : Spacing.four, backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 },
-            ]}>
-            <View style={[styles.bestPrice, { backgroundColor: tierColors(c, 'low').bg }]}>
-              <Text style={[styles.bestPriceText, { color: tierColors(c, 'low').fg }]}>{best.price.toFixed(1)}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.bestLabel, { color: c.muted }]} numberOfLines={1}>{`CHEAPEST ${fuel.toUpperCase()} IN VIEW`}</Text>
-              {/* the name gives way first; the distance always shows */}
-              <View style={{ flexDirection: 'row' }}>
-                <Text style={[styles.bestName, { color: c.fg, flexShrink: 1 }]} numberOfLines={1}>{stationName(best.n)}</Text>
-                {best.d != null ? <Text style={[styles.bestName, { color: c.fg2 }]}>{` · ${best.d.toFixed(1)} km`}</Text> : null}
-              </View>
-            </View>
-            <Text style={{ color: c.muted, fontSize: 20, fontWeight: '700' }}>›</Text>
-          </Pressable>
-        ) : null}
+        {!side && !open ? bestEl : null}
 
-        {home && !open ? (
+        {/* Side by side nothing covers the map, so the locate button and the toggle stay while a station is open */}
+        {home && (side || !open) ? (
           <Pressable
             onPress={goHome}
             accessibilityRole="button"
             accessibilityLabel={home.gps ? 'Centre on you' : 'Centre on your area'}
-            style={({ pressed }) => [styles.roundBtn, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
+            style={({ pressed }) => [styles.roundBtn, side && { top: insets.top + Spacing.three }, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
             <LocateIcon color={c.fg} size={22} />
           </Pressable>
         ) : null}
 
-        {!open ? (
+        {side || !open ? (
           <View style={[styles.bottom, { bottom: Spacing.four + iosTabs }]} pointerEvents="box-none">
             {footer}
           </View>
         ) : null}
 
-        {sel ? (
-          <StationCard
-            r={sel}
-            pinned={pinIds.has(sel.id)}
-            cheapest={sel.id === bestId}
-            median={median}
-            onClose={close}
-            bottom={iosTabs}
-            onHeight={setCardH}
-          />
-        ) : null}
+        {!side ? card : null}
       </View>
+      {filling ? (
+        <FillSheet
+          station={{ id: filling.id, n: filling.n, b: filling.b, s: filling.s }}
+          fuel={settings.fuel}
+          price={filling.price}
+          pump={filling.pump}
+          median={!filling.out && median != null && medAsof === sydneyToday() ? median : null}   // the savings record is against today's Sydney median (as the station page)
+          tankL={settings.tankL}
+          onClose={() => setFilling(null)}
+          onSaved={(d) => setNote({ id: filling.id, data: d })}
+        />
+      ) : null}
     </View>
   );
 }
+
+const noop = () => {};
 
 // ---- Pieces
 
@@ -439,22 +530,21 @@ export function MapLegend() {
 /** The tapped station, over the bottom of the map like the app's sheets: name, price, the when-to-fill call and the
  *  7-day forecast in one line, then Directions, Pin and Details. The full forecast is on the station page. */
 function StationCard({
-  r, pinned, cheapest, median, onClose, bottom, onHeight,
-}: { r: StationRow; pinned: boolean; cheapest: boolean; median: number | undefined; onClose: () => void; bottom: number; onHeight: (h: number) => void }) {
+  r, pinned, cheapest, median, onClose, bottom, onHeight, inline = false, onFill, note, onNoteDone,
+}: {
+  r: StationRow; pinned: boolean; cheapest: boolean; median: number | undefined; onClose: () => void; bottom: number; onHeight: (h: number) => void;
+  /** In the side panel (a phone on its side): a plain card in the column, Directions on a row of its own */
+  inline?: boolean;
+  /** "Filled up": the fill sheet and its note live in StationMap, so turning the phone (the card moves between the map
+   *  and the panel, and remounts) doesn't close a half-typed fill or drop the Undo */
+  onFill: () => void;
+  note: FillNoteData | null;
+  onNoteDone: () => void;
+}) {
   const c = useTheme();
   const s = useSettings();
   const fuel = shortFuel(s.fuel);
   usePins();   // re-render when this station is pinned or unpinned from the card
-  const fq = useForecast();   // the fill sheet takes the Sydney median only when it is today's
-  const stAsof = useStations().data?.asof;
-  const medAsof = s.fuel === 'PDL' ? stAsof : fq.data?.asof;   // premium diesel's median comes with stations.json
-  const [filling, setFilling] = useState(false);
-  const [note, setNote] = useState<FillNoteData | null>(null);
-  useEffect(() => {
-    if (!note) return;
-    const t = setTimeout(() => setNote(null), 7000);   // time to read the line and Undo
-    return () => clearTimeout(t);
-  }, [note]);
   const [, , code, label, , fc7] = r.adv;
   const name = stationName(r.n);
   // to the station's own market (lib/market.ts): `median` (Sydney's) in Sydney, its region's outside it
@@ -467,11 +557,26 @@ function StationCard({
   const pin = () => {
     if (!togglePin(r.id)) notify(PINS_FULL);
   };
+  const priceBlock = (
+    <View style={inline ? styles.cardPriceRow : { alignItems: 'flex-end' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <T kind="small" style={{ fontWeight: '700' }}>{fuel}</T>
+        <T kind="bignum">{r.price.toFixed(1)}</T>
+      </View>
+      {gap != null ? (
+        <T kind="small" color={gap < -0.05 ? c.cheap : gap > 0.05 ? c.dear : c.muted} style={{ fontWeight: '600' }}>
+          {Math.abs(gap) < 0.05 ? 'at median' : `${gap < 0 ? '−' : '+'}${Math.abs(gap).toFixed(1)}c vs ${mkt!.name} median`}
+        </T>
+      ) : null}
+    </View>
+  );
 
   return (
     <View
       onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
-      style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: Spacing.four + bottom }]}>
+      style={inline
+        ? [styles.cardInline, { backgroundColor: c.surface, borderColor: c.line }]
+        : [styles.card, { backgroundColor: c.surface, borderColor: c.line, paddingBottom: Spacing.four + bottom }]}>
       <View style={styles.cardHead}>
         <Pressable
           onPress={() => openStation(r.id, 'map')}
@@ -484,21 +589,13 @@ function StationCard({
             {stale ? updatedText(r.age) : held ? unchangedText(r.age!, asof) : `${brandSuburb(name, r.b, r.s)}${r.d != null ? ` · ${r.d.toFixed(1)} km` : ''}${r.m ? ' · Members' : ''}`}
           </T>
         </Pressable>
-        <View style={{ alignItems: 'flex-end' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <T kind="small" style={{ fontWeight: '700' }}>{fuel}</T>
-            <T kind="bignum">{r.price.toFixed(1)}</T>
-          </View>
-          {gap != null ? (
-            <T kind="small" color={gap < -0.05 ? c.cheap : gap > 0.05 ? c.dear : c.muted} style={{ fontWeight: '600' }}>
-              {Math.abs(gap) < 0.05 ? 'at median' : `${gap < 0 ? '−' : '+'}${Math.abs(gap).toFixed(1)}c vs ${mkt!.name} median`}
-            </T>
-          ) : null}
-        </View>
+        {inline ? null : priceBlock}
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={styles.cardClose}>
           <T color={c.muted} style={{ fontSize: 18 }}>✕</T>
         </Pressable>
       </View>
+      {/* In the panel the price gets its own row under the name: beside it, "−10.4c vs Sydney median" left the name 3 letters */}
+      {inline ? priceBlock : null}
 
       <View style={styles.cardChips}>
         {cheapest ? (
@@ -515,37 +612,27 @@ function StationCard({
         ) : null}
       </View>
 
-      <View style={styles.cardActions}>
-        <CardButton label="Directions" onPress={() => openInMaps(r.la, r.lo, name)} c={c} primary icon={<MapPinIcon color={c.onBrand} size={18} />} />
+      {/* In the panel (about 290 dp) three buttons in a row would cut "Filled up" short: Directions gets its own row */}
+      <View style={[styles.cardActions, inline && styles.cardActionsWrap]}>
+        <CardButton label="Directions" onPress={() => openInMaps(r.la, r.lo, name)} c={c} primary full={inline} icon={<MapPinIcon color={c.onBrand} size={18} />} />
         {/* Log a fill from the map, where people are at the pump (2026-11-24); the name above opens the station page */}
-        <CardButton label="Filled up" onPress={() => setFilling(true)} c={c} icon={<PumpIcon color={c.fg} size={16} />} />
+        <CardButton label="Filled up" onPress={onFill} c={c} icon={<PumpIcon color={c.fg} size={16} />} />
         <CardButton label={pinned ? 'Unpin' : 'Pin'} onPress={pin} c={c} icon={<PinIcon filled={!pinned} color={c.fg} size={16} />} />
       </View>
-      {note ? <FillNote key={note.fill?.id ?? note.text} note={note} onDone={() => setNote(null)} /> : null}
-      {filling ? (
-        <FillSheet
-          station={{ id: r.id, n: r.n, b: r.b, s: r.s }}
-          fuel={s.fuel}
-          price={r.price}
-          pump={r.pump}
-          median={!r.out && median != null && medAsof === sydneyToday() ? median : null}   // the savings record is against today's Sydney median (as the station page)
-          tankL={s.tankL}
-          onClose={() => setFilling(false)}
-          onSaved={setNote}
-        />
-      ) : null}
+      {note ? <FillNote key={note.fill?.id ?? note.text} note={note} onDone={onNoteDone} /> : null}
     </View>
   );
 }
 
-function CardButton({ label, onPress, c, primary, icon }: { label: string; onPress: () => void; c: Palette; primary?: boolean; icon?: ReactNode }) {
+function CardButton({ label, onPress, c, primary, full, icon }: { label: string; onPress: () => void; c: Palette; primary?: boolean; full?: boolean; icon?: ReactNode }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.cardBtn,
-        { flex: primary ? 1.4 : 1, backgroundColor: primary ? c.brand : c.surface, borderColor: primary ? c.brand : c.line, opacity: pressed ? 0.7 : 1 },
+        full ? { flexBasis: '100%' } : { flex: primary ? 1.4 : 1 },
+        { backgroundColor: primary ? c.brand : c.surface, borderColor: primary ? c.brand : c.line, opacity: pressed ? 0.7 : 1 },
       ]}>
       {icon}
       <Text style={{ color: primary ? c.onBrand : c.fg, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>{label}</Text>
@@ -611,13 +698,19 @@ const styles = StyleSheet.create({
     width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
-  // Beside the locate button, the same height
   bestBar: {
-    position: 'absolute', top: Spacing.three, left: Spacing.four,
     flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 48, paddingVertical: 6, paddingLeft: 6, paddingRight: Spacing.three,
     borderRadius: Radius.card, borderWidth: 1,
+  },
+  // Over the map, beside the locate button, the same height
+  bestFloat: {
+    position: 'absolute', top: Spacing.three, left: Spacing.four,
     shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
+  // In the side panel: a card in the column, no shadow
+  bestInline: { borderWidth: StyleSheet.hairlineWidth },
+  // The side panel (a phone on its side): a fixed-width column down the left of the map
+  panel: { flexGrow: 0, flexShrink: 0, borderRightWidth: StyleSheet.hairlineWidth },
   bestPrice: { borderRadius: 10, paddingHorizontal: 10, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   bestPriceText: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
   bestLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
@@ -633,9 +726,12 @@ const styles = StyleSheet.create({
     padding: Spacing.four, gap: Spacing.three,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 12,
   },
+  cardInline: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.card, padding: Spacing.four, gap: Spacing.three },
+  cardPriceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.three },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   cardClose: { paddingLeft: Spacing.one, paddingTop: 2 },
   cardChips: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two },
   cardActions: { flexDirection: 'row', gap: Spacing.two },
+  cardActionsWrap: { flexWrap: 'wrap' },
   cardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.chip, minHeight: 44 },
 });

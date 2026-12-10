@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AreaPicker } from '@/components/area-picker';
@@ -18,7 +18,7 @@ import { WHEN_NOTE } from '@/lib/copy';
 import { applyFilters, brandCounts, filterCount, pinnedRows, RADII } from '@/lib/filters';
 import { nice, refreshedText } from '@/lib/format';
 import { areaName, rankStations } from '@/lib/geo';
-import { mapStations } from '@/lib/map';
+import { mapLayout, mapStations } from '@/lib/map';
 import { toneOf } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { resetFilters, setSettings, useSettings } from '@/lib/settings';
@@ -32,6 +32,9 @@ const MAPS_ON = Platform.OS !== 'web';
 export default function Stations() {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  // A phone on its side: the controls go in a panel beside the map (lib/map.ts). The root layout already pads the side insets.
+  const layout = mapLayout(win.width - insets.left - insets.right, win.height);
   const s = useSettings();
   const home = useArea();
   const live = useAreaLive();
@@ -129,44 +132,50 @@ export default function Stations() {
   if (onMap) {
     const where = home ? `Near ${area!.text}` : 'Set your area';
     const lastKnown = !!area?.lastKnown;
+    // The fuel bar takes the title row (user feedback 2026-11: eyes go straight to the map, so the fuel chip in the
+    // corner went unseen). "Refreshed" moved to the strip above the map (station-map.tsx); the tab bar names the tab.
+    // Above the map on a phone held upright; in the panel beside it on a phone on its side.
+    const head = (
+      <>
+        <FuelBar source="map" label="Stations, fuel type" />
+        <View style={styles.toolbar}>
+          <Pressable
+            onPress={() => {
+              track('area.change_opened', { view: 'map' });
+              setAreaSheet(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Area: ${where}${home ? `, ${s.radiusKm} kilometres` : ''}${lastKnown ? ', last known location' : ''}. Change area`}
+            style={[styles.area, styles.mapArea, { backgroundColor: c.surface, borderColor: c.line }]}>
+            <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+              {home?.gps && !lastKnown ? '◎  ' : ''}{where}
+            </T>
+            {/* the place name gives way first: "· 5 km" never wraps under itself */}
+            {home ? <T color={c.fg} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>· {s.radiusKm} km</T> : null}
+            {lastKnown ? <T kind="small" color={c.muted} numberOfLines={1}>last known</T> : null}
+            <View style={{ flex: 1 }} />
+            <T kind="small" color={c.link} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>Change</T>
+          </Pressable>
+          <Pressable
+            onPress={openFilters}
+            accessibilityRole="button"
+            accessibilityLabel={nFilters ? `Filters, ${nFilters} on` : 'Filters'}
+            style={({ pressed }) => [
+              styles.iconBtn,
+              { borderColor: nFilters ? c.fg : c.line, backgroundColor: nFilters ? c.fg : c.surface, opacity: pressed ? 0.7 : 1 },
+            ]}>
+            <FilterIcon size={18} color={nFilters ? c.bg : c.fg} />
+            {nFilters ? <T style={{ fontWeight: '700', fontSize: 14 }} color={c.bg}>{nFilters}</T> : null}
+          </Pressable>
+        </View>
+        <StaleBanner asof={data.asof} />
+      </>
+    );
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
-        {/* The list's header (Screen in ui.tsx) without the scroll, so switching views doesn't move it */}
-        {/* The fuel bar takes the title row (user feedback 2026-11: eyes go straight to the map, so the fuel chip in the
-            corner went unseen). "Refreshed" moved to the strip above the map (station-map.tsx); the tab bar names the tab. */}
-        <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>
-          <FuelBar source="map" label="Stations, fuel type" />
-          <View style={styles.toolbar}>
-            <Pressable
-              onPress={() => {
-                track('area.change_opened', { view: 'map' });
-                setAreaSheet(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Area: ${where}${home ? `, ${s.radiusKm} kilometres` : ''}${lastKnown ? ', last known location' : ''}. Change area`}
-              style={[styles.area, styles.mapArea, { backgroundColor: c.surface, borderColor: c.line }]}>
-              <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                {home?.gps && !lastKnown ? '◎  ' : ''}{where}
-              </T>
-              {home ? <T color={c.fg} style={{ fontWeight: '700' }}>· {s.radiusKm} km</T> : null}
-              {lastKnown ? <T kind="small" color={c.muted}>last known</T> : null}
-              <View style={{ flex: 1 }} />
-              <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Change</T>
-            </Pressable>
-            <Pressable
-              onPress={openFilters}
-              accessibilityRole="button"
-              accessibilityLabel={nFilters ? `Filters, ${nFilters} on` : 'Filters'}
-              style={({ pressed }) => [
-                styles.iconBtn,
-                { borderColor: nFilters ? c.fg : c.line, backgroundColor: nFilters ? c.fg : c.surface, opacity: pressed ? 0.7 : 1 },
-              ]}>
-              <FilterIcon size={18} color={nFilters ? c.bg : c.fg} />
-              {nFilters ? <T style={{ fontWeight: '700', fontSize: 14 }} color={c.bg}>{nFilters}</T> : null}
-            </Pressable>
-          </View>
-          <StaleBanner asof={data.asof} />
-        </View>
+        {/* The list's header (Screen in ui.tsx) without the scroll, so switching views doesn't move it. A null in its
+            place on a phone on its side, so the map below keeps its place in the tree when the phone turns. */}
+        {layout.side ? null : <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>{head}</View>}
         <View style={{ flex: 1 }}>
           <StationMap
             rows={mapRows}
@@ -178,6 +187,7 @@ export default function Stations() {
             median={med}
             refreshed={refreshedText(data.generated_at) || `Prices as of ${nice(data.asof)}`}
             footer={toggle}
+            side={layout.side ? { width: layout.panel, head } : undefined}
           />
         </View>
         {sheetEl}
