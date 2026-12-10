@@ -87,7 +87,7 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
   const [note, setNote] = useState<{ id: string; data: FillNoteData } | null>(null);
   useEffect(() => {
     if (!note) return;
-    const t = setTimeout(() => setNote(null), 7000);   // time to read the line and Undo
+    const t = setTimeout(() => setNote(null), note.data.fill ? 7000 : 1500);   // time to read the line and Undo; "Fill removed." briefly
     return () => clearTimeout(t);
   }, [note]);
   const settings = useSettings();
@@ -178,12 +178,15 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
   // Google reports a camera move, not a resize: when the phone turns, the map's new edges would have no tags and the
   // count would describe the old view until a pan. So after a resize, read what's on screen now.
   const size = useRef('');
+  const resizeT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(resizeT.current), []);
   const onMapLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     setWidth(w);
     const k = `${Math.round(w)}x${Math.round(h)}`;
     if (size.current && size.current !== k) {
-      setTimeout(() => {
+      clearTimeout(resizeT.current);
+      resizeT.current = setTimeout(() => {
         ref.current?.getMapBoundaries().then((b) => {
           const r = regionOfBounds(b);
           if (r) setRegion(r);
@@ -247,6 +250,7 @@ export function StationMap({ rows, pinned, unsold = [], footer, home, live, radi
       onFill={() => setFilling(sel)}
       note={note?.id === sel.id ? note.data : null}
       onNoteDone={() => setNote(null)}
+      onNoteUndone={() => setNote((n) => (n ? { ...n, data: { text: 'Fill removed.' } } : n))}
     />
   ) : null;
 
@@ -530,7 +534,7 @@ export function MapLegend() {
 /** The tapped station, over the bottom of the map like the app's sheets: name, price, the when-to-fill call and the
  *  7-day forecast in one line, then Directions, Pin and Details. The full forecast is on the station page. */
 function StationCard({
-  r, pinned, cheapest, median, onClose, bottom, onHeight, inline = false, onFill, note, onNoteDone,
+  r, pinned, cheapest, median, onClose, bottom, onHeight, inline = false, onFill, note, onNoteDone, onNoteUndone,
 }: {
   r: StationRow; pinned: boolean; cheapest: boolean; median: number | undefined; onClose: () => void; bottom: number; onHeight: (h: number) => void;
   /** In the side panel (a phone on its side): a plain card in the column, Directions on a row of its own */
@@ -540,6 +544,7 @@ function StationCard({
   onFill: () => void;
   note: FillNoteData | null;
   onNoteDone: () => void;
+  onNoteUndone: () => void;
 }) {
   const c = useTheme();
   const s = useSettings();
@@ -619,7 +624,7 @@ function StationCard({
         <CardButton label="Filled up" onPress={onFill} c={c} icon={<PumpIcon color={c.fg} size={16} />} />
         <CardButton label={pinned ? 'Unpin' : 'Pin'} onPress={pin} c={c} icon={<PinIcon filled={!pinned} color={c.fg} size={16} />} />
       </View>
-      {note ? <FillNote key={note.fill?.id ?? note.text} note={note} onDone={onNoteDone} /> : null}
+      {note ? <FillNote key={note.fill?.id ?? note.text} note={note} onDone={onNoteDone} onUndone={onNoteUndone} /> : null}
     </View>
   );
 }

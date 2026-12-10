@@ -152,9 +152,14 @@ export function Segmented<K extends string>({
     <View
       onLayout={fill ? (e) => {
         const w = Math.round(e.nativeEvent.layout.width);
-        setRows((x) => (x.w === w ? x : { w, two: false }));
+        // The first measurement isn't a change of width: keep a mid-word break onTextLayout caught before it (Fabric
+        // sends that first, and won't send the same lines again)
+        setRows((x) => (x.w === w ? x : { w, two: x.w === 0 && x.two }));
       } : undefined}
-      style={[styles.seg, fill && (two ? styles.segTwoRows : styles.segFill), { backgroundColor: c.sunk }]}
+      style={[
+        styles.seg, fill && (two ? styles.segTwoRows : styles.segFill), { backgroundColor: c.sunk },
+        fill && rows.w === 0 && { opacity: 0 },   // hidden for the frame before it's measured: no squeezed row flashing up
+      ]}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}>
       {options.map(([k, name]) => {

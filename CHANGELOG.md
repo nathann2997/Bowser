@@ -28,6 +28,12 @@ From the owner's phone check of 1.1.1 (updated in place from Play 1.0.1 on 10 De
   - boundary tests for `mapLayout`;
   - a stale comment, and HANDOFF naming an analytics source no code sends.
   Left as is: the first-launch loading screen is always stacked, even sideways (it switches when prices arrive). There are no component tests; layout, turning and the fuel bar in Android's font need a phone.
+- QA re-audit (same subagent, on all four commits; each typechecks and passes on its own): no blockers. Fixed in a follow-up commit:
+  - the word-break safety net was reset by the bar's first width measurement;
+  - Undo came back for a fill already removed, if the card closed or the phone turned within 1.5 s ("Fill removed." now replaces the note);
+  - the bar hides for the one frame before it's measured, instead of flashing a squeezed row;
+  - the resize timer is cleared on unmount.
+  Confirmed: the rename touches display text only (codes everywhere else); the two-row bar can't flip back and forth. The website still says "Premium diesel" (`seo_pages.py`).
 
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
