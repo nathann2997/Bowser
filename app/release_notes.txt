@@ -1,1 +1,1 @@
-Bowser 1.1.1: on Android, Bowser now turns sideways with your phone and fits tablets and foldable screens.
+Bowser 1.1.2: a smaller, lighter app on Android.
