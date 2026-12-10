@@ -9,7 +9,7 @@ The owner asked for the production launch's strategy, plan and content, with res
   - Phase 0, now, web only: the news pitch, an r/AusEcon follow-up, posts for r/AussieFrugal, r/CostOfLivingAU and the r/sydney Daily Thread, replies, a tester nudge.
   - Phase 1, Play production day: draft answers for the production access form, release notes, launch-day site changes for a session, the roundup email, an Android showcase post.
   - Phase 2, Dec to Feb: one event at a time.
-  - Also: the channel tables, measurement, posting rules and four questions for the owner. Nothing was posted or sent.
+  - Also: the channel tables, measurement, posting rules and five questions for the owner. Nothing was posted or sent.
 - **Why now:** on 11 Dec the cycle page reads "A jump looks likely soon" (day 87 since the 15 Sep jump, about a 51% chance of a 5c-plus jump within a week, call "Fill up today"). That is the trigger `docs/OUTREACH.md` set for the pitch, and it lands before Christmas.
   - Since 25 Nov, Google has sent almost nothing (0 to 16 impressions a day; only the homepage indexed).
   - Weekly active app installs fell from 23 to 7.
@@ -22,6 +22,7 @@ The owner asked for the production launch's strategy, plan and content, with res
   - the 87-day gap is longer than any since 2019 by `build.py`'s jump rule (75 jumps; the longest earlier gaps were 79 days in 2026, 68 in 2023 and 65 in 2022);
   - `importance_h7` is the 7-day price model's gain share, not the jump classifier's.
 - **`docs/PLAY_STORE.md`:** the listing's station bullet names six fuels including Premium diesel (split on 8 Dec), and the description names Check Bowser and checkbowser.app. The full description is 2,267 characters, under the 4,000 limit. The app title ("Bowser" or "Check Bowser") is left for the owner.
+- **Follow-ups checked against the original drafts** (session transcripts): the 18 Nov r/AusEcon draft shared findings and a scorecard but made no jump call, so its follow-up builds on those; the "no jump yet, margins aren't squeezed" call was in r/bluemountains' refreshed paragraph (20 Nov), and its "about 8c lower in a week" scored right (−7.9c). The owner checks their own posts' wording first.
 - **QA audit** (subagent, read-only), before commit: four blockers fixed (the date of the first Fill call, the replay figure shown as the live record, "sliding for 87 days", and "the only one with a tested forecast", which is false since PetrolPulse publishes a replayed accuracy) and 12 minor fixes.
 - **Channel research (11 Dec):**
   - Fuel-app roundups updated in 2026 are the best links per hour: Savings.com.au, AutoGuru, Citro, Canstar, CyberShack.

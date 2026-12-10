@@ -21,7 +21,7 @@ Strategy, plan and ready-to-post content for the production launch. Nothing here
 **What made the good posts good:**
 - They gave each community something of its own first: the model's findings for r/AusEcon (the best predictor isn't oil, it's how spread out station prices are, and margins over wholesale), and a local price gap for r/bluemountains (Katoomba against Blaxland against Penrith). Bowser came second.
 - They were casual and first person, with honest caveats ("where it falls over: oil shocks") and one link at the end. A structured, table-heavy reply was rejected (owner, 20 Nov: "reply like how a regular person would reply on a reddit thread").
-- They made a checkable call: "the last jump was 15 Sep, 66 days ago… it still says no jump this week, because margins aren't squeezed yet. We'll see if it's right." **It was right for three more weeks** (U91 fell from about 210c on 19 Nov to 189.9c on 2 Dec), and that is the follow-up story now.
+- They made calls people could check. r/bluemountains (posted 20 Nov) said "wait if you can: the median is expected to be about 8c lower in a week", and it was: the 20 Nov call scored right, down 7.9c. Its refreshed draft also said no jump was coming soon, at 65 days, "because retail margins aren't squeezed yet"; check whether your post used that line. r/AusEcon (18 Nov) shared findings and a live scorecard ("20 calls, all wait… no better than the baseline yet"), not a call. **No jump came for three more weeks** (U91 fell from about 210c on 19 Nov to 189.9c on 2 Dec), and that is the follow-up story now.
 - Commenters said FuelCheck and PetrolSpy already show prices. **Lead with the forecast**, and say where prices alone are enough.
 
 **What didn't work:** nothing compounds yet. Each post gave a bump of about a week, and then traffic went back to near zero. Search, which should compound, collapsed. So the launch needs a **cadence** (something new to say at each cycle event) and **links that stay** (the Play listing, the NSW API showcase, app roundup articles, badge embeds, news mentions).
@@ -68,27 +68,33 @@ To motoring and consumer reporters (the list is in `docs/OUTREACH.md`; keep name
 > Check Bowser · checkbowser.app · checkbowser@gmail.com
 > It's a forecast for planning, not advice. Independent: not the NRMA or the NSW Government.
 
-### r/AusEcon: the follow-up (post, or a comment on your own 18 Nov thread)
-Best as a reply on your original thread if it's still open. A new post is fine if the sub allows follow-ups; check its rules. This is the one most likely to do well: it pays off a call people watched you make.
+### r/AusEcon: the follow-up (a comment on your own 18 Nov thread, or a new post)
+**Open your original post first and check its wording.** The draft (18 Nov) shared three findings and a live scorecard, and made no call about a jump. The update below builds on what that draft said. If you edited it before posting, match your own words. A comment on your own thread is safest; a new post only if the sub's rules allow follow-ups.
 
-**Title:** Update on the Sydney petrol forecast I posted last month: margins got squeezed, and it's flipped
+**Title (if a new post):** Update on the Sydney petrol forecast I posted here last month: the margin squeeze arrived, and it's flipped to "fill"
 
-> Three weeks ago I posted my Sydney fuel price model here and said it didn't expect a price jump yet, even at 66 days since the last one, because retail margins over wholesale (about 12c) weren't squeezed. Figured I owed you an update since I said "we'll see".
+> A month ago I posted my Sydney fuel price model here, with the finding that the best predictor isn't oil. It's how spread out station prices are (when the dearest stations pull well above the median, a jump is usually close), then the retail margin over terminal gate against its own past-year level. I also said the live record (20 calls, all "wait") was no better than the baseline yet. Figured I owed an update.
 >
-> It held up: no jump, and U91 kept sliding from about 210c to a low of 189.9c on 2 Dec, then went flat. The margin went with it. It's now about 3c over terminal gate against a typical 12c, and we're at day 87 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, earlier this year).
+> Since then, no jump: U91 slid from about 210c to a low of 189.9c on 2 Dec and has sat flat around 190c since. The margin went with it. It's now about 3c over terminal gate against a typical 12c, and we're at day 87 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, Feb to May this year, during the oil shock).
 >
-> So the model has flipped. It now gives about a 51% chance of a 5c+ jump within a week, and the call is "fill up". Same as last time, the biggest input to the 7-day price model isn't oil: it's how far the dearest tenth of stations sit above the median, then the margin, then the last few days' momentum.
+> So the model has flipped. It now gives about a 51% chance of a 5c+ jump within a week, and the call is "fill up". Same as before, the biggest input to the 7-day price model is the spread at the dear end, then the margin, then the last few days' momentum.
 >
-> Scorecard since live calls started on 22 Oct, never revised: 43 scored, 32 right, 9 close, 2 wrong. Being honest about that, all 43 were "wait" calls during a long slide, which is the easy part. The two misses were 2–3 Dec, right at the bottom, where it was slow to stop saying wait. The first live "fill" call was 6 Dec ("fill up this week", scored on the 13th), and it's said "fill up today" since the 9th (scored on the 16th). I'll post the results here either way.
+> Live scorecard now, never revised: 43 scored, 32 right, 9 close, 2 wrong. To be fair to the skeptics, all 43 were still "wait" calls during a long slide, which is the easy part. The two misses were 2–3 Dec, right at the bottom, where it was slow to stop saying wait. The first "fill" calls were 6 Dec ("fill up this week", scored on the 13th) and "fill up today" since the 9th (scored on the 16th). I'll post the results here either way. (The yearly backtest figure is now 68% vs 50% for always-wait, down from the 72% I quoted then: the year it covers has moved on, and the replay has been rerun since.)
 >
 > Everything's scored publicly if you want to check my homework: checkbowser.app/fuel-price-forecast/accuracy/
 
 **Before posting:** check `stats.margin_now` in `https://checkbowser.app/api/v1/forecast.json`, the jump chance on the cycle page (the published figure, after its floor), and that `ctx.importance_h7` (the 7-day price model's gain shares) still ranks `hi_spread` (p90 minus median) first, then `margin_vs_365`, then `mom3`.
 
-### Comment on your own older threads (r/bluemountains and any 18–19 Nov post that said "no jump yet")
-A comment on your own post carries no promotion risk and rewards the people who commented. Vary the wording per thread.
+### Comment on your own r/bluemountains thread (and any 18–19 Nov post that made a call)
+A comment on your own post carries no promotion risk and rewards the people who commented. **Reread what your post said first**, then use the version that fits. Vary the wording per thread.
 
-> Update for anyone who saw this: it was right about no jump. Prices kept dropping for about another two weeks (Sydney U91 got down to about 190c) and have sat there since. As of today it's flipped to "fill up": about a 51% chance of a jump within the week, and the margin over wholesale is down to about 3c. If you're filling up before Christmas, probably do it this week.
+If your post said "wait, about 8c lower in a week" (the 19 Nov draft):
+
+> Update for anyone who saw this: the wait call held. Sydney prices kept falling for about another two weeks, down to about 190c, and they've sat there since. As of today it's flipped to "fill up": about a 51% chance of a jump within the week. If you're filling up before Christmas, probably do it this week, and Penrith is still usually cheaper than up the hill.
+
+If your post also said no jump was coming soon (the refreshed paragraph, "65 days… margins aren't squeezed yet"), add:
+
+> It also said no jump yet because margins weren't squeezed. They are now: about 3c over wholesale against a usual 12c, at day 87.
 
 ### r/AussieFrugal (only with the mods' written permission)
 The rule (research, 11 Dec): "Self-promotion is explicitly forbidden unless prior permission is obtained from the Moderation team"; promoting your own site without it "will result in a ban". Send this modmail first, and post only if they say yes:
@@ -230,7 +236,7 @@ Space these over a week: at most one or two new posts a day from your account (R
 |---|---|---|---|---|
 | 1 | "Add us" emails to fuel-app roundups that were updated in 2026 (table below) | Lasting links from established Australian sites, exactly what search needs | 15 min each | Play launch day (they want a store link) |
 | 2 | News pitch while "A jump looks likely soon" shows | Biggest upside; a mention is a strong link | 1 hr | Now |
-| 3 | r/AusEcon follow-up, and comments on your own old threads | Pays off a call people watched you make | 30 min | Now |
+| 3 | r/AusEcon follow-up, and comments on your own old threads | Follows up posts that did well, with the live record and a call people can now check | 30 min | Now |
 | 4 | Whirlpool, Automotive › Fuel subforum: join an existing price-cycle thread with the scorecard | Long-running Australian threads that rank in Google. Discussion of your own app is tolerated if it "encourages discussion and not merely serves to advertise" (search snippet; the wiki returned 403) | 45 min | Now, then after the jump |
 | 5 | NSW API showcase form (`docs/OUTREACH.md` §3) | A government link that lasts | 15 min | Play launch day |
 | 6 | Startup Daily (news desk) | Story: a solo Sydney builder whose forecast is scored in public. **Owner decision:** it puts your name to Bowser | Pitch | Within a week of launch |
@@ -310,7 +316,8 @@ GROUP BY dd, ref ORDER BY dd, people DESC
 
 ## Questions for the owner
 
-1. Which subs did you post in on 18–19 Nov ("posted in them all") and 23–24 Nov? The log only lists r/AusEcon and r/bluemountains as confirmed. Anything already used gets a comment on your own thread, not a new post.
-2. What sent 23 people from phones on 24 Nov?
-3. Closed test: how many testers are opted in, since when, and has 1.0.1's review cleared?
-4. The Play title: "Bowser" or "Check Bowser"?
+1. Did the r/AusEcon and r/bluemountains posts go up as drafted? The follow-ups quote them. Check against your own posts: did r/bluemountains include the "no jump yet, margins aren't squeezed" line?
+2. Which subs did you post in on 18–19 Nov ("posted in them all") and 23–24 Nov? The log only lists r/AusEcon and r/bluemountains as confirmed. Anything already used gets a comment on your own thread, not a new post.
+3. What sent 23 people from phones on 24 Nov?
+4. Closed test: how many testers are opted in, since when, and has 1.0.1's review cleared?
+5. The Play title: "Bowser" or "Check Bowser"?
