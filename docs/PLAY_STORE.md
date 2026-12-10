@@ -46,6 +46,7 @@ Either way, EAS keeps signing uploads with its key, which is then the **upload k
 ## Store listing
 
 - **App name:** `Bowser`. The brand rule is no descriptor after the name (`docs/BRAND.md`). The short description carries the search words.
+  - **Owner decision before production (2026-12-11, `docs/LAUNCH.md`):** keep `Bowser`, or use `Check Bowser`, the site's name since 8 Dec. Other fuel apps are called Bowser (CHANGELOG 2026-12-08, About's "Not to be confused with"), and "Check Bowser" keeps the no-descriptor rule.
 - **Short description (80 max):** `Sydney petrol price forecast: fill up today or wait? Cheapest fuel across NSW.` (78 characters; 2026-11-20, so Play search matches "petrol price forecast" and "fuel", the words people search: `docs/SEO.md`. Before: `When to fill up in Sydney, and where fuel is cheapest near you.`)
 - **Next listing (paste after the current review clears; don't change the live listing during review):**
   - Short description: `Sydney petrol price forecast: fill now or wait? Cheapest fuel in NSW and ACT.` (77 characters; 2026-11-24, `docs/MARKETING_NSW_ACT.md` A1). The forecast stays Sydney's; only the coverage changes. Paste it together with the full description below, which already carries the NSW and ACT wording.
@@ -62,14 +63,14 @@ The fuel price forecast is tested: replayed on every day since 2021 using only w
 
 • Today's Sydney call for your fuel: Unleaded 91, E10, Premium 95 and 98, or Diesel
 • A 1, 3, 7 and 14-day outlook for Sydney prices, with a likely range
-• The cheapest stations near you on a list or a map, across NSW and the ACT
+• The cheapest stations near you on a list or a map, across NSW and the ACT, for six fuels including Premium diesel
 • Every station's price history, and a 7-day forecast for each Sydney station
 • Pin the stations you use, and log your fills to see what you saved
 • An alert before prices are expected to jump
 • Home-screen widgets with today's call and your stations
 • A public track record: every call is scored a week later
 
-No account, no ads. Your location stays on your phone.
+No account, no ads. Your location stays on your phone. Also on the web as Check Bowser: https://checkbowser.app
 
 The fill-or-wait forecast covers Sydney only. Elsewhere in NSW and the ACT you get today's prices. Forecasts are estimates for planning, not financial advice. Prices are the stations' own reports and can be a few hours old, so check the board before you fill.
 

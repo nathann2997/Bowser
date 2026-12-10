@@ -2,6 +2,35 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-11 — Launch plan for Google Play production, and content for the jump window (branch `docs/launch-plan`; docs only)
+
+The owner asked for the production launch's strategy, plan and content, with research on where to post and what worked before.
+- **New `docs/LAUNCH.md`:** where things stand, what worked (PostHog referrers and installs by day, Search Console by day, the earlier Reddit sessions), the strategy, and ready-to-send content in three phases:
+  - Phase 0, now, web only: the news pitch, an r/AusEcon follow-up, posts for r/AussieFrugal, r/CostOfLivingAU and the r/sydney Daily Thread, replies, a tester nudge.
+  - Phase 1, Play production day: draft answers for the production access form, release notes, launch-day site changes for a session, the roundup email, an Android showcase post.
+  - Phase 2, Dec to Feb: one event at a time.
+  - Also: the channel tables, measurement, posting rules and four questions for the owner. Nothing was posted or sent.
+- **Why now:** on 11 Dec the cycle page reads "A jump looks likely soon" (day 87 since the 15 Sep jump, about a 51% chance of a 5c-plus jump within a week, call "Fill up today"). That is the trigger `docs/OUTREACH.md` set for the pitch, and it lands before Christmas.
+  - Since 25 Nov, Google has sent almost nothing (0 to 16 impressions a day; only the homepage indexed).
+  - Weekly active app installs fell from 23 to 7.
+  - So the launch leans on links and communities, not search.
+- **Honesty checks behind the copy** (live `track.json`, `forecast.json`, `history.json`):
+  - all 43 scored live calls were Wait calls during the slide (32 right, 9 close, 2 wrong on 2–3 Dec at the bottom), and the first Fill calls ("this week" on 6 Dec, "today" since 9 Dec) are scored on 13 and 16 Dec, so the copy says so;
+  - the 68% is the replay's last 12 months (to 19 Nov), kept apart from the live record;
+  - prices held at about 237–243c until about 1 Nov, slid to 189.9c by 2 Dec, then went flat, so the copy says "87 days since the last jump", not an 87-day slide;
+  - the margin is 3.0c against a typical 12.0c;
+  - the 87-day gap is longer than any since 2019 by `build.py`'s jump rule (75 jumps; the longest earlier gaps were 79 days in 2026, 68 in 2023 and 65 in 2022);
+  - `importance_h7` is the 7-day price model's gain share, not the jump classifier's.
+- **`docs/PLAY_STORE.md`:** the listing's station bullet names six fuels including Premium diesel (split on 8 Dec), and the description names Check Bowser and checkbowser.app. The full description is 2,267 characters, under the 4,000 limit. The app title ("Bowser" or "Check Bowser") is left for the owner.
+- **QA audit** (subagent, read-only), before commit: four blockers fixed (the date of the first Fill call, the replay figure shown as the live record, "sliding for 87 days", and "the only one with a tested forecast", which is false since PetrolPulse publishes a replayed accuracy) and 12 minor fixes.
+- **Channel research (11 Dec):**
+  - Fuel-app roundups updated in 2026 are the best links per hour: Savings.com.au, AutoGuru, Citro, Canstar, CyberShack.
+  - Whirlpool Automotive › Fuel; Startup Daily; the OzBargain free-software megathread, if a moderator agrees; Show HN.
+  - Subreddit rules from Subriff summaries (Reddit blocks automated reads):
+    - r/AussieFrugal bans self-promotion without permission;
+    - r/australia bans promotional comments too;
+    - r/canberra's rule 7 bans self-promotion posts, so `docs/MARKETING_NSW_ACT.md` now says not to post its draft 1.
+
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
 The owner asked for it: premium diesel was folded into Diesel, but not every diesel station sells premium diesel. Since 25 Nov (PR #62) a station whose only diesel is premium diesel (FuelCheck `PDL`) showed it as its Diesel, tagged "Premium". On 8 Dec, of the 856 Sydney stations under Diesel, 262 list regular diesel and 594 only premium diesel; 687 list premium diesel (93 list both).
