@@ -129,6 +129,22 @@ export default function Stations() {
     </Pressable>
   );
 
+  // A first launch with nothing saved yet: the map's own layout, with the spinner (or the error and Try again) where the
+  // map goes, so a new user's first look at this tab is the map, not the list flashing up until the prices arrive
+  // (owner, 2026-12-10). Returning users have the saved copy, so they go straight to the map.
+  if (view === 'map' && !data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={[styles.mapHead, { paddingTop: insets.top + Spacing.three }]}>
+          <FuelBar source="map" label="Stations, fuel type" />
+        </View>
+        <View style={[styles.mapShell, { borderTopColor: c.line }]}>
+          <Loading error={sq.error} onRetry={() => sq.refetch()} />
+        </View>
+      </View>
+    );
+  }
+
   if (onMap) {
     const where = home ? `Near ${area!.text}` : 'Set your area';
     const lastKnown = !!area?.lastKnown;
@@ -355,6 +371,7 @@ const styles = StyleSheet.create({
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 14, minHeight: 44 },
   mapHead: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, gap: Spacing.three },
   mapArea: { flex: 1, paddingVertical: 0, paddingHorizontal: Spacing.three, minHeight: 44, gap: 6 },
+  mapShell: { flex: 1, padding: Spacing.four, borderTopWidth: StyleSheet.hairlineWidth },
   iconBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: Radius.chip, minWidth: 44, minHeight: 44, paddingHorizontal: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   toggleWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
