@@ -150,6 +150,15 @@ def state_of(pc, st=None):
 # The owner's choice (2026-11-18). No page links to the code repository: the owner wants the source kept private.
 CONTACT_EMAIL = "checkbowser@gmail.com"
 CONTACT = f'<a href="mailto:{html.escape(CONTACT_EMAIL, quote=True)}">{html.escape(CONTACT_EMAIL)}</a>'
+# Bowser for Android on Google Play (public; checked 2026-12-11). PLAY_URL is the listing's own address, for structured data
+# (sameAs, the app's url); a link a visitor follows carries where on the site it was (utm_campaign), so Play Console's
+# acquisition report can tell the site's installs apart. The same address is in template.html and share.html (tested).
+PLAY_URL = "https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast"
+play_href = lambda place: esc(f"{PLAY_URL}&utm_source=checkbowser.app&utm_medium=website&utm_campaign={place}")
+# Who we are not (bowser-name-confusion): on /about/ and in llms.txt, worded the same
+NOT_CONFUSED = ("Check Bowser has no iPhone app and no paid tier: everything is free. The Android app is on Google Play. It is not connected "
+                "to other fuel apps with Bowser in the name, such as BOWSER Fuel Intelligence on Apple’s App Store or SA Bowser, and it covers "
+                "NSW and the ACT only, not other states.")
 
 esc = lambda v: html.escape(str(v), quote=True)
 lc = lambda s: s[:1].lower() + s[1:]                # "The Sydney median…" inside a sentence
@@ -876,7 +885,7 @@ class Site:
 <div><b>Check Bowser</b> (checkbowser.app): when to fill up in Sydney, and fuel prices across NSW and the ACT, Canberra included.</div>
 <nav aria-label="Fuels">{fuels}</nav>
 <nav aria-label="Guides">{guides}</nav>
-<nav aria-label="More"><a href="{up}fuel-prices/">{"NSW and ACT" if self.any_out else "Sydney"} fuel prices</a><a href="{up}station/">All stations</a><a href="{up}nsw-fuelcheck/">About NSW FuelCheck</a><a href="{up}fuel-price-apps-nsw/">Fuel apps compared</a><a href="{up}badge/">Free badge for your site</a><a href="{up}about/">About Bowser</a><a href="{up}privacy/">Privacy</a></nav>
+<nav aria-label="More"><a href="{up}fuel-prices/">{"NSW and ACT" if self.any_out else "Sydney"} fuel prices</a><a href="{up}station/">All stations</a><a href="{up}nsw-fuelcheck/">About NSW FuelCheck</a><a href="{up}fuel-price-apps-nsw/">Fuel apps compared</a><a href="{up}badge/">Free badge for your site</a><a href="{play_href('footer')}" rel="noopener" data-cta="footer-play">Android app (Google Play)</a><a href="{up}about/">About Bowser</a><a href="{up}privacy/">Privacy</a></nav>
 <div>{SOURCES}</div>
 <div>Prices as reported to FuelCheck for {esc(self.day)}; a station can change its price at any time, so check the board before you fill. Forecasts are estimates for planning, not financial advice.</div>
 <div>Visits are counted anonymously: no cookies, and never your location, your area or your IP address.</div>
@@ -1761,7 +1770,9 @@ class Site:
                 f'<ul><li><a href="{up}" data-cta="about-map">The live dashboard</a>: today’s call, the cheapest stations near you on a map, and the forecast.</li>'
                 f'<li><a href="{up}fuel-prices/">Fuel prices by suburb</a> and <a href="{up}station/">for every station</a>.</li>'
                 f'<li><a href="{up}fuel-price-forecast/">The Sydney fuel price forecast</a> and how it is tested.</li>'
-                f'<li><a href="{up}petrol-price-cycle/">The Sydney petrol price cycle</a>, explained.</li></ul>',
+                f'<li><a href="{up}petrol-price-cycle/">The Sydney petrol price cycle</a>, explained.</li>'
+                f'<li><a href="{play_href("about")}" rel="noopener" data-cta="about-play">The Bowser app for Android</a>, free on Google Play: '
+                "the same call and prices, an alert before Sydney prices jump, and home-screen widgets.</li></ul>",
                 "<h2>Where the data comes from</h2>",
                 f"<p>{SOURCES} The forecast also uses wholesale prices from the "
                 '<a href="https://www.aip.com.au/pricing/terminal-gate-prices" rel="noopener">Australian Institute of Petroleum</a>, oil prices from the '
@@ -1771,7 +1782,7 @@ class Site:
                 "<p>Prices are the stations’ own reports, read several times a day, so they can be a few hours old; always check the board before you fill. "
                 "Forecasts are estimates for planning, not financial advice, and every call Bowser makes is scored in public a week later.</p>",
                 "<h2>Not to be confused with</h2>",
-                "<p>Check Bowser has no iPhone app and no paid tier: everything is free. The Android app is being tested on Google Play. It is not connected to other fuel apps with Bowser in the name, such as BOWSER Fuel Intelligence on Apple’s App Store or SA Bowser, and it covers NSW and the ACT only, not other states.</p>",
+                f"<p>{NOT_CONFUSED}</p>",
                 "<h2>Contact</h2>",
                 f"<p>Found a wrong price or a bug, or have a question? Email {CONTACT}.</p>"]
         self.page("about/", "about", "/about/", "About Check Bowser: Sydney, NSW and ACT fuel prices",
@@ -1829,7 +1840,7 @@ class Site:
                 "<li><b>Google Maps</b> draws the Stations map on Android, so Google receives the area shown on the map and the usual technical details "
                 "of the request, under <a href=\"https://policies.google.com/privacy\" rel=\"noopener\">Google’s privacy policy</a>. On iPhone the map is Apple Maps.</li>"
                 "<li>Your maps app, if you tap Directions.</li>"
-                "<li><b>Google Play</b>, which installs and updates the app under Google’s own terms.</li></ul>"
+                f'<li><b>Google Play</b> (<a href="{esc(PLAY_URL)}" rel="noopener">Bowser’s listing</a>), which installs and updates the app under Google’s own terms.</li></ul>'
                 "<p>Each sees your IP address, as any internet request does.</p>",
                 "<h3>Deleting your data</h3>"
                 "<p>Uninstalling Bowser deletes everything it stored on your phone. Bowser holds nothing that identifies you, so there is no account to close. "
@@ -2468,7 +2479,7 @@ class Site:
             ("<b>Bowser</b> (this site)", "An independent project", "NSW FuelCheck, read several times a day",
              f'Yes, for Sydney only: a daily call for each fuel and each station, with a <a href="{up}fuel-price-forecast/accuracy/">public track record</a>'
              if self.has_acc else "Yes, for Sydney only: a daily call for each fuel and each station",
-             "Website; Android app in testing", "Free, no ads"),
+             f'Website, <a href="{play_href("apps")}" rel="noopener" data-cta="apps-play">Android</a>', "Free, no ads"),
             (ext("https://www.fuelcheck.nsw.gov.au/", "NSW FuelCheck"), "NSW Government",
              "Its own: stations must report their prices to it", "No. Shows which day of the week has been cheapest", "Website, iPhone, Android", "Free"),
             (ext("https://www.petrolspy.com.au/", "PetrolSpy"), "Pinecone Software", "NSW FuelCheck, plus reports from users",
@@ -2558,7 +2569,7 @@ class Site:
                  + "service stations" + (f" (including {len(self.act):,} ACT stations that report to NSW FuelCheck)" if self.act else "")
                  + ", taken from the NSW Government's FuelCheck service, and adds a forecast for Sydney only that says whether to fill up now or wait. "
                  "Pages are rebuilt about five times a day. Bowser is not affiliated with the NSW Government or any fuel retailer.", "",
-                 "Not to be confused with: " + "Check Bowser has no iPhone app and no paid tier: everything is free. The Android app is being tested on Google Play. It is not connected to other fuel apps with Bowser in the name, such as BOWSER Fuel Intelligence on Apple's App Store or SA Bowser, and it covers NSW and the ACT only, not other states.", "",
+                 "Not to be confused with: " + NOT_CONFUSED, "",
                  f"## Today ({self.day})", ""]
         for f in FUELS:
             if f not in self.live: continue
@@ -2572,6 +2583,7 @@ class Site:
                   f"- [Fuel prices today]({u}/fuel-prices/): the cheapest stations in Sydney, each region outside it, and a link to every suburb.",
                   f"- [The Sydney petrol price cycle]({u}/petrol-price-cycle/): how the cycle works, how long it is each year, and where it is now.",
                   f"- [Bowser and NSW FuelCheck]({u}/nsw-fuelcheck/): what FuelCheck is and what Bowser adds to it.",
+                  f"- [Bowser for Android on Google Play]({PLAY_URL}): the same call and prices as this site, with an alert before Sydney prices jump and home-screen widgets. Free, no account, no ads.",
                   f"- [Fuel price apps for NSW compared]({u}/fuel-price-apps-nsw/): NSW FuelCheck, PetrolSpy, Fuel Map, My 7-Eleven, PetrolPulse, Fuel Daddy and Bowser: where their prices come from and which ones forecast.",
                   *([f"- [How accurate the forecast is]({u}/fuel-price-forecast/accuracy/): the fill-or-wait call replayed on every day since 2021, live calls, and the error against assuming no change."] if self.has_acc else []),
                   *([f"- [Weekly outlooks]({u}/fuel-price-forecast/weekly/): each week's saved forecast for every fuel (normally Monday's), and how it turned out a week and two weeks later."] if any(w.get("done") for w in self.weeks) else []),
@@ -2685,13 +2697,16 @@ def home_head(stations, forecast, site=SITE, og="og.png"):
     if len(desc) > 155: desc = f"{lead}. Prices at {n:,} {'NSW and ACT' if wide else 'Sydney'} stations."   # the longest call with a 4-digit count
     area = {"areaServed": STATES} if wide else {}
     org = {"@type": "Organization", "@id": site + "/#org", "name": "Bowser", "alternateName": ["Check Bowser", "checkbowser"],
-           "disambiguatingDescription": "The free NSW and ACT fuel price site at checkbowser.app. No iPhone app or paid tier; not connected to BOWSER Fuel Intelligence or SA Bowser.", "url": site + "/", "logo": site + "/apple-touch-icon.png", **area}
+           "disambiguatingDescription": "The free NSW and ACT fuel price site at checkbowser.app, and its Android app. No iPhone app or paid tier; not connected to BOWSER Fuel Intelligence or SA Bowser.",
+           "url": site + "/", "logo": site + "/apple-touch-icon.png", "sameAs": [PLAY_URL], **area}
     ld = {"@context": "https://schema.org", "@graph": [
         org, {"@type": "WebSite", "@id": site + "/#site", "name": "Check Bowser", "alternateName": ["Bowser", "checkbowser", "checkbowser.app"], "url": site + "/",
               "inLanguage": "en-AU", "publisher": {"@id": site + "/#org"}, "description": "Fuel prices at every NSW and ACT station that reports to NSW FuelCheck, and a Sydney forecast of when to fill up." if wide
               else "Sydney fuel prices today, the cheapest stations near you and a forecast of when to fill up."},
-        {"@type": "WebApplication", "name": "Bowser", "url": site + "/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", **area,
-         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "AUD"}, "publisher": {"@id": site + "/#org"}}]}
+        {"@type": "WebApplication", "name": "Bowser", "url": site + "/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any",
+         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "AUD", **area}, "publisher": {"@id": site + "/#org"}},
+        {"@type": "MobileApplication", "name": "Bowser", "url": PLAY_URL, "installUrl": PLAY_URL, "applicationCategory": "UtilitiesApplication",
+         "operatingSystem": "Android", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "AUD", **area}, "publisher": {"@id": site + "/#org"}}]}
     alt = f"Bowser: {v}. {NAME[r['fuel']]} in Sydney, {c1(r['now'])}c/L on {day}" if v else "Bowser: fill up now, or wait?"   # the image's words
     return "\n".join([
         f"<title>{esc(title)}</title>", f'<meta name="description" content="{esc(desc)}">', f'<link rel="canonical" href="{site}/">',

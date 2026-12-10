@@ -2,6 +2,18 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`)
+
+The owner: "With the app now being available, link it to our website and have a link to the app also." The Play listing is public (10+ downloads, updated 10 Dec) and already names checkbowser.app as its website; the site still said the Android app was "being tested".
+- **Dashboard** (`template.html`): one quiet line under "Why we think this": "On Android? Get the Bowser app: an alert before Sydney prices jump, and today’s call on your home screen. Free on Google Play." It names what the app adds over the page. Hidden on iPhone and iPad, which have no Bowser app; the footer also has "Bowser for Android, free on Google Play" for everyone.
+- **Station share page** (`share.html`): "No Bowser yet? Get it free on Google Play (Android)." below the buttons, for people a station was shared with; it also shows while loading and when the station isn't found. Hidden on iPhone and iPad.
+- **Search pages** (`seo_pages.py`): "Android app (Google Play)" in every page's footer; About lists the app under "What’s here" and its "Not to be confused with" line now says "The Android app is on Google Play" (one constant, `NOT_CONFUSED`, shared with llms.txt); the app comparison's platforms for Bowser read "Website, Android" with Android linked (`APPS_CHECKED` is unchanged: that date is for the other apps' facts); the privacy page links the listing where it names Google Play; llms.txt lists the app under Main pages.
+- **Structured data:** the dashboard's Organization has `sameAs` [the listing] (HANDOFF's open item) and says it has an Android app; a `MobileApplication` (Android, free) sits beside the `WebApplication`. `areaServed` moved into each app's `offers` (schema.org has it on Offer, not on an application). Neither app entry has ratings, so neither is a Google rich result; no ratings are made up.
+- **Links a visitor follows** carry `utm_source=checkbowser.app&utm_medium=website&utm_campaign=<place>`, so Play Console's acquisition report can show installs from the site; structured data uses the bare listing address (`seo_pages.PLAY_URL`).
+- **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` with place on the dashboard, `share_page.get_app`, and `seo.cta` values `footer-play`, `about-play`, `apps-play`. No other property.
+- **App** (More → About): "Website: checkbowser.app" under the Bowser name and version. JS only, so it ships as an OTA at runtime 1.1.1 on merge: sideloaded 1.1.1 at once, Play installs once their version in production is 1.1.1.
+- **Tests:** `test_seo_pages.py` `test_google_play_links`: the footer, About, comparison, privacy and llms.txt links, the same tagged address in `template.html` and `share.html`, `sameAs` and the `MobileApplication`, and no "being tested" or "in testing" left on any page.
+
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
 The owner asked for it: premium diesel was folded into Diesel, but not every diesel station sells premium diesel. Since 25 Nov (PR #62) a station whose only diesel is premium diesel (FuelCheck `PDL`) showed it as its Diesel, tagged "Premium". On 8 Dec, of the 856 Sydney stations under Diesel, 262 list regular diesel and 594 only premium diesel; 687 list premium diesel (93 list both).
