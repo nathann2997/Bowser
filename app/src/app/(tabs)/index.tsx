@@ -114,7 +114,7 @@ export default function Today() {
           </Section>
 
           <Section
-            title={`Cheapest ${s.fuel === 'PDL' ? 'premium diesel' : shortFuel(s.fuel)} near ${home && !home.gps ? home.label.replace(/\s\d{4}$/, '') : 'you'}`}   // the suburb without its postcode: one line
+            title={`Cheapest ${shortFuel(s.fuel)} near ${home && !home.gps ? home.label.replace(/\s\d{4}$/, '') : 'you'}`}   // the suburb without its postcode: one line
             action={home ? { label: 'See all →', onPress: () => router.navigate('/stations') } : undefined}>
             {!sq.data ? (
               <Loading error={sq.error} onRetry={() => sq.refetch()} />
@@ -153,7 +153,7 @@ export default function Today() {
               <Fact k="Chance of a 5c+ jump this week" v={`${jumpRisk(r).pct}% (${jumpRisk(r).label.toLowerCase()})`} />
               {/* premium diesel: its own cheapest 10% (stations.json), never diesel's beside premium prices; none without it */}
               {s.fuel === 'PDL' ? (
-                typeof pdl10 === 'number' ? <Fact k="Cheapest 10% of Sydney premium diesel" v={`${pdl10.toFixed(1)}c`} /> : null
+                typeof pdl10 === 'number' ? <Fact k="Cheapest 10% of Sydney Premium Diesel" v={`${pdl10.toFixed(1)}c`} /> : null
               ) : (
                 <Fact k="Cheapest 10% of Sydney stations" v={`${r.p10.toFixed(1)}c`} />
               )}
@@ -182,10 +182,10 @@ function BorrowedNote({ med, diesel }: { med: number | undefined; diesel: number
   const gap = med != null ? med - diesel : null;
   return (
     <Card style={{ gap: Spacing.one }}>
-      <T color={c.fg2}>Premium diesel has no Sydney forecast of its own. It moves with diesel, so this outlook is diesel’s.</T>
+      <T color={c.fg2}>Premium Diesel has no Sydney forecast of its own. It moves with diesel, so this outlook is diesel’s.</T>
       {med != null && gap != null ? (
         <T kind="small" color={c.fg2}>
-          Premium diesel in Sydney today: {med.toFixed(1)}c median
+          Premium Diesel in Sydney today: {med.toFixed(1)}c median
           {Math.abs(gap) >= 0.5 ? ` (about ${Math.abs(gap).toFixed(0)}c ${gap > 0 ? 'above' : 'below'} diesel)` : ''}.
         </T>
       ) : null}

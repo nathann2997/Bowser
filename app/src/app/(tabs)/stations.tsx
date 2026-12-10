@@ -76,7 +76,7 @@ export default function Stations() {
   // Diesel is regular diesel only since the split (lib/diesel.ts), so most 7-Elevens and BPs aren't in its list: say how
   // many nearby list only the other kind, with a switch (and the reverse under Premium diesel)
   const other = otherDiesel(s.fuel);
-  const kind = other === 'PDL' ? 'premium' : 'regular';
+  const kind = other === 'PDL' ? 'Premium Diesel' : 'regular diesel';   // the fuel's name, or the kind of diesel
   const otherOnly = useMemo(() => {
     if (!data || !other) return 0;
     const only = data.stations.filter((x) => x.p[other]?.[0] != null && x.p[s.fuel]?.[0] == null);
@@ -253,8 +253,8 @@ export default function Stations() {
           {other && otherOnly > 0 && !s.pinnedOnly ? (
             <Pressable onPress={() => changeFuel(other, 'list_other_diesel')} accessibilityRole="button" hitSlop={6}>
               <T kind="small" color={c.fg2}>
-                {`${otherOnly} more ${home ? 'nearby ' : ''}${otherOnly === 1 ? 'sells' : 'sell'} only ${kind} diesel. `}
-                <T kind="small" color={c.link} style={{ fontWeight: '700' }}>{`Show ${kind} diesel →`}</T>
+                {`${otherOnly} more ${home ? 'nearby ' : ''}${otherOnly === 1 ? 'sells' : 'sell'} only ${kind}. `}
+                <T kind="small" color={c.link} style={{ fontWeight: '700' }}>{`Show ${kind} →`}</T>
               </T>
             </Pressable>
           ) : null}

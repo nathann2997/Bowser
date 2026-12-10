@@ -38,7 +38,7 @@ export type EventName =
   | 'app.opened'             // the one open event (PostHog's lifecycle events are off): source, cold
   | 'station.opened'         // from: list | map | fill; pinned
   | 'filters.opened'
-  | 'fuel.changed'           // fuel, source: map | list | header_chip | settings | welcome (which fuel control people use); <source>_diesel_type (the regular/premium switch), pin_switch and list_other_diesel (links to the other kind of diesel)
+  | 'fuel.changed'           // fuel, source: map | list | header_chip | settings | welcome (which fuel control people use); pin_switch and list_other_diesel (links to the other kind of diesel); <source>_diesel_type only 8-10 Dec 2026 (the regular/premium switch, replaced by a Premium diesel segment)
   | 'map.cheapest_opened'    // the "Cheapest in view" bar on the map was tapped
   | 'analytics.internal';    // this phone marked (or unmarked) as the owner's/a tester's own
 

@@ -7,7 +7,7 @@ import { alertPlan } from '../alerts';
 import { liveFor, marketFuel, otherDiesel, sydneyMedian, unmergeDetail, unmergeStations } from '../diesel';
 import { dropOf, dropText, type Drop } from '../drops';
 import type { Fill } from '../fills';
-import { fuelName, FUELS, shortFuel } from '../format';
+import { BAR_FUELS, fuelName, FUELS, segmentsFit, shortFuel, splitsAWord } from '../format';
 import { fillSaving } from '../savings';
 import type { Forecast, History, LiveRow, Station, StationDetail, StationPrice, Stations } from '../types';
 import fixture from './forecast.fixture.json';
@@ -24,12 +24,39 @@ const SYD = { PDL: { now: 286.9, p10: 279.9, p90: 295.9, n: 687, market: 'DL' as
 describe('premium diesel is its own fuel', () => {
   it('is listed after Diesel, by its full name', () => {
     expect(FUELS.map(([f]) => f)).toEqual(['U91', 'E10', 'P95', 'P98', 'DL', 'PDL']);
-    expect(fuelName('PDL')).toBe('Premium diesel');
-    expect(shortFuel('PDL')).toBe('Premium diesel');
+    expect(fuelName('PDL')).toBe('Premium Diesel');
+    expect(shortFuel('PDL')).toBe('Premium Diesel');
     expect(shortFuel('DL')).toBe('Diesel');
     expect(otherDiesel('DL')).toBe('PDL');
     expect(otherDiesel('PDL')).toBe('DL');
     expect(otherDiesel('U91')).toBeNull();
+  });
+
+  it('is one tap on the fuel bar, a segment of its own (2026-12-10), not behind a switch under Diesel', () => {
+    expect(BAR_FUELS).toEqual([['U91', 'U91'], ['E10', 'E10'], ['P95', 'P95'], ['P98', 'P98'], ['DL', 'Diesel'], ['PDL', 'Premium Diesel']]);
+    // Only the two-word name may wrap in a narrow bar (ui.tsx Segmented `fill`): every other name is one word
+    expect(BAR_FUELS.filter(([, l]) => l.includes(' ')).map(([f]) => f)).toEqual(['PDL']);
+  });
+
+  it('fits the six fuels on one row only where Premium Diesel can wrap whole: else the bar takes two rows', () => {
+    const names = BAR_FUELS.map(([, l]) => l);
+    expect(segmentsFit(names, 328)).toBe(true);           // the fuel bar on a 360 dp phone
+    expect(segmentsFit(names, 296)).toBe(false);          // the picker in a card on a 360 dp phone ("Pre/mi…" in one row)
+    expect(segmentsFit(names, 328, 1.15)).toBe(false);    // 360 dp with larger text
+    expect(segmentsFit(names, 345, 1.15)).toBe(true);     // 393 dp with larger text
+    expect(segmentsFit(names, 345, 1.3)).toBe(false);     // capped at 1.2, still too big for one row
+    expect(segmentsFit(names, 900, 2)).toBe(true);
+  });
+
+  it('knows when the bar broke a name inside a word, so it can take two rows (Android: "Premiu / m Diesel")', () => {
+    expect(splitsAWord(['Premium Diesel'], 'Premium Diesel')).toBe(false);
+    expect(splitsAWord(['Premium ', 'Diesel'], 'Premium Diesel')).toBe(false);   // two whole words, two lines: fine
+    expect(splitsAWord(['Premiu', 'm Diesel'], 'Premium Diesel')).toBe(true);
+    expect(splitsAWord(['Premium Di', 'esel'], 'Premium Diesel')).toBe(true);
+    expect(splitsAWord(['Premiu…'], 'Premium Diesel')).toBe(true);   // cut short
+    expect(splitsAWord(['Dies', 'el'], 'Diesel')).toBe(true);
+    expect(splitsAWord(['U91'], 'U91')).toBe(false);
+    expect(splitsAWord([], 'U91')).toBe(false);
   });
 
   it('shows diesel’s Sydney forecast, but compares prices with its own median, never diesel’s', () => {
@@ -146,13 +173,13 @@ describe('the widget, alerts and savings', () => {
     const pick = { id: '1', name: 'BP Ryde', price: 279.9, yours: false };
     const p = alertPlan(rising, F.asof, new Date(2026, 9, 21, 6, 0), true, { pick, fuel: 'PDL' })!;
     expect(p.body).toMatch(/^Sydney Diesel is likely to rise/);
-    expect(p.body).toContain('Your cheapest premium diesel: BP Ryde 279.9.');
+    expect(p.body).toContain('Your cheapest Premium Diesel: BP Ryde 279.9.');
     expect(alertPlan(rising, F.asof, new Date(2026, 9, 21, 6, 0), true, { pick, fuel: 'DL' })!.body).toContain('Your cheapest: BP Ryde 279.9.');
   });
 
   it('a drop alert names the fuel, and gaps premium diesel only to its own median', () => {
     const x: Drop = { id: '1', name: 'BP Ryde', price: 275.9, yours: false, why: 'low', size: 4, belowMedian: 0 };
-    expect(dropText(x, 'PDL').body).toBe('Premium diesel at your pinned station: its lowest in 30 days.');
+    expect(dropText(x, 'PDL').body).toBe('Premium Diesel at your pinned station: its lowest in 30 days.');
     expect(dropText(x, 'DL').body).toBe('Diesel at your pinned station: its lowest in 30 days.');
     const prior = Array.from({ length: 29 }, (_, i) => 284 + (i % 5));
     const s: WStation = { id: '1', n: 'BP Ryde', la: -33.8, lo: 151.1, m: 0, p: { PDL: [279.9, 0, 'ok', 'No rush', null] } };
