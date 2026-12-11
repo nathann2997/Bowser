@@ -2,7 +2,7 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`)
+## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`; **live**: PR #85 `f1750fd`)
 
 The owner: "With the app now being available, link it to our website and have a link to the app also." The Play listing is public (10+ downloads, updated 10 Dec) and already names checkbowser.app as its website; the site still said the Android app was "being tested".
 - **Dashboard** (`template.html`): one quiet line under "Why we think this": "On Android? Get the Bowser app: an alert before Sydney prices jump, and today’s call on your home screen. Free on Google Play." It names what the app adds over the page. Hidden on iPhone and iPad, which have no Bowser app; the footer also has "Bowser for Android, free on Google Play" for everyone.
@@ -13,6 +13,7 @@ The owner: "With the app now being available, link it to our website and have a 
 - **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` with place on the dashboard, `share_page.get_app`, and `seo.cta` values `footer-play`, `about-play`, `apps-play`. No other property.
 - **App** (More → About): "Website: checkbowser.app" under the Bowser name and version. JS only, so it ships as an OTA at runtime 1.1.1 on merge: sideloaded 1.1.1 at once, Play installs once their version in production is 1.1.1.
 - **Tests:** `test_seo_pages.py` `test_google_play_links`: the footer, About, comparison, privacy and llms.txt links, the same tagged address in `template.html` and `share.html`, `sameAs` and the `MobileApplication`, and no "being tested" or "in testing" left on any page.
+- **Shipped 10–11 Dec:** merged 22:31 UTC on 10 Dec (`pipeline-ci` 48663252865, `app-ci` 48663252985 both passed). OTA preview `bb9db80a` / production `d0bd9a7e` (Android update `01a2621a`), runtime 1.1.1. The 23:13 UTC `daily-forecast` slot never started, so it was dispatched by hand at 00:41 on 11 Dec (run 48683814454, on `f1750fd`), deployed 00:43. Checked live: the dashboard has both tagged links (`dashboard`, `dashboard-footer`), `sameAs` and the `MobileApplication`; About has its link and "The Android app is on Google Play"; the footer link is on /fuel-prices/ and /about/; the comparison row, the privacy link, the llms.txt line and the share page's link (`share`) are there; the listing answers 200. Not yet checked on a phone.
 
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
