@@ -249,3 +249,8 @@ date,fuel,cls,head,now,d3,d7,p_jump7
 2026-12-11,P95,flat,No rush either way,211.4,0.3,0.8,0.23
 2026-12-11,P98,flat,No rush either way,217.9,0.6,0.8,0.3
 2026-12-11,DL,flat,No rush either way,243.9,-0.8,-1.0,0.03
+2026-12-12,U91,up,Fill up today,191.9,0.1,3.1,0.59
+2026-12-12,E10,up,Fill up today,189.9,0.3,3.7,0.62
+2026-12-12,P95,up,Fill up this week,209.9,-1.2,0.0,0.45
+2026-12-12,P98,up,Fill up this week,217.9,0.1,1.5,0.39
+2026-12-12,DL,flat,No rush either way,243.9,-1.3,-2.2,0.03
