@@ -181,6 +181,7 @@ Newest first. Each item has its CHANGELOG entry of the same name for details.
 - Web dashboard pins are keyed name|postcode|lat|lon (the dashboard data has no station codes), so they don't sync with the app. If `build.py` ever adds codes, switch the key to them.
 - The owner has two Expo accounts (nathann97 and nathannguy); the project lives on nathann97.
 - `docs/brand/render-brand.mjs` is a design tool (needs Chrome), rerun only when the logo changes; it isn't part of any pipeline.
+- **Impeccable design briefs:** two copies of the product record. `docs/PRODUCT.md` says platform `android` (the app, and any run without a target) and `sydney/PRODUCT.md` says `web` (the website); they differ only in Platform and their first paragraph, so change both together. The app's copy is not under `app/` because any `app/**` change merged to `main` ships an OTA. The app keeps Bowser's own design language, not Material: Android guidance means system Back, insets, text size, TalkBack and 48 dp targets. `impeccable doctor` reports DESIGN.md's repo-root paths (`app/src/...`, `sydney/pipeline/...`) as missing because it reads them from `docs/`: the files exist, so ignore that finding.
 
 ## Open risks
 - **Widget library:** `react-native-android-widget` has open issues.

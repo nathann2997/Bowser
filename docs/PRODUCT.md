@@ -2,11 +2,13 @@
 
 <!-- impeccable:product-schema 1 -->
 
+Two copies of this record, because Impeccable reads one per project and a record holds one platform: this one (`docs/PRODUCT.md`, platform `android`) covers the Android app and anything run without a target; `sydney/PRODUCT.md` (platform `web`) covers the website (`sydney/`). They differ only in Platform and this paragraph, so change both together. Web design work names a `sydney/...` file as its target; run with no target, Impeccable reads `docs/PRODUCT.md`.
+
 Written 2026-11-24 from the repo's recorded owner decisions (`docs/HANDOFF.md` "Product decisions", `docs/DESIGN.md`, `docs/PLAY_STORE.md`, `CHANGELOG.md`) and user feedback relayed by the owner, not from a fresh interview: the owner asked for it to be built and has delegated UX calls. Facts marked *(inferred)* come from the code or docs rather than an owner statement; correct them here.
 
 ## Platform
 
-web
+android
 
 ## Users
 
@@ -25,6 +27,7 @@ A forecast of the Sydney fuel price cycle (fill now / wait, with a 1–14 day ou
 ## Operating Context
 
 - Two surfaces, one brand and one data API: an Android app (Expo / React Native, public on Google Play since December 2026; iOS builds but isn't distributed) that renders Bowser's own design language rather than Material, and the web dashboard at https://checkbowser.app with about 3,500 static search pages. The web is not a wrapper of the app.
+- For the app, Android guidance means the behaviour Android users expect of any app: the system Back gesture, edge-to-edge insets, the system text size, TalkBack, 48 dp touch targets. It does not mean Material components or wallpaper (Dynamic Color) colours: apart from the system tab bar, the app keeps Bowser's own components and the amber-on-ink brand. *(UX call, 2026-12-15)*
 - Phone first, outdoors and in cars: glanceable, one hand, sometimes bright sun or at night.
 - Entry points: the app's Today and Stations (map first) tabs, the Android widget, shared links (`/s/` share page, social previews), search pages per suburb, station, region and brand.
 - Data refreshes five times a day on GitHub Actions; nothing runs on a laptop. App JS changes ship as OTA updates.

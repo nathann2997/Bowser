@@ -2,6 +2,16 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
+
+The owner asked for Impeccable's doctor check on both the website and the app, then approved splitting the product record so each gets its own platform.
+- **What was wrong:** one product record (`docs/PRODUCT.md`) said platform `web` for the whole repo, so every Impeccable review of the app used web rules and never loaded its Android guidance (system Back, insets, the system text size, TalkBack, 48 dp touch targets). That is the class of bug users just reported (text not fitting at large text sizes, PR #91).
+- **The split:** `docs/PRODUCT.md` now says `android` and covers the app and any run without a target; a copy at `sydney/PRODUCT.md` says `web` and covers the website. Impeccable reads one record per project and a record holds one platform. The copies differ only in Platform and their first paragraph, which points at the other copy. Checked with `impeccable context`: `sydney/pipeline/template.html` resolves to the site copy (web, no Android guidance); `app/src/components/station-map.tsx` resolves to `docs/PRODUCT.md` (android, Android guidance loaded); `doctor` raises no schema finding on either.
+- **Why the app's copy isn't in `app/`:** the owner approved `app/PRODUCT.md`, but any `app/**` change merged to `main` makes `app-ci` ship an OTA to every phone (preview and production), which a design note doesn't justify. `sydney/` changes only run `pipeline-ci`, which deploys nothing, and `daily.yml` takes its code only from `sydney/pipeline/`. Same result, nothing ships.
+- **Brand over Material (UX call):** Impeccable's Android guidance prescribes Material 3 components and wallpaper colours; the record already says the app "renders Bowser's own design language rather than Material". One added Operating Context line says Android guidance means OS behaviour, not Material components or Dynamic Color, so a future review doesn't undo the 2026-11-24 brand pass.
+- **DESIGN.md:** the colour-roles line names its files in full (`app/src/constants/theme.ts`, `sydney/pipeline/template.html`). `doctor` now lists them, with `app/src/lib/outlook.ts` and `app/src/lib/copy.ts`, as missing: it resolves paths from `docs/`, and all four exist from the repo root. Writing them in full adds `sydney/pipeline/template.html` to that list; left as is rather than writing `../` paths for the tool.
+- **Not done:** compacting DESIGN.md (the doctor's map would be a single line pointing at HANDOFF.md, losing the detail) and adding colour, type and component sections (`/impeccable document`, when design work next needs them).
+
 ## 2026-12-14 — A Google Play banner at the top of the dashboard (branch `site/play-banner`)
 
 The owner: "add it in as a banner at the top of the page, with the logo of get it now on google play store".
