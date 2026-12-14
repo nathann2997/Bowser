@@ -2,6 +2,38 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-14 — Launch plan revised: the five best subs first, Play already live (branch `docs/launch-plan`; docs only)
+
+The owner named the best subreddits for views and engagement: r/CostOfLivingAU, r/econometrics, r/NorthernRivers, r/MidNorthCoastNSW and r/bluemountains. Bowser has also been public on Google Play since about 10 Dec (PRs #85 and #89), which the 11 Dec plan didn't know.
+- **`docs/LAUNCH.md`, What worked:** each of the five, what it led with and how its claim held up (checked 14 Dec):
+  - bluemountains' and CostOfLivingAU's calls scored right (−7.9c, −8.7c);
+  - econometrics' question became the pipeline's Gerrity skill score (0.73 over 2021–26, 0.48 over the last year; in `track.json`, not on a page).
+- **Why they worked:** small communities nobody else serves this to, something local and specific first, short and actionable, a call or a question people could check or answer.
+- **Follow-ups that aren't reposts**, from 28 days of station files (17 Nov–14 Dec, the cheapest U91 per town per day):
+  - Ballina dearer than Lismore on 28 of 28 days (6.3c on average);
+  - Tweed's cheapest under Lismore's every day (19.5c); median against median, Tweed sat about level with Sydney;
+  - Bonny Hills under Port Macquarie's cheapest on 27 of 28 days (3.7c) and under Coffs's every day (6.0c);
+  - Katoomba dearer than Penrith/Jamisontown on 28 of 28 days (13.0c);
+  - plus an out-of-sample testing question for r/econometrics and an update comment for r/CostOfLivingAU.
+- **Subs like the five** (research, 14 Dec):
+  - r/povertyaus, r/learnmachinelearning, r/Penrith (check it wasn't posted in November), r/statistics, r/academiceconomics, r/AUfrugal and r/aus;
+  - drafts for four of them: r/povertyaus, r/learnmachinelearning, r/statistics, r/Penrith;
+  - a regional template and each region's median against Sydney, because Subriff can't see subs under about 5,000 members.
+- **Play is live:** the before-you-apply steps, the production form drafts and the launch-day site changes are gone (done by PRs #85 and #89). The roundup emails, the NSW API showcase and r/droidappshowcase move to this week.
+  - Open: check which version is in production (it must be 1.1.1 or later).
+- **Numbers moved to 14 Dec:**
+  - day 90; about a 41% jump chance; call "fill up this week"; margin 1.7c against 12c;
+  - about 198c expected on Christmas Day;
+  - live record 46 scored, 35 right, 9 close, 2 wrong, with the first live Fill call (6 Dec) scored right.
+- **QA audit** (subagent, read-only) recomputed the month figures from the station files and judged the method sound.
+  - The station history is FuelCheck's end-of-day price. The longest unchanged run behind any day's low is 16 days, and it is FuelCheck's own.
+  - Fixed:
+    - Tweed was claimed to be "under Sydney all month": its cheapest station against Sydney's median, not like with like;
+    - Penrith's cheapest is 7-Eleven Penrith South (185.9c), not Jamisontown, and the r/Penrith draft now stays within its "keep it local" rule;
+    - the skill scores aren't on the linked page;
+    - "every day" wording that read as a fixed gap;
+    - text repeated across drafts.
+
 ## 2026-12-11 — Launch plan for Google Play production, and content for the jump window (branch `docs/launch-plan`; docs only)
 
 The owner asked for the production launch's strategy, plan and content, with research on where to post and what worked before.

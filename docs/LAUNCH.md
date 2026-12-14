@@ -1,197 +1,226 @@
-# Launch plan: Check Bowser goes public on Google Play (written 2026-12-11)
+# Launch plan: Check Bowser on Google Play (written 2026-12-11, revised 2026-12-14)
 
-Strategy, plan and ready-to-post content for the production launch. Nothing here was posted or sent: everything that speaks for Bowser in public is the owner's to send (`docs/OUTREACH.md`). Numbers marked **[11 Dec]** are from the live site that day. Refresh them from the page named beside them on the day you post. The site rebuilds five times a day.
+Strategy, plan and ready-to-post content for the launch. Nothing here was posted or sent: everything that speaks for Bowser in public is the owner's to send (`docs/OUTREACH.md`). Numbers marked **[14 Dec]** are from the live site that day. Refresh them from the page named beside them on the day you post. The site rebuilds five times a day.
 
-## Where things stand (11 Dec)
+## Where things stand (14 Dec)
 
-- **Play:** 1.0.1 is in the closed test. 1.1.1 (versionCode 12) is an internal-track draft that hasn't been rolled out or checked on a phone (HANDOFF → Owner to do). Production needs 12+ testers opted in for 14 days in a row, then "Apply for production" in Play Console. Google's review usually takes up to about a week.
-- **Google search has stopped sending people.** Impressions ran at about 150 a day from 18 to 24 Nov and have been 0 to 16 a day since the November core update (25 Nov). Only the homepage is indexed. `/fuel-price-forecast/` and `/petrol-prices-christmas/` are "crawled, currently not indexed". The December core update was announced on 24 Nov and hadn't started by 8 Dec. Until it finishes, more pages or rewrites won't move search (`docs/SEO.md`). **Links and people talking about Check Bowser are what move it.**
-- **Visitors:** a floor of 1 to 13 real web visitors a day since 27 Nov (PostHog). App installs active each week went 23 (week of 16 Nov) → 22 → 16 → 7 (week of 7 Dec).
+- **Bowser is public on Google Play** (production since about 10 Dec; the listing showed 10+ downloads on 11 Dec). The site and the app link to each other (PR #85, 11 Dec), and the dashboard has a Google Play banner (PR #89, 14 Dec). Still open:
+  - "point testers at Play" (`app_release.json`, `PLAY_PUBLIC`), when the owner asks;
+  - which version is in production. Check Play Console: it must be 1.1.1 or later, or the updates since 24 Nov (premium diesel, the fuel bar, the map changes) don't reach Play installs.
+- **The cycle (the news hook):** day 90 since the last jump. The cycle page still reads "A jump looks likely soon" (about a 41% chance of a 5c-plus jump within a week), and the call is "fill up this week" [14 Dec]. The first live Fill call (6 Dec, "fill up this week") scored **right**. Live record since 22 Oct: 46 scored, 35 right, 9 close, 2 wrong.
+- **Google search has stopped sending people.** Impressions ran at about 150 a day from 18 to 24 Nov and have been 0 to 16 a day since the November core update (25 Nov). Only the homepage is indexed (`/fuel-price-forecast/` and `/petrol-prices-christmas/` are "crawled, currently not indexed", 11 Dec). The December core update was announced on 24 Nov and hadn't started by 8 Dec. Until it finishes, more pages or rewrites won't move search (`docs/SEO.md`). **Links and people talking about Check Bowser are what move it.**
+- **Visitors:** a floor of 1 to 13 real web visitors a day from 27 Nov (PostHog). Weekly active app installs went 23 (week of 16 Nov) → 22 → 16 → 7 (week of 7 Dec).
 
 ## What worked before (evidence)
 
-| When | What happened | Result |
+**The owner's ranking (14 Dec):** the best subreddits for views and engagement were **r/CostOfLivingAU, r/econometrics, r/NorthernRivers, r/MidNorthCoastNSW and r/bluemountains**. Each made a claim that can now be checked, and they held up:
+
+| Sub (posted) | What it led with | How it held up (checked 14 Dec) |
 |---|---|---|
-| 18–19 Nov | Many local NSW subreddits on 18 Nov (owner: "posted in them all"), then r/AusEcon and r/bluemountains | Reddit referrals on 18–25 Nov, peaking at 7 people a day (web and Reddit app). 9 app installs on 19 Nov, the best day so far. Owner: AusEcon and bluemountains "did really well". |
-| 19–25 Nov | Instagram and Facebook shares (owner's own) | 1 to 3 people a day from `l.instagram.com`, `m.facebook.com` and `l.facebook.com`. Small but steady. |
-| 24 Nov | Something that sent 23 phone visitors with no referrer (a group chat or a message, most likely) | The best web day so far. **Owner: what was it?** |
-| 19–25 Nov | Closed-test recruiting plus the posts | 38 new installs in 7 days, mostly 1.0.0/1.0.1 |
-| 25 Nov on | No new posts. Google dropped the site. | Referrals near zero, installs 1 or 2 a week, weekly active installs down to 7 |
+| r/bluemountains (20 Nov) | Katoomba 16c over the Sydney median, Blaxland 10c, Penrith 5c; the Sydney forecast said "wait, about 8c lower in a week" | The call scored right (down 7.9c). Over 28 days (17 Nov–14 Dec), Katoomba's cheapest U91 was dearer than Penrith/Jamisontown's every day, by 13c on average (8–18c). |
+| r/NorthernRivers (19–20 Nov) | "Ballina's paying 10c more than Lismore today" (or the Lismore-against-Sydney version) | Ballina's cheapest was dearer than Lismore's on all 28 days, by 6.3c on average (2–10c). New: Tweed's cheapest was under Lismore's every day, by 19.5c on average (median against median, Tweed sat about level with Sydney). |
+| r/MidNorthCoastNSW (19–20 Nov) | Bonny Hills at Sydney prices; Port Macquarie and Coffs 8–9c over | Bonny Hills was under Port Macquarie's cheapest on 27 of 28 days (3.7c on average), and under Coffs's every day (6.0c). |
+| r/econometrics (about 20 Nov) | A question: "picking an honest baseline for a fill-now-or-wait call" (best constant call, MAE against no-change, a skill score for three classes?) | The pipeline now scores it in cents against always-wait (shown on the site) and with the Gerrity skill score (in `track.json` only, not on a page): 0.73 over 2021–26, 0.48 over the last 12 months. |
+| r/CostOfLivingAU (23–24 Nov) | Myth-busting: the weekday barely matters, the cycle and the station do; "keep easing about 8c, about a 7% chance of a jump" | The call scored right (down 8.7c). |
 
-**What made the good posts good:**
-- They gave each community something of its own first: the model's findings for r/AusEcon (the best predictor isn't oil, it's how spread out station prices are, and margins over wholesale), and a local price gap for r/bluemountains (Katoomba against Blaxland against Penrith). Bowser came second.
-- They were casual and first person, with honest caveats ("where it falls over: oil shocks") and one link at the end. A structured, table-heavy reply was rejected (owner, 20 Nov: "reply like how a regular person would reply on a reddit thread").
-- They made calls people could check. r/bluemountains (posted 20 Nov) said "wait if you can: the median is expected to be about 8c lower in a week", and it was: the 20 Nov call scored right, down 7.9c. Its refreshed draft also said no jump was coming soon, at 65 days, "because retail margins aren't squeezed yet"; check whether your post used that line. r/AusEcon (18 Nov) shared findings and a live scorecard ("20 calls, all wait… no better than the baseline yet"), not a call. **No jump came for three more weeks** (U91 fell from about 210c on 19 Nov to 189.9c on 2 Dec), and that is the follow-up story now.
-- Commenters said FuelCheck and PetrolSpy already show prices. **Lead with the forecast**, and say where prices alone are enough.
+Also posted, with less engagement by the owner's ranking: r/AusEcon (18 Nov; the owner had called it a success on 20 Nov), and many local subs on 18–19 Nov ("posted in them all"; exact list unconfirmed).
 
-**What didn't work:** nothing compounds yet. Each post gave a bump of about a week, and then traffic went back to near zero. Search, which should compound, collapsed. So the launch needs a **cadence** (something new to say at each cycle event) and **links that stay** (the Play listing, the NSW API showcase, app roundup articles, badge embeds, news mentions).
+**Why these five worked:**
+- **Communities nobody else serves this to.** Regional subs, where fuel costs more and the fuel apps barely talk about local gaps. A methods sub, where a real question is welcome. A cost-of-living sub, where myth-busting with numbers lands.
+- **Something specific and local, first.** "Ballina's paying 10c more than Lismore" is news to a Ballina driver; a product pitch isn't. Bowser was the footnote: "built it myself, free, no ads".
+- **Short and actionable.** Three bullet prices and "if you're going to Lismore anyway, fill there".
+- **A call or a question people could answer or check.** The econometrics post asked for advice. r/bluemountains and r/CostOfLivingAU made forecasts that came true. The regional snapshots made claims that a month of data now backs.
+- Casual and first person, with honest caveats and one link at the end. A structured, table-heavy reply was rejected (owner, 20 Nov: "reply like how a regular person would reply on a reddit thread").
 
-## Strategy
+**Other evidence:**
+- **Your own Instagram and Facebook shares** sent 1 to 3 people a day (19–25 Nov).
+- **24 Nov:** something sent 23 phone visitors with no referrer, the best web day so far. A group chat, most likely. **Owner: what was it?**
+- **19–25 Nov:** the posts plus closed-test recruiting brought 38 new installs in 7 days.
 
-1. **Start now, before Play.** The jump window is open: on 11 Dec the cycle page reads "A jump looks likely soon" (day 87 since the last jump, about a 51% chance of a 5c-plus jump within a week, call "Fill up today"). That is the trigger `docs/OUTREACH.md` set for the news pitch, and the held r/sydney, r/AussieFrugal and r/CostOfLivingAU posts. It lands two weeks before Christmas. The website is the product here; the Play link can come later.
-2. **Launch day on Play is a second, smaller wave:** app-specific channels (Android app showcases, the NSW API showcase, "best fuel app" roundups) and the people who already know Bowser.
-3. **Then one event per cycle:** the jump itself, the Christmas road trip, the January news lull, Australia Day, the 1 Feb excise change. Something new each time, never the same text twice.
-4. **Every post with a link names "Check Bowser" and checkbowser.app** (link-free comments, such as the r/sydney one, just give the numbers). The branded query has never shown in Search Console, and Google's AI Overview mixed the site up with an unrelated iOS app. People searching the name is a signal Google uses, and it fixes the mix-up.
-5. **Honesty is the brand.** Quote the replay's last 12 months (to 19 Nov: right on 68% of days against 50% for always waiting; about $1.13 a 50 L tank against filling up the day you check), not the 82% since-2021 figure, and keep it apart from the live record (since 22 Oct): Reddit already said hit rates flatter. Say "about a 51% chance", never "a jump is coming". Say the forecast is Sydney only.
+**What didn't work:** nothing compounds yet. Each post gave a bump of about a week, then traffic fell back to near zero, and search, which should compound, collapsed. So the plan needs a **cadence** (something new to say at each cycle event) and **links that stay**: the Play listing, the NSW API showcase, app roundup articles, badge embeds and news mentions.
 
-## Phase 0: now, while "A jump looks likely soon" shows (web only)
+## Strategy (revised 14 Dec)
 
-**Check before each send:** the cycle page (https://checkbowser.app/petrol-price-cycle/) still says "A jump looks likely soon". If the jump has started, skip to "After the jump" below. Refresh every **[11 Dec]** figure.
+1. **Go back to the five that worked, with something new, not a repost.** For the three regional subs, a month of local data that answers "is that gap normal?". For r/econometrics, the answer to its own question plus a harder one. For r/CostOfLivingAU, an update comment on your own thread. Post before Fri 18 Dec, when school holidays start and people drive to the coast and the mountains.
+2. **Then subs like them** (the "Subs like the five best" table below): one or two new subs a day, never the same text twice.
+3. **The jump window is still open** (day 90): send the news pitch, and post in existing threads.
+4. **Play is live, so get the lasting links:** "add us" emails to app roundups, the NSW API showcase listing, r/droidappshowcase.
+5. **One event per cycle after that:** the jump itself, the Christmas road trip, the January news lull, Australia Day, the 1 Feb excise change.
+6. **Every post with a link names "Check Bowser" and checkbowser.app** (link-free comments just give the numbers). The branded query has never shown in Search Console, and Google's AI Overview mixed the site up with an unrelated iOS app.
+7. **Honesty is the brand:**
+   - Outside Sydney, prices only: never forecast wording.
+   - Quote the replay's last 12 months (to 19 Nov: right on 68% of days against 50% for always waiting; about $1.13 a 50 L tank against filling up the day you check, as the forecast page says), and keep it apart from the live record (since 22 Oct). Don't lead with the 82% since-2021 figure; if you use it, put always-wait's 63% beside it.
+   - A jump is "about a 41% chance", never "a jump is coming".
+
+## This week: follow-ups in the five best subs
+
+**Before each one:**
+- **Reread your original post.** Every draft below assumes you posted roughly what was drafted.
+- At most one or two new posts a day across Reddit (Reddit's sitewide spam filter).
+- Refresh the **[14 Dec]** prices from the linked page.
+
+The month figures are the cheapest Unleaded 91 price in each town each day, from 17 Nov (when Bowser started keeping prices outside Sydney) to 14 Dec: 28 days, from the site's station files. They won't change, but restate the dates if you post later.
+
+### r/NorthernRivers: a new post (a month of data)
+**Title:** A month of Northern Rivers petrol prices: Ballina paid more than Lismore every single day, and Tweed averaged 20c+ less than both
+
+> Back in November I posted that Ballina was 10c dearer than Lismore one day, and I wanted to know if that's normal. So I took a month of FuelCheck prices (17 Nov to 14 Dec) and compared the cheapest unleaded in each town, day by day:
+>
+> - Ballina was dearer than Lismore on all 28 days, by about 6c on average (2c on the closest day, 10c on the widest).
+> - Tweed was cheaper than Lismore on all 28 days, by about 20c on average. Tweed's typical price is about level with Sydney's.
+> - Today [14 Dec]: Pearl Energy Tweed Heads 185.5, Astron Lismore 204.9, Metro Ballina 207.5.
+>
+> So if you're heading up to Tweed anyway, fill there. On a 50L tank today that's about $10 less than Lismore's cheapest.
+>
+> Prices only. I don't have a forecast for up here (mine only covers Sydney). Town by town: checkbowser.app/fuel-prices/northern-rivers/ (Tweed has its own page on there too. I built it, free, no ads, and it's on Android now)
+
+### r/MidNorthCoastNSW: a new post (a month of data)
+**Title:** Bonny Hills beat the cheapest servo in Port Macquarie town on 27 of the last 28 days
+
+> Last month I noticed Bonny Hills had unleaded at basically Sydney prices. A month of FuelCheck data later (17 Nov to 14 Dec, cheapest unleaded in each town each day), it's not a one-off:
+>
+> - Independent Bonny Hills was cheaper than the cheapest in Port Macquarie town on 27 of 28 days, by about 4c on average.
+> - It was cheaper than the cheapest in Coffs every single day, by about 6c.
+> - Coffs was dearer than Port on 24 of the 28 days, but only by about 2c.
+> - Today [14 Dec]: Bonny Hills 195.9 (that price hasn't moved in two weeks), Port Macquarie town's cheapest 198.9 (Independent Port Macquarie and Mobil Ocean Drive), Coffs's cheapest 201.5 (United and Mobil).
+>
+> Not a huge gap, but it's every day. Prices only, no forecast for this area (mine only does Sydney). Cheapest 20 in each area: checkbowser.app/fuel-prices/port-macquarie/ (I built it, free, no ads)
+
+### r/bluemountains: a new post (or a comment on your own thread)
+**Title:** For a month, Katoomba's cheapest unleaded was dearer than the big Jamisontown servos every day, by 13c on average
+
+> Following up on my post last month. I've now got a month of FuelCheck prices (17 Nov to 14 Dec), comparing the cheapest unleaded in Katoomba with the 7-Eleven and BP at Jamisontown each day. Katoomba was dearer on all 28 days, by 13c on average (8c to 18c). That's about $6.50 on a 50L tank.
+>
+> Today [14 Dec] it's 203.9 at EG Ampol and BP Katoomba against 194.9 at Jamisontown, and Penrith's cheapest is lower again (185.9 at 7-Eleven Penrith South).
+>
+> Last time the Sydney forecast (the mountains count as Sydney) said wait, about 8c lower in a week, and it was right. Now it's the opposite. It's been 90 days since the last price jump, the margin over wholesale is about 2c against a usual 12c, and it puts the chance of a jump within a week at about 41%. So if you're due, fill this week, ideally on the way down the hill.
+>
+> checkbowser.app/fuel-prices/katoomba-2780/ (I built it, free, no ads, Android app too)
+
+**As a comment instead** (if a second post feels too soon):
+
+> Update for anyone who saw this: the wait call held, and Sydney prices kept falling for another week and a half, down to about 190c. Katoomba's stayed dearer the whole time, 13c over the Jamisontown servos on average across the month. Now it's flipped to "fill up this week": 90 days without a jump and about a 41% chance of one within the week.
+
+### r/econometrics: a follow-up (a new post, or a comment on your thread)
+Reread the replies to your first post, and credit anyone whose suggestion you used (for example, scoring in cents against always-wait came from Reddit comments on 20 Nov).
+
+**Title:** Follow-up on scoring a three-way fill/wait petrol call: what I went with, and how would you test the live record?
+
+> A few weeks ago I asked here about an honest baseline for a daily fill-now / wait / no-rush call on Sydney petrol prices. Where I landed:
+>
+> - **A skill score.** Gerrity on the three ordered outcomes (fall of 1c or more, flat, rise of 1c or more over the next week): 0.73 over a 2021–26 walk-forward, 0.48 over the last 12 months (the cycle broke for a while in 2026).
+> - **Cents, against the best constant call.** Over the last 12 months, following the call saved about 2.3c a litre against filling up on the day you check. Always-wait came out at about −0.1c.
+>
+> Now the part I'm less sure about. Live, never-revised calls since 22 Oct: 46 scored, 35 right, 9 close, 2 wrong. But 43 of those 46 fell in one long price slide, when "wait" is the easy answer. In the backtest about a third of days are "fill" calls, so the live class balance is nothing like it. The first live "fill" call (6 Dec) was right, and more are pending.
+>
+> Each call is scored over a 7-day window, so consecutive days overlap and the errors are heavily autocorrelated. What would you use to say whether the live record beats always-wait? Block bootstrap with 7-day blocks, Diebold–Mariano on the loss differential with a HAC variance, or just wait for a few more cycles?
+>
+> Method and every live call: checkbowser.app/fuel-price-forecast/accuracy/ (the skill scores are in the site's public track.json; the page doesn't show them yet)
+
+### r/CostOfLivingAU: a comment on your own 23 Nov thread (no new post yet)
+A second post in the same sub within a month risks looking like promotion. Comment now, and save a new post for the Christmas road trip (Phase 2) if the sidebar allows it.
+
+> Update, since this was a few weeks ago: the call in the post (prices keep easing about 8c, small chance of a jump) held, and prices fell close to 9c that week. It's the other way round now. Sydney's at 90 days without a jump, margins over wholesale are very thin, and it says fill up this week (about a 41% chance of a jump within the week). If you're driving anywhere over Christmas, I'd fill before you go. Regional prices are mostly higher; around Tweed they've been about level with Sydney.
+
+## Also this week: the jump window (web only)
+
+**Check before each send:** the cycle page (https://checkbowser.app/petrol-price-cycle/) still says "A jump looks likely soon". If the jump has started, skip to "After the jump" below.
 
 ### Owner, 5 minutes: Search Console
-URL Inspection → Request indexing for `https://checkbowser.app/fuel-price-forecast/` and `https://checkbowser.app/petrol-prices-christmas/`. Both are "crawled, currently not indexed" (checked 11 Dec), and they are where the news and the posts point. The Search Console connection Claude uses is read-only, so this has to be you.
-
-### Owner, today: nudge the testers
-Weekly active installs are at 7. The production form asks about tester engagement, and a jump is the moment Bowser is most useful. Send it to the closed-test group (WhatsApp or email), from you:
-
-> Hey all, quick one. Sydney petrol hasn't had a price jump in 87 days, which is way longer than usual, and Bowser has just switched to "fill up today" for the first time since it went live. If you're due for fuel this week, open it and check before you fill. Also: if anything in the app annoys you or doesn't make sense, reply and tell me. I'm getting it ready for the public Play Store launch. Thanks for testing!
+URL Inspection → Request indexing for `https://checkbowser.app/fuel-price-forecast/` and `https://checkbowser.app/petrol-prices-christmas/`. Both were "crawled, currently not indexed" on 11 Dec, and they are where the news and the posts point. The Search Console connection Claude uses is read-only, so this has to be you.
 
 ### News pitch (owner sends from checkbowser@gmail.com)
 To motoring and consumer reporters (the list is in `docs/OUTREACH.md`; keep names and the log of who was pitched out of this repo). Send in the morning; one email per outlet.
 
-> **Subject:** Sydney petrol: 87 days without a price jump, and a forecast now says fill up before Christmas
+> **Subject:** Sydney petrol: 90 days without a price jump, and a forecast says fill up before Christmas
 >
 > Hi [name],
 >
-> Sydney's petrol price cycle has gone 87 days without a jump [11 Dec], more than twice the usual 37 and longer than any gap in Check Bowser's records back to 2019 [checked 11 Dec with the site's jump rule: the longest earlier gap was 79 days, 26 Feb to 16 May 2026]. The Unleaded 91 median slid from about 237c at the start of November to about 190c by 2 December and has held there (191.9c [11 Dec]), and margins over wholesale are down to about 3c a litre, against a usual 12c. That squeeze is what usually ends a cycle.
+> Sydney's petrol price cycle has gone 90 days without a jump [14 Dec]. That's more than twice the usual 37, and longer than any gap in Check Bowser's records back to 2019 (the longest before this was 79 days, 26 February to 16 May 2026). The Unleaded 91 median slid from about 237c at the start of November to about 190c by 2 December and has held there (190.9c [14 Dec]). Margins over wholesale are down to about 2c a litre, against a usual 12c. That squeeze is what usually ends a cycle.
 >
-> Check Bowser, an independent forecast built on the NSW Government's FuelCheck prices, now puts the chance of a 5c-plus jump within a week at about 51%, and expects about 199c by Christmas Day [11 Dec]. In 5 of the last 7 Christmas holidays, Sydney prices jumped at some point between 10 December and 10 January.
+> Check Bowser, an independent forecast built on the NSW Government's FuelCheck prices, puts the chance of a 5c-plus jump within a week at about 41%, and expects about 198c on Christmas Day [14 Dec]. In 5 of the last 7 Christmas holidays, Sydney prices jumped at some point between 10 December and 10 January.
 >
-> The cycle has been irregular this year. The ACCC noted it had mostly stopped after the February oil shock. In the last 12 months Sydney had 7 price jumps, typically 21c a litre, against about 37c in normal years [11 Dec, /petrol-price-cycle/], so the cycle is still there but its jumps have been smaller. A jump now may be smaller than the old 30c-plus ones.
+> The cycle has been irregular this year. The ACCC noted it had mostly stopped after the February oil shock. In the last 12 months Sydney had 7 price jumps, typically 21c a litre, against about 37c in normal years [14 Dec, /petrol-price-cycle/]. The cycle is still there, but the jumps have been smaller, so a jump now may be smaller than the old 30c-plus ones.
 >
-> What makes it different from "prices tipped to rise": every call is scored in public a week later. Replayed over the year to 19 November, using only what was known each day, it was right on 68% of days, against 50% for simply always waiting. Since its live calls began on 22 October it said "wait" through the whole slide: 32 of 43 right, 9 close, 2 wrong (the two days at the bottom). It first leaned to filling on 6 December ("fill up this week") and has said "fill up today" since the 9th. Those calls are scored on the 13th and 16th, right or wrong, on the site.
+> What makes it different from "prices tipped to rise" is that every call is scored in public a week later. Replayed over the year to 19 November, using only what was known each day, it was right on 68% of days, against 50% for simply always waiting. Since its live calls began on 22 October: 46 scored, 35 right, 9 close and 2 wrong. It said "wait" through the whole slide, with the two misses at the very bottom. Its first live "fill up" call, on 6 December, was right. It has said "fill up" since the 9th, and those calls are scored from the 16th, right or wrong, on the site.
 >
 > Happy to explain how the cycle works or send a chart. Today's forecast: https://checkbowser.app/fuel-price-forecast/ and the Christmas history: https://checkbowser.app/petrol-prices-christmas/
-> There's also a free badge for your site that shows where Sydney is in the cycle: https://checkbowser.app/badge/
+> It's also a free Android app now: https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast
 >
 > [Your name]
 > Check Bowser · checkbowser.app · checkbowser@gmail.com
 > It's a forecast for planning, not advice. Independent: not the NRMA or the NSW Government.
 
-### r/AusEcon: the follow-up (a comment on your own 18 Nov thread, or a new post)
-**Open your original post first and check its wording.** The draft (18 Nov) shared three findings and a live scorecard, and made no call about a jump. The update below builds on what that draft said. If you edited it before posting, match your own words. A comment on your own thread is safest; a new post only if the sub's rules allow follow-ups.
-
-**Title (if a new post):** Update on the Sydney petrol forecast I posted here last month: the margin squeeze arrived, and it's flipped to "fill"
+### r/AusEcon: a follow-up (lower priority: not in the owner's top five)
+**Open your original post first and check its wording.** The draft (18 Nov) shared three findings and a live scorecard, and made no call about a jump. Use a comment on your own thread; post only if the sub's rules allow follow-ups.
 
 > A month ago I posted my Sydney fuel price model here, with the finding that the best predictor isn't oil. It's how spread out station prices are (when the dearest stations pull well above the median, a jump is usually close), then the retail margin over terminal gate against its own past-year level. I also said the live record (20 calls, all "wait") was no better than the baseline yet. Figured I owed an update.
 >
-> Since then, no jump: U91 slid from about 210c to a low of 189.9c on 2 Dec and has sat flat around 190c since. The margin went with it. It's now about 3c over terminal gate against a typical 12c, and we're at day 87 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, Feb to May this year, during the oil shock).
+> Since then there's been no jump. U91 slid from about 210c to a low of 189.9c on 2 Dec and has sat flat around 190c since. The margin went with it: it's now about 2c over terminal gate against a typical 12c. We're at day 90 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, Feb to May this year, during the oil shock).
 >
-> So the model has flipped. It now gives about a 51% chance of a 5c+ jump within a week, and the call is "fill up". Same as before, the biggest input to the 7-day price model is the spread at the dear end, then the margin, then the last few days' momentum.
+> So the model has flipped. It gives about a 41% chance of a 5c+ jump within a week, and the call is "fill up this week". Since live calls started on 22 Oct (never edited after the fact), 35 of the 46 scored so far were right, 9 close and 2 wrong, though nearly all came during the slide, when saying wait is easy. The first "fill" call (6 Dec) was right, and more are pending. (The yearly backtest figure is now 68% vs 50% for always-wait, down from the 72% I quoted then. The year it covers has moved on, and the replay has been rerun since.)
 >
-> Live scorecard now, never revised: 43 scored, 32 right, 9 close, 2 wrong. To be fair to the skeptics, all 43 were still "wait" calls during a long slide, which is the easy part. The two misses were 2–3 Dec, right at the bottom, where it was slow to stop saying wait. The first "fill" calls were 6 Dec ("fill up this week", scored on the 13th) and "fill up today" since the 9th (scored on the 16th). I'll post the results here either way. (The yearly backtest figure is now 68% vs 50% for always-wait, down from the 72% I quoted then: the year it covers has moved on, and the replay has been rerun since.)
->
-> Everything's scored publicly if you want to check my homework: checkbowser.app/fuel-price-forecast/accuracy/
+> Everything's scored publicly: checkbowser.app/fuel-price-forecast/accuracy/
 
 **Before posting:** check `stats.margin_now` in `https://checkbowser.app/api/v1/forecast.json`, the jump chance on the cycle page (the published figure, after its floor), and that `ctx.importance_h7` (the 7-day price model's gain shares) still ranks `hi_spread` (p90 minus median) first, then `margin_vs_365`, then `mom3`.
-
-### Comment on your own r/bluemountains thread (and any 18–19 Nov post that made a call)
-A comment on your own post carries no promotion risk and rewards the people who commented. **Reread what your post said first**, then use the version that fits. Vary the wording per thread.
-
-If your post said "wait, about 8c lower in a week" (the 19 Nov draft):
-
-> Update for anyone who saw this: the wait call held. Sydney prices kept falling for about another two weeks, down to about 190c, and they've sat there since. As of today it's flipped to "fill up": about a 51% chance of a jump within the week. If you're filling up before Christmas, probably do it this week, and Penrith is still usually cheaper than up the hill.
-
-If your post also said no jump was coming soon (the refreshed paragraph, "65 days… margins aren't squeezed yet"), add:
-
-> It also said no jump yet because margins weren't squeezed. They are now: about 3c over wholesale against a usual 12c, at day 87.
 
 ### r/AussieFrugal (only with the mods' written permission)
 The rule (research, 11 Dec): "Self-promotion is explicitly forbidden unless prior permission is obtained from the Moderation team"; promoting your own site without it "will result in a ban". Send this modmail first, and post only if they say yes:
 
-> Hi mods, I built a free Sydney/NSW petrol price tracker (no ads, no account) on the NSW FuelCheck data. I'd like to share a short post on what actually saves money on fuel in Sydney: picking the station is worth about $6–7 a tank on a typical day, and timing a little. Fine to post with a link, or would you rather I leave the link out? Happy to follow whatever you prefer.
+> Hi mods, I built a free NSW petrol price tracker (no ads, no account) on the NSW FuelCheck data. I'd like to share a short post on what actually saves money on fuel: picking the station is worth about $6–7 a tank on a typical day in Sydney, and some neighbouring regional towns have been $3–6 a tank apart on average, with the same town dearer every day for a month. Fine to post with a link, or would you rather I leave it out?
 
-Lead with what saves the most, which is the station, not the day. That's honest, and it is the frugal angle.
+Lead with what saves the most, which is the station, not the day. **Title:** Where you fill matters more than when (a month of NSW servo prices)
 
-**Title:** Sydney petrol: where you fill matters more than when (but this week, both matter)
-
-> I've been building a petrol price tracker on the NSW FuelCheck data, and the most useful thing I've found is boring: picking the servo beats picking the day. The cheapest tenth of Sydney stations sit about 13c a litre under the median on a typical day, so about $6.65 on a 50L tank. Today [11 Dec] the cheapest U91 in Sydney was 170.9c (Appin and St Helens Park) against a median of 191.9c.
+> I've been tracking NSW servo prices on the FuelCheck data, and the most useful thing I've found is boring: picking the servo beats picking the day. In Sydney the cheapest tenth of stations sit about 13c a litre under the median on a typical day, about $6.65 on a 50L tank. Out of town it's even more consistent. Over the last month Katoomba's cheapest was dearer than Jamisontown's every day, by 13c on average, and Ballina's dearer than Lismore's every day, by about 6c.
 >
-> Timing is worth less most weeks, about a dollar a tank. But this week is an exception. Sydney hasn't had a price jump in 87 days (usually it's about every 37), margins over wholesale are very thin, and my forecast puts the chance of a jump within a week at about 51%. If you're due, I'd fill before the weekend.
+> Timing is worth less most weeks, about a dollar a tank. This week is an exception in Sydney: 90 days without a price jump, margins very thin, and my forecast puts a jump within a week at about 41%.
 >
-> Disclosure: I built it. It's called Check Bowser, free, no ads or account. The forecast only covers Sydney; elsewhere in NSW and the ACT it's prices only. checkbowser.app
-
-### r/CostOfLivingAU (check the sidebar first)
-Christmas framing, short.
-
-**Title:** If you're driving anywhere over Christmas: Sydney petrol is near the bottom of its cycle right now
-
-> Not financial advice, just something I've been tracking. Sydney petrol prices go in cycles: a sharp jump, then a slow slide for weeks. In 5 of the last 7 Christmas holidays there was a jump somewhere between 10 Dec and 10 Jan.
->
-> This year the cycle has gone unusually long: 87 days since the last jump [11 Dec], with U91 down from about 237c at the start of November to about 192c now, and it's been flat around 190c for a week. That usually ends with a jump, and the forecast I run puts it at about a 51% chance within a week. So if you're about to do a big drive, filling up this week is probably the cheaper bet. Fill in Sydney if you can; regional prices are usually higher.
->
-> I built the tracker (Check Bowser, free, no ads): checkbowser.app/petrol-prices-christmas/ has every Christmas since 2019 if you want to see the pattern.
+> Disclosure: I built it. It's called Check Bowser, free, no ads or account, and the forecast only covers Sydney. checkbowser.app
 
 ### r/sydney (Daily Thread comment only, no post)
 The rule: "If you have something you want to promote, you will need to have been an active member of the community." So no post with a link; a useful comment in the Daily Thread is fine.
-> Petrol PSA for the week: Sydney hasn't had a price jump in 87 days, which is very long for the cycle, and it's looking close. If you're due to fill up, sooner is probably better than later. Cheapest U91 I could see this morning was about 171c out at Appin and St Helens Park; median's about 192c.
+
+> Petrol PSA: Sydney hasn't had a price jump in 90 days, which is very long for the cycle, and margins over wholesale are very thin. If you're due to fill up before Christmas, this week is probably the time. Median U91 is about 191c.
 
 Add the link (checkbowser.app) only if someone asks where the numbers come from. Then say you built it.
 
 ### Reply template for "why is petrol so expensive / is it going up?" threads
 No link unless someone asks. In r/australia, never: its rule 11 bans posts *or comments* that promote a product.
-> We're near the bottom of the Sydney cycle right now, actually. U91's median is about 192c, down from about 237c in late October. The catch is it's been 87 days without a jump and margins over wholesale are very thin, so a jump looks fairly likely soon (I run a forecast that puts it at about 51% within a week). If you can, fill up in the next few days.
+
+> We're near the bottom of the Sydney cycle right now, actually. U91's median is about 191c, down from about 237c at the start of November. The catch is it's been 90 days without a jump and margins over wholesale are very thin, so a jump looks fairly likely soon (I run a forecast that puts it at about 41% within a week). If you can, fill up this week.
 
 ### Whirlpool (a reply in an existing Sydney price-cycle thread, Automotive › Fuel)
 Whirlpool tolerates your own project when the post adds to the discussion, not when it advertises. Join a live thread; don't start one.
 
-> Some numbers for the thread, since I've been tracking the Sydney cycle closely (disclosure: I run a forecast off the FuelCheck data, Check Bowser). We're at day 87 since the last jump on 15 Sep. The U91 median is down from about 237c in late October to about 192c, and the margin over terminal gate is about 3c against a usual 12c. Jumps this year have been smaller, 7 in the last 12 months at typically 21c against about 37c before. My model puts a 5c+ jump within a week at about 51%. Anyone seeing stations start to move yet?
+> Some numbers for the thread, since I've been tracking the Sydney cycle closely (disclosure: I run a forecast off the FuelCheck data, Check Bowser). We're at day 90 since the last jump on 15 Sep. The U91 median is down from about 237c at the start of November to about 191c, and the margin over terminal gate is about 2c against a usual 12c. Jumps this year have been smaller: 7 in the last 12 months at typically 21c, against about 37c before. My model puts a 5c+ jump within a week at about 41%. Anyone seeing stations start to move yet?
 
 ### Instagram story / Facebook / WhatsApp (your own accounts)
-These sent a steady trickle before. Use the homepage link (checkbowser.app): its preview image shows today's call. The forecast page's preview is the static logo card.
+These sent a steady trickle before. Use the homepage link (checkbowser.app): its preview image shows today's call, and the Play banner is on it.
 
-> Sydney drivers: no petrol price jump in 87 days, and Check Bowser now says fill up before a likely one 👀 checkbowser.app
+> Sydney drivers: no petrol price jump in 90 days. Check Bowser puts the chance of one this week at about 41%, so fill up this week 👀 It's on Google Play now too. checkbowser.app
 
 ### After the jump (or after a week without one)
 Post the result in the same places, either way. This is the credibility that makes the next round work.
 - **If it jumped:** "It jumped on [date], [x]c in [n] days. The 'fill up' call on [date] would have saved about $[x] on a 50L tank against waiting a week." Use the numbers on `/fuel-price-forecast/accuracy/` once the call is scored.
-- **If it didn't:** "No jump yet, so the 'fill up' calls from 6 and 9 Dec scored [close/wrong]. Here's why it's harder to call the top of a cycle than the slide." Honesty here is worth more than a win.
+- **If it didn't:** "No jump yet, so the 'fill up today' calls from 9 Dec scored [close/wrong] (the 6 Dec 'this week' call was right). Here's why the top of a cycle is harder to call than the slide." Honesty here is worth more than a win.
 
-## Phase 1: production day on Google Play
+## Play is live: the lasting links (this week too)
 
-### Before you apply for production (owner, Play Console)
-1. Roll out the 1.1.1 draft on the internal track. Phone-check it: the widget, the background refresh, and the screen turned sideways (HANDOFF → Owner to do).
-2. Promote 1.1.1 to the closed test in place of 1.0.1. **Production must be 1.1.1 or later.** Every update since 24 Nov (premium diesel, the fuel bar, the map changes) is an OTA at runtime 1.1.1, and none of them reach 1.0.1.
-3. Confirm 12+ testers have been opted in for 14 days in a row (Play Console → Dashboard shows it).
-4. Paste the production listing text (`docs/PLAY_STORE.md` → Next listing), which now names Premium diesel and Check Bowser. **Owner decision:** the Play app title. "Bowser" alone collides with other fuel apps called Bowser. "Check Bowser" matches the site's name since 8 Dec and keeps the brand rule (no descriptor after the name).
+**Already done by other sessions:**
+- links between the site and the app (PR #85);
+- `sameAs` and `MobileApplication` in the structured data (PR #85);
+- the dashboard's Play banner (PR #89).
 
-### Production access form (draft answers)
-Google's help page confirms three sections: about the closed test, about the app, and production readiness. The exact questions and character limits below come from third-party guides (unverified). Trim to the limits the form shows, and confirm every fact in brackets.
-
-**About your closed test**
-- *How did you recruit testers?* "Friends, family and colleagues who drive in Sydney, plus people who asked to try it after I shared the website in Sydney and NSW community forums. [Confirm.]"
-- *Describe the engagement you received:* "About 26 devices ran the test version (1.0.1) between its release on 20 Nov and 2 Dec, and about 20 opened the app each week at the peak. [PostHog counts Play and sideloaded installs together: check Play Console → Statistics for the closed test alone.] Testers set their area, switched fuels, used the station map, pinned stations, logged fills and turned on price alerts. (Anonymous usage counts, no personal data.)"
-- *Summarise the feedback:* "Changing fuel type was hard to find; the colours didn't match the logo; the web map was awkward with one finger; ACT drivers saw prices compared with Sydney's instead of Canberra's; link previews were cut off; logging a fill took too many taps; diesel drivers were missing stations that sell only premium diesel; and a forum reader pointed out that a hit rate flatters a 'just wait' strategy."
-- *How did you collect feedback?* "Messages and conversations with testers, comments on my forum posts, a contact email (checkbowser@gmail.com), and anonymous in-app usage events."
-
-**About your app**
-- *Intended audience:* "Adult drivers in Sydney, the rest of NSW and the ACT who want to pay less for fuel."
-- *How does it provide value?* "It tells Sydney drivers whether to fill up today or wait, from a forecast that is scored publicly every week, and shows the cheapest stations nearby across NSW and the ACT from the NSW Government's FuelCheck data. Alerts warn before prices are expected to jump. Free, with no ads and no account."
-- *Expected installs in the first year:* pick the lowest band that covers a few thousand. Past posts brought about 40 installs in a week; a public listing and the launch plan should multiply that, but not by a hundred.
-
-**Production readiness**
-- *What changed because of the test?* "A one-tap fuel bar over the map; brand colours; a one-finger map on the web; each station compared with its own region's median; link previews that fit every app; fills logged in two taps; premium diesel added and then split into its own fuel; the track record scored in dollars against always waiting; the government source link and 'not a government app' notice." Also shipped during the test, from the roadmap rather than feedback: background refresh so alerts arrive with the app closed, and landscape support (one known issue with the Stations map sideways: fix or mention it).
-- *How did you decide it's ready?* "The closed-test build ran for [n] weeks on testers' phones with [crash figure from Play Console → Android vitals]. I checked the current release on a phone (widget, alerts, background refresh, landscape), and the forecast has a public track record since 22 October." Only send this once the phone check in step 1 is done.
-
-### What's new (release notes, 500 max)
-> Bowser is now on Google Play. Today's call for Sydney (fill up or wait), the cheapest stations near you across NSW and the ACT, alerts before prices are expected to jump, home-screen widgets, and a public track record of every call. New during the test: a one-tap fuel bar, Premium diesel as its own fuel, quicker fill logging and a cleaner map.
-
-### Launch-day site changes (a session builds these once the Play listing is public)
-Use the exact listing URL, `https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast`.
-1. A "Get it on Google Play" link: in the dashboard footer, on `/about/`, and in Check Bowser's row on `/fuel-price-apps-nsw/` (platforms: Android). No banner and no pop-up; the dashboard stays simple.
-2. Structured data: add the Play URL to the `Organization` `sameAs`. Give the `WebApplication` an `installUrl` or add a `MobileApplication` (operatingSystem Android, offers price 0, AUD). Update `llms.txt` and the About "Not to be confused with" section: Android on Google Play, still no iPhone app and no paid tier.
-3. `docs/PLAY_STORE.md` → After Bowser is live in production: `app_release.json` to the Play URL, `PLAY_PUBLIC=true`, and the legacy `ota/` notice branches.
-
-### Launch-day posts and listings
-Space these over a week: at most one or two new posts a day from your account (Reddit's sitewide spam filter, flagged on 19 Nov).
-- **NSW API showcase form:** the text is ready in `docs/OUTREACH.md` §3. Add the Play link. Send it on day 1: it's a government link and it lasts.
+Space the posts below over the week, with the follow-ups above.
+- **Owner, Play Console:** check which version is in production (1.1.1 or later, see the top of this plan).
+- **NSW API showcase form:** the text is ready in `docs/OUTREACH.md` §3. Add the Play link. It's a government link and it lasts.
 - **"Add us" emails to app roundups**, from checkbowser@gmail.com, one each (targets in the channel tables below):
 
 > **Subject:** A NSW fuel app for your roundup, with a publicly scored forecast
 >
 > Hi [name],
 >
-> I saw your [article title]. I've just launched Check Bowser on Google Play, a free NSW and ACT fuel app built on the NSW Government's FuelCheck prices. What it adds to the apps you list: it tells Sydney drivers whether to fill up today or wait, and every live call is scored publicly a week later, and replayed over the past year it was right on 68% of days, against 50% for always waiting. No ads, no account.
+> I saw your [article title]. I've just launched Check Bowser on Google Play, a free NSW and ACT fuel app built on the NSW Government's FuelCheck prices. What it adds to the apps you list: it tells Sydney drivers whether to fill up today or wait, and every live call is scored publicly a week later. Replayed over the past year, it was right on 68% of days, against 50% for always waiting. No ads, no account.
 >
 > If it's useful for a future update: https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast · website https://checkbowser.app
 >
@@ -219,12 +248,111 @@ Space these over a week: at most one or two new posts a day from your account (R
 |---|---|---|
 | The jump (any day now) | The forecast scored in public | "After the jump" above, in the same threads. A news follow-up only to reporters who replied. |
 | Mid-December | The NRMA usually issues a Christmas fuel release (it did in 2023 and 2024) | Reply with your own data the same day, in threads about the release. A reporter who covers it is a natural pitch. |
-| Fri 18 Dec to Mon 28 Dec | NSW and ACT school holidays start on 18 Dec. Christmas is a four-day weekend (Fri 25 to Mon 28; Boxing Day falls on a Saturday) | One post (a sub not yet used, Whirlpool or Facebook) on regional prices against Sydney's: "fill in Sydney before you head up the coast". Numbers from the region pages (`/fuel-prices/{region}/`). Prices only outside Sydney, no forecast wording. |
+| Fri 18 Dec to Mon 28 Dec | NSW and ACT school holidays start on 18 Dec. Christmas is a four-day weekend (Fri 25 to Mon 28; Boxing Day falls on a Saturday) | One post in a sub like the five (table below) or on Facebook: regional prices against Sydney's for the road trip ("fill in Sydney before you head up the coast; around Tweed, fill there"). Numbers from the region pages (`/fuel-prices/{region}/`). Prices only outside Sydney, no forecast wording. A Christmas post in r/CostOfLivingAU, if the sidebar allows a second post. |
 | Fri 1 to Sun 3 Jan | New Year long weekend, the drive home | Comments only, if the cycle page has news. |
-| 5–16 Jan | January news lull | A "Sydney petrol in 2026" data story: the oil shock, the excise cut, the cycle that stopped and restarted, the record gap. Pitch it as a story, not a product. **Build first:** `/petrol-price-history/` (`docs/SEO.md`, 26 Nov research) as the page it links to. That page is a link asset for years. |
+| 5–16 Jan | January news lull | A "Sydney petrol in 2026" data story: the oil shock, the excise cut, the cycle that stopped and restarted, the record gap. Pitch it as a story, not a product. **Build first:** `/petrol-price-history/` (`docs/SEO.md`, 26 Nov research) as the page it links to. That page is a link asset for years. Mid-January also brings two months of regional data: a follow-up for whichever regional subs did best. |
 | Tue 26 Jan | Australia Day, on a Tuesday, so many people take the Monday off. NSW Eastern holidays end Wed 27 Jan, Western Wed 3 Feb | Short posts and a pitch only if the cycle page says "A jump looks likely soon". Otherwise skip: no news, no post. |
 | Mon 1 Feb | Excise indexation (secondary sources say 53.7c/L since 3 Aug 2026, unverified; the February rate isn't published yet) | A page on the excise change (`docs/SEO.md`: rate from the ATO page on the day) and one pitch on what it adds at the pump. |
 | Every 4–5 weeks | Each new cycle | One new community per cycle, unique text, leading with something local or new. |
+
+## Subs like the five best (research, 14 Dec)
+
+**Sources:** a research pass on 14 Dec, using Subriff's summaries (member counts as of 12 Oct 2026). Reddit blocks automated reads, and Subriff only tracks subs above about 5,000 members. So **most small regional subs couldn't be checked from here.** r/NorthernRivers and r/MidNorthCoastNSW are below that size too, so small doesn't mean dead. When a sub last had a post is unverified everywhere: open each one logged in before you write for it.
+
+### Top picks
+
+| # | Sub | Members | Rule (quoted, or unverified) | Angle | Note |
+|---|---|---|---|---|---|
+| 1 | r/povertyaus | 23.8k | "Links to your own content are permitted as long as associations and personal gains are disclosed" (Subriff's wording: confirm in the sidebar) | Free, no ads; where and when to fill | Draft below |
+| 2 | r/learnmachinelearning | 685k | "Do share your works and achievements, but do not spam"; "at most once per week" | What a walk-forward backtest taught me | Draft below |
+| 3 | r/Penrith | 5.1k | "Keep it local (within the boundaries of Penrith City Council)" | Today's cheapest in the Penrith area; the Sydney forecast applies | **Check first whether you posted here on 18–19 Nov** (it was on that list). Draft below |
+| 4 | r/statistics | 634k | Posts need a tag such as [D] | The overlapping-window testing question | Draft below, no link |
+| 5 | r/academiceconomics | 47k | Unverified (automated summary only) | The r/econometrics follow-up, new title and text | Write it fresh if econometrics responds well |
+| 6 | r/AUfrugal | 51.6k | Rule 1: "This is not a sub to tout for business or clients" | Station choice beats timing | Mods first. It was on the 18 Nov list: check you haven't posted |
+| 7 | r/aus | 30.3k | Rule 5: "No self-advertising of your product or business", but mods may approve useful products | NSW regional price gaps | Mods first |
+| 8 | r/MachineLearning | 3.1M | "Limited self-promotion is tolerated"; [P] tag; non-arXiv link posts only at weekends | A [P] self-post on beating the no-change baseline | Strict; optional |
+
+**Not worth it:**
+- r/forecasting: about 900 members, and nothing posted since 2021–22.
+- r/Economics: original sources only.
+- r/OperationsResearch: bans self-promotion.
+- r/datascience: 1 promo post in 10.
+- r/AskStatistics: "not a place to promote other sites".
+- r/EverydayRewards: mods first, low fit.
+- r/BestAussieMarkdown: deals only.
+- Rideshare and delivery driver subs: no Australian one found, and the big ones are mostly US.
+
+### Regional subs: find them by hand, then use the template
+Search Reddit, logged in, for the towns below. Use only subs with posts in the last month. Each town has a region page with its 20 cheapest stations.
+
+Region medians for U91 on **[14 Dec]**, against Sydney's 190.9c, from `stations.json` `regions` (today's snapshot only):
+
+| Region page | Median | Against Sydney | Subs to look for |
+|---|---|---|---|
+| `/fuel-prices/nowra-and-shoalhaven/` | 191.9 | +1.0c | r/Nowra (last seen active May 2025), r/Shoalhaven, r/southcoastnsw |
+| `/fuel-prices/hunter-valley/` | 192.9 | +2.0c | r/huntervalley, r/Maitland |
+| `/fuel-prices/tweed-heads/` | 193.9 | +3.0c | r/tweedheads |
+| `/fuel-prices/wagga-wagga/` | 196.7 | +5.8c | r/WaggaWagga, r/Riverina |
+| `/fuel-prices/bathurst/`, `/fuel-prices/orange/` | 196.9, 197.5 | +6.0c, +6.6c | r/bathurst, r/OrangeNSW |
+| `/fuel-prices/goulburn/`, `/fuel-prices/southern-highlands/` | 198.9 | +8.0c | r/Goulburn, r/SouthernHighlands |
+| `/fuel-prices/tamworth/`, `/fuel-prices/dubbo/` | 199.1, 199.9 | +8.2c, +9.0c | r/Tamworth, r/Dubbo |
+| `/fuel-prices/albury/` | 200.9 | +10.0c | r/Albury, r/albury_wodonga |
+| `/fuel-prices/taree-and-forster/` | 203.5 | +12.6c | r/MidNorthCoastNSW: already used, so a comment there |
+| `/fuel-prices/armidale/`, `/fuel-prices/lithgow/`, `/fuel-prices/griffith/` | 204.9, 204.9, 205.9 | +14 to +15c | r/armidale, r/lithgow, r/Griffith |
+
+Wollongong, the Central Coast, Newcastle and Canberra have subs whose rules limit you to comments or require mods first (see the rules table below).
+
+**Template** (the shape that worked: two or three local prices, one practical line, the footnote). Open the region page, pick two neighbouring towns with a real gap, and check that their prices are fresh (the page shows each price's age):
+
+> **Title:** [Town A] vs [Town B] petrol today: [x]c apart for a [n] minute drive
+>
+> - [Town A]'s cheapest unleaded today is [price] at [station].
+> - [Town B]'s cheapest is [price] at [station].
+> - Sydney's median is [price], for comparison.
+>
+> If you're in [Town B] and heading to [Town A] anyway, fill there. That's about $[x] on a 50L tank.
+>
+> Prices only, from NSW FuelCheck. I don't have a forecast out here, just Sydney. Cheapest 20 in the area: checkbowser.app/fuel-prices/[region]/ (built it myself, free, no ads)
+
+From mid-January there are two months of station history, enough for a "[Town B] paid more than [Town A] on [n] of [m] days" post like the three above. A session can compute it from `/api/v1/station/<id>.json` (the cheapest U91 per town per day).
+
+### r/povertyaus (confirm the disclosure rule in the sidebar first)
+**Title:** Free way to spend a bit less on petrol in NSW (I made it, no ads, no account)
+
+> Not trying to sell anything, it's free and stays free. I built a site on the NSW government's FuelCheck prices because fuel was one of the bills I could actually do something about.
+>
+> What I've found makes the biggest difference, in order:
+> 1. **Which servo.** The cheapest servos in Sydney (the bottom tenth) usually run about 13c under the middle of the pack, so roughly $6–7 on a 50L fill. Out of town it's even steadier: in some places one town has been dearer than its neighbour every day for a month, by $3–6 a tank on average.
+> 2. **When, in Sydney only.** Prices drop slowly for weeks, then jump. Filling just before a jump instead of just after saves more. Right now it's been 90 days without one, so if you're in Sydney and due, this week is probably better than next.
+> 3. **The day of the week barely matters,** about half a cent a litre.
+>
+> It's checkbowser.app, and there's an Android app. Disclosure: I made it and I don't make money from it.
+
+### r/learnmachinelearning (once a week at most)
+**Title:** What a walk-forward backtest taught me about forecasting petrol prices (LightGBM, 2021–2026)
+
+> I've been forecasting the Sydney median petrol price 1–14 days ahead with LightGBM, refit every month from 2021 using only the data available at the time. Some things I learned that weren't in the tutorials:
+>
+> - **The naive baseline is the real opponent.** "Tomorrow equals today" is very hard to beat a day out. At 7 days the model's error is 4.9c a litre against 11.1c for no-change. That gap is the only number that matters.
+> - **Accuracy lies when the classes are lopsided.** Prices slide slowly most days and jump suddenly, so always saying "wait" was right 63% of the time over 2021–26. The model's 82% sounds great until you put the 63% beside it. I now report cents saved and a skill score as well.
+> - **Regimes break models.** The 2026 oil shock stopped the usual cycle for months. Over the last 12 months the call was right 68% of the time against 50% for always-wait, much worse than the full backtest.
+> - **The best feature wasn't the obvious one.** It wasn't oil. It was how far the dearest stations sit above the median.
+>
+> Every live call is scored publicly a week later, if you want to see how it's going out of sample: checkbowser.app/fuel-price-forecast/accuracy/
+
+### r/statistics ([D] tag; no link unless someone asks)
+**Title:** [D] Testing a daily forecast against a constant baseline when each score covers an overlapping 7-day window
+
+> I score a daily three-way call (prices will fall, stay flat or rise over the next 7 days) against what actually happened, and compare it with the best constant call. Live there are 46 scored days. Each day's outcome window overlaps the next six, so the errors are strongly autocorrelated, and the live period happens to be mostly one regime (a long decline). Is a moving-block bootstrap with 7-day blocks reasonable for a confidence interval on the accuracy difference, or is a Diebold–Mariano test with a HAC variance the better tool at this sample size? Or is 46 overlapping days just too few to say anything?
+
+### r/Penrith (only if you didn't post here in November; keep it local, per its rule)
+**Title:** Cheapest unleaded around Penrith today, and why this is probably the week to fill
+
+> Quick local one. Cheapest unleaded in the Penrith area this morning [14 Dec]: 185.9 at 7-Eleven Penrith South, 189.9 at Budget South Penrith and 193.9 at OTR Jamisontown. The Sydney median's about 191, so the south Penrith servos are under it.
+>
+> On timing: Sydney hasn't had a price jump in 90 days, which is a long stretch for the cycle, and the forecast I run gives about a 41% chance of one in the next week. If you're getting low, I'd go this week rather than next.
+>
+> checkbowser.app/fuel-prices/penrith-2750/ (I built it, free, no ads)
 
 ## Where to post (channel research, 11 Dec)
 
@@ -234,18 +362,18 @@ Space these over a week: at most one or two new posts a day from your account (R
 
 | # | Channel | Why | Effort | When |
 |---|---|---|---|---|
-| 1 | "Add us" emails to fuel-app roundups that were updated in 2026 (table below) | Lasting links from established Australian sites, exactly what search needs | 15 min each | Play launch day (they want a store link) |
+| 1 | "Add us" emails to fuel-app roundups that were updated in 2026 (table below) | Lasting links from established Australian sites, exactly what search needs | 15 min each | This week (Play is live) |
 | 2 | News pitch while "A jump looks likely soon" shows | Biggest upside; a mention is a strong link | 1 hr | Now |
 | 3 | r/AusEcon follow-up, and comments on your own old threads | Follows up posts that did well, with the live record and a call people can now check | 30 min | Now |
 | 4 | Whirlpool, Automotive › Fuel subforum: join an existing price-cycle thread with the scorecard | Long-running Australian threads that rank in Google. Discussion of your own app is tolerated if it "encourages discussion and not merely serves to advertise" (search snippet; the wiki returned 403) | 45 min | Now, then after the jump |
-| 5 | NSW API showcase form (`docs/OUTREACH.md` §3) | A government link that lasts | 15 min | Play launch day |
+| 5 | NSW API showcase form (`docs/OUTREACH.md` §3) | A government link that lasts | 15 min | This week |
 | 6 | Startup Daily (news desk) | Story: a solo Sydney builder whose forecast is scored in public. **Owner decision:** it puts your name to Bowser | Pitch | Within a week of launch |
 | 7 | OzBargain "Free Websites & Software Megathread 2026" (ozbargain.com.au/node/975009, active 10 Dec) | Large Australian audience. **Only if a moderator says yes:** the comparison-site rule ("site operators can not post comments… promoting their own site") is why OzBargain was skipped. Ask via Talk With a Moderator | Ask first | After launch |
 | 8 | r/indiehackers (196k): one post per product, SHOW IH flair, "for feedback and critique not advertisement" | Builder story, a lasting thread | 30 min | After launch |
 | 9 | Show HN | Fits its rules (usable without signing up). A UK fuel-map Show HN got 20 points | 1 hr | After launch, a weekday morning US time |
-| 10 | r/droidappshowcase (about 18–25k): "1 app post per week per account", a direct Play link, the sidebar template, an account over 24 h old with 2+ karma | The Android launch post. **The Play listing is Australia only, so most readers can't install it**; expect feedback, not users | 30 min | Launch day |
+| 10 | r/droidappshowcase (about 18–25k): "1 app post per week per account", a direct Play link, the sidebar template, an account over 24 h old with 2+ karma | The Android launch post. **The Play listing is Australia only, so most readers can't install it**; expect feedback, not users | 30 min | This week |
 
-### App roundups to email (Play launch day, one each, from checkbowser@gmail.com)
+### App roundups to email (this week, one each, from checkbowser@gmail.com)
 
 | Outlet | Article | Updated | Lists | Note |
 |---|---|---|---|---|
@@ -301,7 +429,7 @@ GROUP BY dd, ref ORDER BY dd, people DESC
 - **App installs:** new installs per day are first `app.opened` per id (PostHog). On Play, use a tagged listing link per channel (`&referrer=utm_source%3D<channel>%26utm_campaign%3Dlaunch`) and read Play Console's acquisition report by traffic source; check after a week that the tags show up there.
 - **Search Console, weekly:** impressions for "check bowser", "checkbowser" and "bowser fuel" (brand), and clicks to the pages the posts link to. Expect nothing until the December core update finishes; then read it a week later.
 - **Targets to the end of January:**
-  - 50+ installs in the first week on Play (the best week so far was 38);
+  - 50+ new installs in the two weeks from 14 Dec (the best week so far was 38);
   - weekly active installs back above 20;
   - at least 3 lasting links from other sites (the NSW API showcase, one roundup article, one news mention);
   - "check bowser" showing in Search Console.
@@ -316,8 +444,8 @@ GROUP BY dd, ref ORDER BY dd, people DESC
 
 ## Questions for the owner
 
-1. Did the r/AusEcon and r/bluemountains posts go up as drafted? The follow-ups quote them. Check against your own posts: did r/bluemountains include the "no jump yet, margins aren't squeezed" line?
-2. Which subs did you post in on 18–19 Nov ("posted in them all") and 23–24 Nov? The log only lists r/AusEcon and r/bluemountains as confirmed. Anything already used gets a comment on your own thread, not a new post.
+1. Did the five best posts (and r/AusEcon) go up roughly as drafted? The follow-ups build on them. Reread each one before replying or posting again.
+2. Apart from those six, which subs did you post in on 18–19 Nov ("posted in them all") and 23–24 Nov? Anywhere already used gets a comment on your old post, not a new post.
 3. What sent 23 people from phones on 24 Nov?
-4. Closed test: how many testers are opted in, since when, and has 1.0.1's review cleared?
-5. The Play title: "Bowser" or "Check Bowser"?
+4. Which version is in production on Play (it needs to be 1.1.1 or later)?
+5. The Play title: keep "Bowser", or change to "Check Bowser" (the site's name since 8 Dec)?
