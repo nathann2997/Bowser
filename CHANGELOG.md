@@ -2,7 +2,7 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-14 — A Google Play banner at the top of the dashboard (branch `site/play-banner`)
+## 2026-12-14 — A Google Play banner at the top of the dashboard (branch `site/play-banner`; **live**: PR #89 `46bd101`)
 
 The owner: "add it in as a banner at the top of the page, with the logo of get it now on google play store".
 - **The banner** is the first thing on the dashboard, above the Bowser logo: "Bowser for Android", then "An alert before Sydney prices jump, and today's call on your home screen. Free." (the second clause from 600 px wide up), with Google's "Get it on Google Play" badge as the link (`utm_campaign=dashboard-banner`) and a × to close it. Once closed it stays closed in that browser (localStorage `bowser.appBanner`); the footer link stays. It uses the page's colours, so it follows light and dark.
@@ -13,6 +13,7 @@ The owner: "add it in as a banner at the top of the page, with the logo of get i
 - **Checked** in headless Chrome at 320, 360, 390, 412 and 1280 px, light and dark: one 68 px strip from 360 px up (the heading wraps at 320 px: 104 px), no sideways scroll; × hides it and a reload keeps it hidden; an iPhone user agent hides it; no script errors. Not checked on a real phone, or in desktop Safari, where the iOS rule should not apply.
 - **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` place `banner`; new `web.app_banner_close`, no properties.
 - **Tests:** `test_google_play_links` checks the banner's link, the badge's `<img>` with its size and alt text, the badge in `STATIC` and in `static/`, the trademark line, and that the old line and its script are gone.
+- **Shipped 14 Dec:** merged 03:13 UTC (`pipeline-ci` passed). No OTA: `app-ci` runs only for changes under `app/`. The next `daily-forecast` slot was 06:13 UTC, so it was dispatched by hand (run 49203880890, on `46bd101`), deployed 03:15. Checked live: the dashboard has the banner (`utm_campaign=dashboard-banner`) and the footer's trademark line, no `appLine`; `/google-play-badge.png` answers 200 as `image/png`, byte for byte the committed file; headless Chrome renders it under the page's CSP at 320, 390 and 1280 px, light and dark. PageSpeed (mobile, lab): performance 98, CLS 0, LCP 2.0 s; no field data yet.
 
 ## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`; **live**: PR #85 `f1750fd`)
 
