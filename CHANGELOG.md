@@ -2,6 +2,22 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-15 — Reddit posts ready to paste, and every subreddit in one list (branch `docs/launch-plan`; docs only)
+
+New `docs/REDDIT_POSTS.md` lists every subreddit with a day and a status: post, mods first, comment only, hold, or don't post. Each one has its text.
+- **Refreshed to 15 Dec.** The cycle moved overnight: day 91, about a 63% jump chance (41% on 14 Dec), and the call is now "fill up today". The live record is 47 scored: 36 right, 9 close, 2 wrong. The 9–12 Dec "fill up today" calls are still pending, so no draft claims them.
+- **Three new regional posts**, from 29 days of station files (17 Nov–15 Dec, the cheapest U91 per town per day):
+  - Rutherford was dearer than East Maitland, Metford and Maitland every day, by 13.1c on average;
+  - Berry was dearer than Bomaderry every day, by 21.3c;
+  - Dubbo West was dearer than the rest of Dubbo every day, by 6.6c.
+  - Rejected: Lithgow against Marrangaroo (1.9c) and Bathurst against Kelso (no gap). The subs' existence is unverified, because Reddit blocks automated reads.
+- **Checks:**
+  - Greater Ballina (West and East included) was still dearer than Lismore on 28 of 28 days (6.0c), so the r/NorthernRivers title holds. Its "today" line now uses Mobil West Ballina at 205.5, the closest day of the month.
+  - Every linked page returns 200. Katoomba counts as Sydney, so the forecast line in r/bluemountains is right.
+  - No 8-word run is repeated between subs. Four repeats found were reworded.
+- **Order from Tue 15 Dec** (Mon 14 has passed): at most two new posts a day. Time-sensitive items go first while the jump chance is high: r/bluemountains, r/NorthernRivers, the r/CostOfLivingAU comment, the r/sydney Daily Thread and the modmails. The regional posts go on Fri 18 Dec, when school holidays start.
+- `docs/LAUNCH.md` points to the new file.
+
 ## 2026-12-14 — Launch plan revised: the five best subs first, Play already live (branch `docs/launch-plan`; docs only)
 
 The owner named the best subreddits for views and engagement: r/CostOfLivingAU, r/econometrics, r/NorthernRivers, r/MidNorthCoastNSW and r/bluemountains. Bowser has also been public on Google Play since about 10 Dec (PRs #85 and #89), which the 11 Dec plan didn't know.

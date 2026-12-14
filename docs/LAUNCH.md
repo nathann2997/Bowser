@@ -2,6 +2,8 @@
 
 Strategy, plan and ready-to-post content for the launch. Nothing here was posted or sent: everything that speaks for Bowser in public is the owner's to send (`docs/OUTREACH.md`). Numbers marked **[14 Dec]** are from the live site that day. Refresh them from the page named beside them on the day you post. The site rebuilds five times a day.
 
+**15 Dec: every Reddit post, refreshed (day 91, about a 63% jump chance, "fill up today"), and every subreddit in one list with a day each, are in `docs/REDDIT_POSTS.md`. Use those over the Reddit drafts below.**
+
 ## Where things stand (14 Dec)
 
 - **Bowser is public on Google Play** (production since about 10 Dec; the listing showed 10+ downloads on 11 Dec). The site and the app link to each other (PR #85, 11 Dec), and the dashboard has a Google Play banner (PR #89, 14 Dec). Still open:
