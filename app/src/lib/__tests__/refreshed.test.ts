@@ -16,16 +16,16 @@ describe('sydneyTime', () => {
 
 describe('refreshedText', () => {
   it('gives just the time for today', () => {
-    expect(refreshedText('2026-10-21T23:13:05+00:00', NOW)).toBe('Refreshed 10:13 am');
+    expect(refreshedText('2026-10-21T23:13:05+00:00', NOW)).toBe('Refreshed 10:13\u00a0am');
   });
   it('says yesterday for the previous Sydney day, even when it is the same UTC day', () => {
-    expect(refreshedText('2026-10-21T10:13:00Z', NOW)).toBe('Refreshed yesterday, 9:13 pm');
+    expect(refreshedText('2026-10-21T10:13:00Z', NOW)).toBe('Refreshed yesterday, 9:13\u00a0pm');
   });
   it('names the day for anything older', () => {
-    expect(refreshedText('2026-10-19T22:13:00Z', NOW)).toBe('Refreshed Tue 20 Oct, 9:13 am');
+    expect(refreshedText('2026-10-19T22:13:00Z', NOW)).toBe('Refreshed Tue 20 Oct, 9:13\u00a0am');
   });
   it('treats a time slightly ahead of the phone clock as today', () => {
-    expect(refreshedText('2026-10-22T03:05:00Z', NOW)).toBe('Refreshed 2:05 pm');
+    expect(refreshedText('2026-10-22T03:05:00Z', NOW)).toBe('Refreshed 2:05\u00a0pm');
   });
   it('is empty when there is no usable time (API files from before 0.6.0)', () => {
     expect(refreshedText(undefined, NOW)).toBe('');

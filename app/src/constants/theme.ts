@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    bg: '#f7f5f0', surface: '#ffffff', sunk: '#efece5', line: '#e3dfd6', fg: '#141618', fg2: '#44474b', muted: '#686b6f',
+    bg: '#f7f5f0', surface: '#ffffff', sunk: '#efece5', raised: '#ffffff', raisedLine: '#e3dfd6', line: '#e3dfd6', fg: '#141618', fg2: '#44474b', muted: '#686b6f',
     brand: '#ffb22e', onBrand: '#141618', link: '#8a5a00',
     selBg: '#141618', selFg: '#ffffff', selLine: '#141618',
     chip: '#ffb22e', onChip: '#141618',
@@ -19,7 +19,7 @@ export const Colors = {
     calmBg: '#efece5', calmFg: '#33373a', calmStrong: '#7d8185',
   },
   dark: {
-    bg: '#141618', surface: '#1d2023', sunk: '#191b1e', line: '#2e3236', fg: '#f4f1ea', fg2: '#c9c4ba', muted: '#9a958c',
+    bg: '#141618', surface: '#1d2023', sunk: '#191b1e', raised: '#353a40', raisedLine: '#6b7178', line: '#2e3236', fg: '#f4f1ea', fg2: '#c9c4ba', muted: '#9a958c',
     brand: '#ffb22e', onBrand: '#141618', link: '#ffb22e',
     selBg: '#3a2c0e', selFg: '#ffcf7a', selLine: '#ffb22e',
     chip: '#ffb22e', onChip: '#141618',
@@ -42,3 +42,12 @@ export const Fonts = {
 export const Spacing = { one: 4, two: 8, three: 12, four: 16, five: 24, six: 32 } as const;
 
 export const Radius = { card: 16, chip: 999, input: 12 } as const;
+
+// `raised` / `raisedLine`: the chosen segment of a neutral segmented control, on its `sunk` track. In the dark theme
+// `surface` was #1d2023 on #191b1e, so the choice was all but invisible (2026-12-14); the dark outline is about 3.5:1 against
+// the track (WCAG 1.4.11), the fill alone 1.5:1.
+
+/** Segmented controls: the track's corners are its segment's radius plus its padding, so a track that wraps onto two
+ *  rows is a rounded rectangle the pills sit in, not a stadium whose curved ends cut across the corner pills (user
+ *  feedback 2026-12-14: "the selection doesn't fit the grey bubble"). One row still reads as a full pill. */
+export const segRadius = (segH: number, pad: number) => ({ seg: segH / 2, track: segH / 2 + pad });

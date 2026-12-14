@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -9,7 +9,9 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
+  type TextLayoutEvent,
   type TextProps,
   useWindowDimensions,
   type ViewStyle,
@@ -17,7 +19,7 @@ import {
 import { RefreshControl as GHRefreshControl, ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius, Spacing, type Palette } from '@/constants/theme';
+import { Radius, segRadius, Spacing, type Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { HttpError } from '@/lib/api';
 import { track } from '@/lib/analytics';
@@ -70,18 +72,19 @@ export function Screen({
       }}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <GHRefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.muted} /> : undefined}>
-      <View style={styles.header}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {onBack ? (
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={styles.back}>
-              <Text style={{ color: c.fg, fontSize: 26, lineHeight: 28 }}>‹</Text>
-            </Pressable>
-          ) : null}
-          {brand ? <View style={{ marginBottom: Spacing.two }}>{brand}</View> : null}
-          {subtitle ? <T kind="small">{subtitle}</T> : null}
-          <T kind="title">{title}</T>
+      {/* The fuel chip sits beside the title only: beside the whole block it squeezed the subtitle ("Refreshed 2:15 / pm") */}
+      <View style={{ gap: 2 }}>
+        {onBack ? (
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={styles.back}>
+            <Text style={{ color: c.fg, fontSize: 26, lineHeight: 28 }}>‹</Text>
+          </Pressable>
+        ) : null}
+        {brand ? <View style={{ marginBottom: Spacing.two }}>{brand}</View> : null}
+        {subtitle ? <T kind="small">{subtitle}</T> : null}
+        <View style={styles.header}>
+          <T kind="title" style={{ flex: 1 }}>{title}</T>
+          {fuel ? <FuelChip /> : null}
         </View>
-        {fuel ? <FuelChip /> : null}
       </View>
       {children}
     </GHScrollView>
@@ -173,8 +176,8 @@ export function Segmented<K extends string>({
             hitSlop={{ top: 3, bottom: 3 }}   // with the control's 3 px padding: a 44 dp target
             style={[
               styles.segBtn,
-              fill && (two ? styles.segBtnThird : [styles.segBtnFill, { flexShrink: name.includes(' ') ? 1 : 0 }]),
-              on && (fill ? { backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: c.surface, borderColor: c.line }),
+              fill ? (two ? styles.segBtnThird : [styles.segBtnFill, { flexShrink: name.includes(' ') ? 1 : 0 }]) : styles.segBtnWrap,
+              on && (fill ? { backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: c.raised, borderColor: c.raisedLine }),
             ]}>
             <Text
               onTextLayout={fill && !two ? (e) => {
@@ -212,13 +215,14 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
-/** Small filled label in a decision tone */
+/** Small filled label in a decision tone. The call ("Fill by Thu 17 Dec") wraps rather than being cut short at large
+ *  text; 11 dp corners keep one line a full pill and make two lines a neat rounded box. */
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   const c = useTheme();
   const t = toneColors(c, tone);
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Text style={{ color: t.fg, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>{children}</Text>
+      <Text style={{ color: t.fg, fontSize: 12, fontWeight: '700', flexShrink: 1 }} numberOfLines={2}>{children}</Text>
     </View>
   );
 }
@@ -238,9 +242,81 @@ export function Button({
         styles.button,
         { backgroundColor: primary ? c.brand : c.surface, borderColor: primary ? c.brand : c.line, opacity: disabled ? 0.4 : pressed || busy ? 0.7 : 1 },
       ]}>
-      <Text style={{ color: primary ? c.onBrand : c.fg, fontWeight: '700', fontSize: 15 }}>{busy ? 'Locating…' : label}</Text>
+      <Text style={{ color: primary ? c.onBrand : c.fg, fontWeight: '700', fontSize: 15, textAlign: 'center' }}>{busy ? 'Locating…' : label}</Text>
     </Pressable>
   );
+}
+
+/** About how wide an action button is (dp): its label at `fontSize` and the text size (0.5 em a character, Roboto
+ *  Bold's average), plus up to 56 dp of icon, gap, padding and border. A wider font (Samsung's) can need more: then a
+ *  label wraps in the one row and `useActionLabel` stacks it. */
+export const actionWidth = (label: string, fontSize: number, fontScale: number) =>
+  label.length * fontSize * 0.5 * Math.max(1, fontScale) + 56;
+
+const ActionLines = createContext<((lines: number) => void) | null>(null);
+
+/** For an ActionRow button's label: onTextLayout that tells the row when the label had to wrap, so it stacks */
+export function useActionLabel() {
+  const report = useContext(ActionLines);
+  return report ? (e: TextLayoutEvent) => report(e.nativeEvent.lines.length) : undefined;
+}
+
+/** A primary action and its companions: the map card's Directions, Filled up and Pin; the station page's Map, Pin and
+ *  Filled up. One row when every label fits whole; otherwise the primary on a row of its own and the rest sharing the
+ *  next (a narrow phone, large text, the side panel). Buttons are sized by their label (`ACTION_BTN`) and grow to fill
+ *  their row, so a label is never cut short or pushed into the border (user feedback 2026-12-14).
+ *  The choice is made here, from the measured width and `labels` (the longest form of each, "Unpin" not "Pin", so
+ *  pinning doesn't rearrange the row), not left to flexWrap: React Native lays out with Yoga's legacy errata, under
+ *  which a wrapping row of growing buttons measured two rows tall even when it showed one (QA, 2026-12-14). If a label
+ *  still wraps in the one row (a wider font), the row stacks. */
+export function ActionRow({ labels, fontSize, primary, children }: {
+  labels: readonly string[]; fontSize: number; primary: ReactNode; children: ReactNode;
+}) {
+  const { width: winW, fontScale } = useWindowDimensions();
+  // `wrapped`: a label wrapped in the one row at this text size (`fs`), so the row stacks
+  const [m, setM] = useState({ w: 0, wrapped: false, fs: fontScale });
+  const need = labels.reduce((t, l) => t + actionWidth(l, fontSize, fontScale), 0) + Spacing.two * (labels.length - 1);
+  const wrapped = m.wrapped && m.fs === fontScale;   // a new text size: try one row again
+  // Before it's measured (hidden), a guess from the window less the usual 16 dp sides, so a card that shows one row
+  // doesn't open a frame taller (stacked) and then shrink
+  const one = !wrapped && need <= (m.w || winW - 2 * Spacing.four);
+  const report = useCallback((lines: number) => {
+    if (lines > 1) setM((x) => (x.wrapped && x.fs === fontScale ? x : { ...x, wrapped: true, fs: fontScale }));
+  }, [fontScale]);
+  return (
+    <ActionLines.Provider value={one ? report : null}>
+      <View
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          // Fabric can send a label's wrap before the first width: keep it. Wider (the phone turned): try one row again.
+          // Narrower keeps a wrap: a label that wrapped at this width wraps at a smaller one.
+          setM((x) => (x.w === w ? x : x.w === 0 || w < x.w ? { ...x, w } : { w, wrapped: false, fs: fontScale }));
+        }}
+        style={[one ? styles.actionsOne : styles.actionsStack, m.w === 0 && { opacity: 0 }]}>
+        {one ? (
+          <>{primary}{children}</>
+        ) : (
+          <>
+            <View style={styles.actionsOne}>{primary}</View>
+            <View style={styles.actionsOne}>{children}</View>
+          </>
+        )}
+      </View>
+    </ActionLines.Provider>
+  );
+}
+/** Layout for a button in an ActionRow: as wide as its icon and label, then growing to share the row. It may shrink, so
+ *  a label too wide for the one row wraps (and the row stacks) instead of running past the card's edge. */
+export const ACTION_BTN = { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 14 } as const;
+
+/** Whether `count` cells, each about `each` dp wide at normal text size (they grow with it), fit one row of the
+ *  measured width with `gap` between them. When they don't (a narrow phone, large text) the caller puts them two to a
+ *  row, so a figure like "+10.2c" never breaks inside itself ("+10.2 / c", 2026-12-14). Pass `onLayout` to the row. */
+export function useCellsFit(count: number, each: number, gap: number = Spacing.two) {
+  const { fontScale } = useWindowDimensions();
+  const [w, setW] = useState(0);
+  const fits = w === 0 || w >= count * each * Math.max(1, fontScale) + (count - 1) * gap;
+  return { fits, onLayout: (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width)) };
 }
 
 /** Collapsible block for the "why" and the details most people skip */
@@ -405,21 +481,28 @@ export function StaleBanner({ asof }: { asof: string | undefined }) {
   );
 }
 
+/** 38 dp segments in a 3 dp track: 19 and 22 dp corners (theme.ts segRadius) */
+const SEG = segRadius(38, 3);
+
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.three },
   back: { width: 44, height: 36, justifyContent: 'center', marginLeft: -Spacing.two, paddingLeft: Spacing.two },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.card, padding: Spacing.four },
-  seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: Radius.chip, padding: 3, gap: 2, alignSelf: 'flex-start' },
+  seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: SEG.track, padding: 3, gap: 2, alignSelf: 'flex-start' },
   segFill: { flexWrap: 'nowrap', alignSelf: 'stretch' },
   segBtnFill: { flexGrow: 1, flexBasis: 'auto', minWidth: 44, paddingHorizontal: 6, alignItems: 'center' },
   segTwoRows: { flexWrap: 'wrap', alignSelf: 'stretch' },
   segBtnThird: { flexGrow: 1, flexBasis: '30%', paddingHorizontal: 6, alignItems: 'center' },   // three to a row
-  segBtn: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12, borderRadius: Radius.chip, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+  segBtn: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12, borderRadius: SEG.seg, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+  // No flexGrow: under React Native's Yoga errata a growing segment stretched a one-row control to the full width
+  segBtnWrap: { alignItems: 'center' },
   chip: { borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
-  badge: { borderRadius: Radius.chip, paddingVertical: 3, paddingHorizontal: 9, alignSelf: 'flex-start' },
+  badge: { borderRadius: 11, paddingVertical: 3, paddingHorizontal: 9, alignSelf: 'flex-start', maxWidth: '100%' },
   button: { borderWidth: 1, borderRadius: Radius.input, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  actionsOne: { flexDirection: 'row', gap: Spacing.two },
+  actionsStack: { gap: Spacing.two },
   discHead: { flexDirection: 'row', alignItems: 'center', padding: Spacing.four, gap: Spacing.two },
   fuelChip: { borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 2 },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },

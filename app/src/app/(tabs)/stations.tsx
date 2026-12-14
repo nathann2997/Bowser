@@ -163,14 +163,8 @@ export default function Stations() {
             accessibilityRole="button"
             accessibilityLabel={`Area: ${where}${home ? `, ${s.radiusKm} kilometres` : ''}${lastKnown ? ', last known location' : ''}. Change area`}
             style={[styles.area, styles.mapArea, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-              {home?.gps && !lastKnown ? '◎  ' : ''}{where}
-            </T>
-            {/* the place name gives way first: "· 5 km" never wraps under itself */}
-            {home ? <T color={c.fg} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>· {s.radiusKm} km</T> : null}
-            {lastKnown ? <T kind="small" color={c.muted} numberOfLines={1}>last known</T> : null}
-            <View style={{ flex: 1 }} />
-            <T kind="small" color={c.link} style={{ fontWeight: '700', flexShrink: 0 }} numberOfLines={1}>Change</T>
+            <AreaText where={where} km={home ? s.radiusKm : null} gps={!!home?.gps} lastKnown={lastKnown} />
+            <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Change</T>
           </Pressable>
           <Pressable
             onPress={openFilters}
@@ -247,13 +241,7 @@ export default function Stations() {
               accessibilityRole="button"
               accessibilityLabel={`Area: near ${area!.text}${area!.lastKnown ? ', last known location' : ''}, ${s.radiusKm} kilometres. Change area`}
               style={[styles.area, { backgroundColor: c.surface, borderColor: c.line }]}>
-              {/* the place name gives way first; the radius and "last known" always show */}
-              <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                {home.gps ? '◎  ' : ''}Near {area!.text}
-              </T>
-              <T color={c.fg} style={{ fontWeight: '700' }}>· {s.radiusKm} km</T>
-              {area!.lastKnown ? <T kind="small" color={c.muted}>last known</T> : null}
-              <View style={{ flex: 1 }} />
+              <AreaText where={`Near ${area!.text}`} km={s.radiusKm} gps={!!home.gps} lastKnown={!!area!.lastKnown} />
               <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Change</T>
             </Pressable>
           ) : (
@@ -349,6 +337,19 @@ export default function Stations() {
   );
 }
 
+/** The area pill's words, on the map and the list: "◎ Near Chester Hill · 5 km" wraps onto further lines rather than
+ *  cut the place short (one line left "Near …" and broke "· 5 / km" on a 360 dp phone with larger text, 2026-12-14);
+ *  no-break spaces keep "Hill · 5 km" together. "last known" follows, small and muted. */
+function AreaText({ where, km, gps, lastKnown }: { where: string; km: number | null; gps: boolean; lastKnown: boolean }) {
+  const c = useTheme();
+  return (
+    <T color={c.fg} style={{ fontWeight: '700', flex: 1 }}>
+      {gps && !lastKnown ? '◎\u00a0 ' : ''}{where}{km != null ? `\u00a0·\u00a0${km}\u00a0km` : ''}
+      {lastKnown ? <T kind="small" color={c.muted} style={{ fontWeight: '400' }}>{'  last\u00a0known'}</T> : null}
+    </T>
+  );
+}
+
 /** The floating Map / List button, like 18 Birdies: it names the view it switches to. The app's primary button colours. */
 function ViewToggle({ view, onPress }: { view: 'list' | 'map'; onPress: () => void }) {
   const c = useTheme();
@@ -370,7 +371,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 14, minHeight: 44 },
   mapHead: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, gap: Spacing.three },
-  mapArea: { flex: 1, paddingVertical: 0, paddingHorizontal: Spacing.three, minHeight: 44, gap: 6 },
+  mapArea: { flex: 1, paddingVertical: 6, paddingHorizontal: Spacing.three, minHeight: 44, gap: Spacing.two },
   mapShell: { flex: 1, padding: Spacing.four, borderTopWidth: StyleSheet.hairlineWidth },
   iconBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: Radius.chip, minWidth: 44, minHeight: 44, paddingHorizontal: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

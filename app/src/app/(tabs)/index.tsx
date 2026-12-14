@@ -8,7 +8,7 @@ import { SavingsStrip, TrackStrip } from '@/components/proof-strip';
 import { BowserWordmark } from '@/components/brand';
 import { SourceLine } from '@/components/source-line';
 import { MissingPinItem, rowKey, StationItem } from '@/components/station-row';
-import { Card, Disclosure, Loading, Screen, Section, StaleBanner, T, toneColors } from '@/components/ui';
+import { Card, Disclosure, Loading, Screen, Section, StaleBanner, T, toneColors, useCellsFit } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useArea } from '@/hooks/use-area';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,6 +32,7 @@ export default function Today() {
   const fq = useForecast();
   const sq = useStations();
   const hq = useHistory();   // only for the 4-week wholesale move in the "why" text
+  const cells = useCellsFit(4, 48);   // the outlook's 1 / 3 / 7 / 14 days: two by two at very large text
   useReady(!fq.isPending);
   const f = fq.data;
   // Premium diesel has no Sydney forecast of its own: the card is diesel's, and says so (lib/diesel.ts)
@@ -81,10 +82,10 @@ export default function Today() {
             {o.deadline ? <T color={t.fg} style={{ fontWeight: '700' }}>{o.deadline}</T> : null}
             <T color={t.fg} style={{ opacity: 0.9 }}>{o.detail}</T>
             <OutlookChart r={r} asof={f.asof} rise={riseDay(r)} tone={o.tone} />
-            <View style={styles.horizons}>
+            <View onLayout={cells.onLayout} style={[styles.horizons, !cells.fits && styles.horizonsWrap]}>
               {horizons(r).map((h) => (
-                <View key={h.label} style={styles.hcell}>
-                  <T kind="eyebrow" color={t.fg} style={{ opacity: 0.75, fontSize: 10 }} numberOfLines={1}>{h.short}</T>
+                <View key={h.label} style={[styles.hcell, !cells.fits && styles.hcellHalf]}>
+                  <T kind="eyebrow" color={t.fg} style={{ opacity: 0.75, fontSize: 12 }}>{h.short}</T>
                   <T kind="num" color={t.fg}>{h.value.toFixed(1)}</T>
                   <T kind="small" color={t.fg} style={{ opacity: 0.8 }}>{fmt(h.delta)}c</T>
                 </View>
@@ -206,6 +207,8 @@ function Fact({ k, v }: { k: string; v: string }) {
 const styles = StyleSheet.create({
   hero: { borderRadius: 20, padding: Spacing.five, gap: Spacing.two },
   horizons: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
+  horizonsWrap: { flexWrap: 'wrap', rowGap: Spacing.three },
   hcell: { flex: 1, gap: 1 },
+  hcellHalf: { flexBasis: '40%' },
   fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },
 });

@@ -2,6 +2,54 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-14 — App: text fits everywhere, at every text size (branch `ux/text-fit`, stacked on `app/landscape-map-pdl`)
+
+User feedback, with photos from a Galaxy Z Flip with larger text: labels running into their button's border ("Filled up" on the map's station card), station names cut to a few letters ("U-GO C…"), and the welcome screen's fuel choice not sitting neatly in its grey track once the track wrapped onto two rows. Reviewed every screen, not just those three, in light and dark, at 320, 360 and 412 dp, at text sizes 1.0, 1.3, 1.5 and 2.0, and sideways (891 x 411, 780 x 360). Design calls made as the designer (owner delegation). Builds on #83 (the fuel bar and the sideways panel); merge that first.
+- **Segmented controls sit inside their track.** The track's corners were 999 (a full pill), so a track that wrapped onto two rows became a stadium whose curved ends cut across the corner pills. The corners are now concentric: the segment's radius plus the track's padding (`segRadius()` in `constants/theme.ts`: 19 and 22 dp for the 38 dp segments, 22 and 25 for the station page's 44 dp tabs). One row looks as before, and two rows make a rounded rectangle the pills sit in.
+  - This covers welcome, More, the filter sheet's Sort, Trends' range and the station page's fuel tabs.
+  - **The station page's fuel tabs are full width**, like the range tabs under the chart, and wrapped rows fill the width. Neutral controls elsewhere still hug their labels.
+  - **More → Tank size** is full width like the fuel picker above it. It used to hug its labels, and "80 L" wrapped onto a row of its own. The labels use no-break spaces ("40 L" never splits).
+  - **Dark theme:** the chosen segment of a neutral control was `surface` on `sunk` (#1d2023 on #191b1e), all but invisible. New tokens `raised` (#353a40 dark, white light) and `raisedLine`, its outline (#6b7178 dark: about 3.5:1 against the track, WCAG 1.4.11).
+- **The map's station card:** the name has the card's full width (up to 3 lines) beside ✕. The where-line is in full. The price and its gap to the median ("U91 175.5 −15.4c vs Sydney median") have a row of their own. This was already the sideways layout and is now the only one: beside the name, the price block left "U-GO C…". Over the map the card covers at most 85% of the map: with large text its details scroll and the buttons stay at the bottom.
+- **Action rows never cut a label short** (`ActionRow` and `ACTION_BTN` in `ui.tsx`). The card has Directions, Filled up and Pin; the station page has Map, Pin and Filled up.
+  - They share one row when every label fits whole. Otherwise the primary action takes a row of its own and the other two share the next: a 320 dp phone, larger text, the sideways panel.
+  - Buttons have 14 dp sides and are sized by their label. Before, fixed shares squeezed "Filled up" border to border, and the station page's row had no wrap at all (it overflowed from about 1.5x).
+  - **The row decides in JS**, from its measured width and the labels' estimated widths (`actionWidth()`: 0.5 em a character × text size, plus 56 dp). It uses the longest form of each label ("Unpin", "Pinned"), so pinning doesn't rearrange the row. If a label still wraps in the one row (a wider font such as Samsung's), the row stacks.
+  - Not flexWrap: React Native lays out with Yoga's legacy errata (`YGErrataAll`). Under it a wrapping row of growing buttons measured two rows tall while showing one, leaving a 52 dp band (found by the QA audit in a Yoga simulation; a web preview can't show it).
+  - One row at 393 and 412 dp at normal text size, and on the station page from 360 dp.
+- **Station rows** (Stations list, Today, pinned): names take up to 3 lines and the brand · suburb · distance line shows in full. The call, the discount and the price's age wrap onto a new line instead of shrinking. Badges ("Fill by Thu 17 Dec") wrap to two lines rather than being cut, and their 11 dp corners keep one line a full pill. The same applies to the savings and track rows and the discounts list (2 lines).
+- **The area pill** (map and list) is one sentence, "◎ Near Chester Hill · 5 km  last known", that wraps. Before, it showed "Near …" on the map, and the list broke "· 5 / km". No-break spaces keep "Hill · 5 km" together. The list now hides ◎ for a last-known location, as the map already did (◎ means a live fix).
+- **Above the map:** the count line takes the row and the legend drops under it when both don't fit. Each legend dot stays with its words. The Cheapest bar's label and name can wrap. From text size 1.3, the bar spans the map's width and the locate button sits under it: beside the button, 2x text broke the name as "24Xpres / s".
+- **Figures that broke inside themselves** now go two to a row when four don't fit whole ("+10.2 / c"). The test is the measured width and the text size (`useCellsFit()` in `ui.tsx`). This covers the station page's forecast tiles and Low/High/Avg gap/Jumps (which also clipped "5c or m…"), and Today's 1 / 3 / 7 / 14 days. More's three backtest figures go one under another, the words beside each figure.
+- **Fill sheet:** "Price" sits over its value, as "How much" does. "175.5c/L  Paid something else?" ran off the sheet at larger text; the link now wraps under the price.
+- **Headers:** the fuel chip sits beside the title only, so the subtitle has the full width. "Refreshed 2:15 pm" has a no-break space before am/pm in `refreshedText()`, so "pm" never ends a line alone. `sydneyTime()` is unchanged, since notifications use it.
+- **Small:**
+  - Track record's "saved a tank, on average" and "of calls right" wrap instead of running off the card.
+  - The welcome steps' number circles grow with the text.
+  - Track's status marks stay inside their circles (decorative glyph, capped at 1.4x).
+  - Trends' brand names take 2 lines.
+  - The proof tiles on Today and More lose their one-line clamps.
+  - "4.3 km" never splits.
+  - Labels under 11 px went to 12 (station stats and forecast tiles, Today's horizons) and the Cheapest bar's label to 11, after Impeccable's detector flagged them. The map tags' micro-labels are unchanged: they're Android bitmaps sized for the clustering.
+- **Left as is:** the fuel bar's labels stay capped at 1.2x text (#83's choice: at 2x, "Premium Diesel" can't fit a third of the bar without breaking a word). The station page's top bar keeps one line, since the full name is the heading under it. The FuelCheck brand "24Xpress logo" is a data quirk for the pipeline, not a layout fault.
+- Checked in the web preview (headless Chrome over CDP, with Roboto). Local and uncommitted:
+  - react-native-web patched to scale text like Android (`fontSize` and `lineHeight` × font scale, honouring `maxFontSizeMultiplier`);
+  - Text given native's `flexShrink: 0` (react-native-web's default of 1 ellipsized text that overflows on a phone; with it the preview reproduced the photo);
+  - a stand-in for the native map.
+  **Needs a phone:** Samsung's own font (wider than Roboto) at the largest size; the two-line Premium Diesel segment for vertical clipping; the card's buttons; the sideways panel.
+- **Above the map on a phone:** a long count line wraps to two lines beside the legend. The web preview drops the legend underneath instead; Yoga and CSS differ here, and neither clips.
+- `segmentsFit()` and `splitsAWord()` break labels at ordinary spaces only, so "40 L" with a no-break space counts as one word.
+- QA audit (subagent: diff review, plus Yoga 3.2.1 run with React Native's errata). One blocker, fixed: the ActionRow band. Should-fix items, fixed:
+  - growing segments stretched one-row neutral controls to full width under the errata (no grow now);
+  - no height cap on the map card at large text;
+  - the dark selected segment at 1.5:1 (outline added).
+  Nits fixed: the "7 days" clamp; no-break spaces in `segmentsFit()`; the locate button for a frame over a full-width bar.
+  Re-check: no blockers. Fixed:
+  - a wrap reported in the same batch as a narrower width was forgotten (now only a wider width or a new text size resets it, and a wrap before the first width is kept);
+  - the card opened a frame taller (stacked) before settling on one row (the hidden first render now guesses from the window's width).
+  Left: `useCellsFit` assumes one row for the first frame before it has measured (one frame at large text). At 320 dp with text 1.15 or larger, Tank size takes two rows a little early: the no-break labels count whole, which errs safe.
+- tsc and eslint clean; jest 511 pass (`refreshed.test.ts` expects the no-break space; `diesel.test.ts` covers no-break labels). JS only: an OTA at runtime 1.1.1 once merged.
+
 ## 2026-12-10 — Stations: premium diesel one tap away, the map beside its controls on a phone held sideways, the map first before prices load (branch `app/landscape-map-pdl`)
 
 From the owner's phone check of 1.1.1 (updated in place from Play 1.0.1 on 10 Dec, running OTA `a82f9ace`): on a phone held sideways the controls left about 115 dp of map, and premium diesel couldn't be found on the Stations tab. It sat behind a Regular / Premium switch that only showed once Diesel was picked, and the phone was on P98. Design calls made as the designer (owner delegation).

@@ -121,8 +121,8 @@ function FillRow({ f, h, last }: { f: Fill; h: History | undefined; last: boolea
         accessibilityLabel={`${f.name}, ${line}, ${s.total == null ? 'saving unknown' : money(s.total)}${s.pending ? ', timing still counting' : ''}`}
         style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}>
         <View style={{ flex: 1, gap: 2 }}>
-          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={1}>{f.name}</T>
-          <T kind="small" numberOfLines={1}>{line}</T>
+          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={2}>{f.name}</T>
+          <T kind="small" numberOfLines={2}>{line}</T>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <T kind="num" color={color}>{s.total == null ? '–' : money(s.total)}</T>
