@@ -89,6 +89,8 @@
     <a class="btn primary" id="open">Have Bowser? Open it</a>
     <a class="btn" id="dir" target="_blank" rel="noopener noreferrer">Directions</a>
   </div>
+  <!-- Bowser for Android (seo_pages.PLAY_URL); not shown on iPhone or iPad, which have no Bowser app -->
+  <p class="note" id="get">No Bowser yet? <a id="play" href="https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&amp;utm_source=checkbowser.app&amp;utm_medium=website&amp;utm_campaign=share" rel="noopener">Get it free on Google Play</a> (Android).</p>
 
   <p class="note" id="foot">Prices from NSW FuelCheck. Advice is an estimate for planning, not financial advice.</p>
   <p class="note">Visits are counted anonymously: no cookies, and never your location or IP address.</p>
@@ -164,6 +166,8 @@
   var viewed = function (found, fuel) { track('$pageview', { page: 'share', found: found, fuel: fuel || null }); };
   $('open').addEventListener('click', function () { track('share_page.open_app'); });
   $('dir').addEventListener('click', function () { track('share_page.directions'); });
+  $('play').addEventListener('click', function () { track('share_page.get_app'); });
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) show('get', false);
   addEventListener('pagehide', function () { track('$pageleave'); }, { once: true });
   function missing(why) { show('loading', false); show('missing', true); if (why) $('missing-why').textContent = why; viewed(false); }
   if (!/^\d{1,12}$/.test(id)) { missing('This link doesn’t name a station.'); return; }

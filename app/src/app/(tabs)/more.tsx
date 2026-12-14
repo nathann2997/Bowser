@@ -31,6 +31,8 @@ const MODEL = [
 const CC_BY_SA = 'https://creativecommons.org/licenses/by-sa/3.0/au/';
 // Google Play asks for the privacy policy to be reachable inside the app, not only on the listing
 const PRIVACY = 'https://checkbowser.app/privacy/';
+// The website, which links back to the Play listing (2026-12-11)
+const SITE = 'https://checkbowser.app/';
 
 const TANKS = [['40', '40 L'], ['50', '50 L'], ['60', '60 L'], ['70', '70 L'], ['80', '80 L']] as const;
 
@@ -198,6 +200,9 @@ export default function More() {
             <VersionLine />
           </View>
         </View>
+        <Pressable onPress={() => Linking.openURL(SITE).catch(() => {})} accessibilityRole="link" hitSlop={8}>
+          <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Website: checkbowser.app</T>
+        </Pressable>
         <T kind="small">Forecasts are estimates for planning, not financial advice.</T>
         {/* Shown, not folded away: Google Play asks for the source and this disclaimer to be easy to see (lib/sources.ts) */}
         <T kind="small">{NOT_GOVERNMENT} Fuel prices come from NSW Government FuelCheck, run by NSW Fair Trading.</T>

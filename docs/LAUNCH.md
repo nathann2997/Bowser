@@ -213,7 +213,7 @@ Post the result in the same places, either way. This is the credibility that mak
 
 Space the posts below over the week, with the follow-ups above.
 - **Owner, Play Console:** check which version is in production (1.1.1 or later, see the top of this plan).
-- **NSW API showcase form:** the text is ready in `docs/OUTREACH.md` §3. Add the Play link. It's a government link and it lasts.
+- **NSW API showcase form:** the text, Play link included, is ready in `docs/OUTREACH.md` §3. It's a government link and it lasts.
 - **"Add us" emails to app roundups**, from checkbowser@gmail.com, one each (targets in the channel tables below):
 
 > **Subject:** A NSW fuel app for your roundup, with a publicly scored forecast

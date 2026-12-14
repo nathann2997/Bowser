@@ -34,6 +34,18 @@ The owner named the best subreddits for views and engagement: r/CostOfLivingAU, 
     - "every day" wording that read as a fixed gap;
     - text repeated across drafts.
 
+## 2026-12-14 — A Google Play banner at the top of the dashboard (branch `site/play-banner`)
+
+The owner: "add it in as a banner at the top of the page, with the logo of get it now on google play store".
+- **The banner** is the first thing on the dashboard, above the Bowser logo: "Bowser for Android", then "An alert before Sydney prices jump, and today's call on your home screen. Free." (the second clause from 600 px wide up), with Google's "Get it on Google Play" badge as the link (`utm_campaign=dashboard-banner`) and a × to close it. Once closed it stays closed in that browser (localStorage `bowser.appBanner`); the footer link stays. It uses the page's colours, so it follows light and dark.
+- **It replaces the line under "Why we think this"** (`utm_campaign=dashboard`, from 11 Dec), so the app isn't offered twice on one screen.
+- **The badge** is Google's English web badge from play.google.com, unchanged (`static/google-play-badge.png`, 646 x 250 with its clear space, copied to the site by `seo_pages.STATIC`). The image is 48 px tall on phones and 56 px from 600 px up, so the black badge shows 32 and 38 px tall, over Google's 28 px minimum, with a quarter of its height clear around it (Google's rules: Partner Marketing Hub, "Lockups, icons, & badges"). It is served from the site, so the CSP's `img-src 'self'` covers it. The footer adds "Google Play and the Google Play logo are trademarks of Google LLC."
+- **Not on iPhone or iPad:** a CSS rule, `@supports (-webkit-touch-callout: none)` (only iOS WebKit has that property), hides it before the first paint, so the header doesn't move there; the user-agent test the old line used stays as a backstop.
+- **Layout shift**, measured in headless Chrome at 390 px on a 200 kB/s connection: 0 on a first visit; 0.028 on a visit after closing it, because the header paints before the script reads the setting and then moves up once (under 0.1, Google's "good"). The page allows only its one inline script, so the setting can't be read earlier. Tapping × itself doesn't count: it follows input. The banner is exempt from the page's loading rule that hides everything but the header until the script has run (it has nothing to fill in), so on a slow first visit it shows with the header; someone who closed it may see it flash until the script runs. Measured again with that change: the same 0 and 0.028.
+- **Checked** in headless Chrome at 320, 360, 390, 412 and 1280 px, light and dark: one 68 px strip from 360 px up (the heading wraps at 320 px: 104 px), no sideways scroll; × hides it and a reload keeps it hidden; an iPhone user agent hides it; no script errors. Not checked on a real phone, or in desktop Safari, where the iOS rule should not apply.
+- **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` place `banner`; new `web.app_banner_close`, no properties.
+- **Tests:** `test_google_play_links` checks the banner's link, the badge's `<img>` with its size and alt text, the badge in `STATIC` and in `static/`, the trademark line, and that the old line and its script are gone.
+
 ## 2026-12-11 — Launch plan for Google Play production, and content for the jump window (branch `docs/launch-plan`; docs only)
 
 The owner asked for the production launch's strategy, plan and content, with research on where to post and what worked before.
@@ -63,6 +75,20 @@ The owner asked for the production launch's strategy, plan and content, with res
     - r/AussieFrugal bans self-promotion without permission;
     - r/australia bans promotional comments too;
     - r/canberra's rule 7 bans self-promotion posts, so `docs/MARKETING_NSW_ACT.md` now says not to post its draft 1.
+
+## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`; **live**: PR #85 `f1750fd`)
+
+The owner: "With the app now being available, link it to our website and have a link to the app also." The Play listing is public (10+ downloads, updated 10 Dec) and already names checkbowser.app as its website; the site still said the Android app was "being tested".
+- **Dashboard** (`template.html`): one quiet line under "Why we think this": "On Android? Get the Bowser app: an alert before Sydney prices jump, and today’s call on your home screen. Free on Google Play." It names what the app adds over the page. Hidden on iPhone and iPad, which have no Bowser app; the footer also has "Bowser for Android, free on Google Play" for everyone.
+- **Station share page** (`share.html`): "No Bowser yet? Get it free on Google Play (Android)." below the buttons, for people a station was shared with; it also shows while loading and when the station isn't found. Hidden on iPhone and iPad.
+- **Search pages** (`seo_pages.py`): "Android app (Google Play)" in every page's footer; About lists the app under "What’s here" and its "Not to be confused with" line now says "The Android app is on Google Play" (one constant, `NOT_CONFUSED`, shared with llms.txt); the app comparison's platforms for Bowser read "Website, Android" with Android linked (`APPS_CHECKED` is unchanged: that date is for the other apps' facts); the privacy page links the listing where it names Google Play; llms.txt lists the app under Main pages.
+- **Structured data:** the dashboard's Organization has `sameAs` [the listing] (HANDOFF's open item) and says it has an Android app; a `MobileApplication` (Android, free) sits beside the `WebApplication`. `areaServed` moved into each app's `offers` (schema.org has it on Offer, not on an application). Neither app entry has ratings, so neither is a Google rich result; no ratings are made up.
+- **Links a visitor follows** carry `utm_source=checkbowser.app&utm_medium=website&utm_campaign=<place>`, so Play Console's acquisition report can show installs from the site; structured data uses the bare listing address (`seo_pages.PLAY_URL`).
+- **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` with place on the dashboard, `share_page.get_app`, and `seo.cta` values `footer-play`, `about-play`, `apps-play`. No other property.
+- **App** (More → About): "Website: checkbowser.app" under the Bowser name and version. JS only, so it ships as an OTA at runtime 1.1.1 on merge: sideloaded 1.1.1 at once, Play installs once their version in production is 1.1.1.
+- **Tests:** `test_seo_pages.py` `test_google_play_links`: the footer, About, comparison, privacy and llms.txt links, the same tagged address in `template.html` and `share.html`, `sameAs` and the `MobileApplication`, and no "being tested" or "in testing" left on any page.
+- **Shipped 10–11 Dec:** merged 22:31 UTC on 10 Dec (`pipeline-ci` 48663252865, `app-ci` 48663252985 both passed). OTA preview `bb9db80a` / production `d0bd9a7e` (Android update `01a2621a`), runtime 1.1.1. The 23:13 UTC `daily-forecast` slot never started, so it was dispatched by hand at 00:41 on 11 Dec (run 48683814454, on `f1750fd`), deployed 00:43. Checked live: the dashboard has both tagged links (`dashboard`, `dashboard-footer`), `sameAs` and the `MobileApplication`; About has its link and "The Android app is on Google Play"; the footer link is on /fuel-prices/ and /about/; the comparison row, the privacy link, the llms.txt line and the share page's link (`share`) are there; the listing answers 200. Not yet checked on a phone.
+
 
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
