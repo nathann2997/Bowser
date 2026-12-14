@@ -40,7 +40,7 @@ export function DiscountsEditor({ stations }: { stations: Station[] | undefined 
                 accessibilityRole="button"
                 accessibilityLabel={`${brand}, ${offText(cents)} off a litre. Change`}
                 style={styles.rowMain}>
-                <T color={c.fg} style={{ fontWeight: '700', flex: 1 }} numberOfLines={1}>{brand}</T>
+                <T color={c.fg} style={{ fontWeight: '700', flex: 1 }} numberOfLines={2}>{brand}</T>
                 <T kind="num" color={c.cheap}>−{offText(cents)}</T>
               </Pressable>
               <Pressable

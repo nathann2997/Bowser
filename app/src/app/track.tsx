@@ -104,7 +104,7 @@ function Big({ pct, lead }: { pct: number; lead: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
       <T kind="hero" style={lead ? { fontSize: 44, lineHeight: 50, letterSpacing: -1.2 } : undefined}>{pct}%</T>
-      <T color={c.fg} style={{ fontWeight: '700' }}>of calls right</T>
+      <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }}>of calls right</T>
     </View>
   );
 }
@@ -115,7 +115,8 @@ function BigWorth({ w, lead }: { w: NonNullable<ReturnType<typeof worth>>; lead:
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, flexWrap: 'wrap' }}>
       <T kind="hero" color={w.saved ? c.cheap : c.dear} style={lead ? { fontSize: 44, lineHeight: 50, letterSpacing: -1.2 } : undefined}>{w.amount}</T>
-      <T color={c.fg} style={{ fontWeight: '700' }}>{w.saved ? 'saved' : 'cost'} a tank, on average</T>
+      {/* flexShrink: on a line of its own under a large figure the words wrap, instead of running off the card */}
+      <T color={c.fg} style={{ fontWeight: '700', flexShrink: 1 }}>{w.saved ? 'saved' : 'cost'} a tank, on average</T>
     </View>
   );
 }
@@ -251,7 +252,7 @@ function RunRows({ r, window, tankL, last }: { r: Run; window: number; tankL: nu
         style={({ pressed }) => [styles.row, (!last || open) && line, { opacity: pressed ? 0.7 : 1 }]}>
         <Mark status={worst} />
         <View style={{ flex: 1, gap: 2 }}>
-          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={1}>{callWord(r)} · {rangeText(r.from, r.to)}</T>
+          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={2}>{callWord(r)} · {rangeText(r.from, r.to)}</T>
           <T kind="small" color={c.fg2}>{runText(r)}</T>
         </View>
         <T color={c.muted}>{open ? '−' : '+'}</T>
@@ -277,7 +278,7 @@ function PendingRows({ calls, window, tankL }: { calls: Call[]; window: number; 
         style={({ pressed }) => [styles.row, open && { borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth }, { opacity: pressed ? 0.7 : 1 }]}>
         <Mark status="pending" />
         <View style={{ flex: 1, gap: 2 }}>
-          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={1}>Awaiting a result · {rangeText(calls[calls.length - 1].date, calls[0].date)}</T>
+          <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={2}>Awaiting a result · {rangeText(calls[calls.length - 1].date, calls[0].date)}</T>
           <T kind="small" color={c.fg2}>{calls.length} call{calls.length === 1 ? '' : 's'}, scored once the week after each is over</T>
         </View>
         <T color={c.muted}>{open ? '−' : '+'}</T>
@@ -292,7 +293,7 @@ function Mark({ status }: { status: CallStatus }) {
   const col = statusColor(c, status);
   return (
     <View style={[styles.mark, { borderColor: col, backgroundColor: status === 'pending' ? 'transparent' : col }]}>
-      <T style={{ fontWeight: '800', fontSize: 14, lineHeight: 18 }} color={status === 'pending' ? col : c.bg}>{MARK[status]}</T>
+      <T style={{ fontWeight: '800', fontSize: 14, lineHeight: 18 }} color={status === 'pending' ? col : c.bg} maxFontSizeMultiplier={1.4}>{MARK[status]}</T>
     </View>
   );
 }
@@ -309,7 +310,7 @@ function CallRow({ c: x, window, tankL, last, inset }: { c: Call; window: number
       accessibilityLabel={`${nice(x.date)}: ${head}, at a median of ${x.now.toFixed(1)} cents. ${outcomeText(x, window)}. ${STATUS_WORD[x.status]}.${v ? ` ${v.text}.` : ''}`}>
       <Mark status={x.status} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={1}>{nice(x.date, false)} · {head}</T>
+        <T color={c.fg} style={{ fontWeight: '700' }} numberOfLines={2}>{nice(x.date, false)} · {head}</T>
         <T kind="small" color={c.fg2}>Median {x.now.toFixed(1)}c. {outcomeText(x, window)}</T>
         {v ? <T kind="small" color={v.good ? c.cheap : c.dear} style={{ fontWeight: '600' }}>{v.text}</T> : null}
       </View>

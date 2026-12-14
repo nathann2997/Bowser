@@ -1,7 +1,7 @@
 // First run: fuel, area, rise alerts and the widget, on one screen. Shown once (settings.onboarded); Skip or Start
 // both mark it seen. Saved settings from before 0.5.0 with an area count as seen (lib/settings.ts normalize).
 import { router } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AlertsSwitch } from '@/components/alerts-switch';
 import { AreaPicker } from '@/components/area-picker';
@@ -66,11 +66,14 @@ export default function Welcome() {
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   const c = useTheme();
+  // The number's circle grows with the text size, so a large digit isn't clipped by a fixed 24 dp circle
+  const k = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.6);
+  const d = Math.round(24 * k);
   return (
     <Card style={{ gap: Spacing.three }}>
       <View style={styles.between}>
-        <View style={[styles.num, { backgroundColor: c.chip }]}>
-          <T style={{ fontWeight: '800', fontSize: 13 }} color={c.onChip}>{n}</T>
+        <View style={[styles.num, { width: d, height: d, borderRadius: d / 2, backgroundColor: c.chip }]}>
+          <T style={{ fontWeight: '800', fontSize: 13 }} color={c.onChip} maxFontSizeMultiplier={1.6}>{n}</T>
         </View>
         <T kind="h2" style={{ flex: 1 }}>{title}</T>
       </View>
@@ -81,5 +84,5 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  num: { alignItems: 'center', justifyContent: 'center' },
 });

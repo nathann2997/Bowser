@@ -8,7 +8,7 @@ import { AlertsSwitch } from '@/components/alerts-switch';
 import { DropsSwitch } from '@/components/drops-switch';
 import { AreaPicker } from '@/components/area-picker';
 import { DiscountsEditor } from '@/components/discounts-editor';
-import { Button, Card, Disclosure, FuelPicker, Loading, Screen, Section, Segmented, T } from '@/components/ui';
+import { Button, Card, Disclosure, FuelPicker, Loading, Screen, Section, Segmented, T, useCellsFit } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { track, useReady } from '@/lib/analytics';
@@ -32,7 +32,8 @@ const CC_BY_SA = 'https://creativecommons.org/licenses/by-sa/3.0/au/';
 // Google Play asks for the privacy policy to be reachable inside the app, not only on the listing
 const PRIVACY = 'https://checkbowser.app/privacy/';
 
-const TANKS = [['40', '40 L'], ['50', '50 L'], ['60', '60 L'], ['70', '70 L'], ['80', '80 L']] as const;
+// No-break spaces: "40 L" is one word to the full-width control (ui.tsx Segmented `fill`), never "40 / L"
+const TANKS = [['40', '40\u00a0L'], ['50', '50\u00a0L'], ['60', '60\u00a0L'], ['70', '70\u00a0L'], ['80', '80\u00a0L']] as const;
 
 export default function More() {
   const c = useTheme();
@@ -52,7 +53,10 @@ export default function More() {
         <Card style={{ gap: Spacing.four }}>
           <Field label="Fuel"><FuelPicker /></Field>
           <Field label="Tank size">
+            {/* Full width like the fuel picker above it: hugging its labels, "80 L" wrapped onto a row of its own (2026-12-14) */}
             <Segmented
+              fill
+              label="Tank size"
               options={TANKS}
               value={(TANKS.find(([k]) => Number(k) === s.tankL)?.[0] ?? '50') as (typeof TANKS)[number][0]}
               onChange={(k) => setSettings({ tankL: Number(k) })}
@@ -123,11 +127,7 @@ export default function More() {
         ) : (
           <>
             {week ? (
-              <Card style={styles.stats}>
-                <Stat big={`${week.model.toFixed(1)}c`} label="average miss, 7 days ahead" />
-                <Stat big={`${week.dir}%`} label="right direction" />
-                <Stat big={`${week.naive.toFixed(1)}c`} label="if you assumed no change" />
-              </Card>
+              <WeekStats model={week.model} dir={week.dir} naive={week.naive} />
             ) : (
               // a fuel the published backtest doesn't cover yet (P95 until its first monthly run)
               <T kind="small">{backtestNote(f, s.fuel)}</T>
@@ -268,12 +268,27 @@ function WidgetLocation() {
   );
 }
 
-function Stat({ big, label }: { big: string; label: string }) {
+/** The 7-day backtest in three figures: side by side, or one under another with the words beside each figure when
+ *  three columns can't hold "11.1c" and "direction" whole (larger text broke them as "11.1 / c" and "averag…") */
+function WeekStats({ model, dir, naive }: { model: number; dir: number; naive: number }) {
+  const { fits, onLayout } = useCellsFit(3, 66, Spacing.three);
+  return (
+    <Card>
+      <View onLayout={onLayout} style={fits ? styles.stats : styles.statsList}>
+        <Stat big={`${model.toFixed(1)}c`} label="average miss, 7 days ahead" row={!fits} />
+        <Stat big={`${dir}%`} label="right direction" row={!fits} />
+        <Stat big={`${naive.toFixed(1)}c`} label="if you assumed no change" row={!fits} />
+      </View>
+    </Card>
+  );
+}
+
+function Stat({ big, label, row }: { big: string; label: string; row?: boolean }) {
   const c = useTheme();
   return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <T kind="num" color={c.fg} style={{ fontSize: 20 }}>{big}</T>
-      <T kind="small">{label}</T>
+    <View style={row ? styles.statRow : { flex: 1, gap: 2 }}>
+      <T kind="num" color={c.fg} style={[{ fontSize: 20 }, row && { minWidth: 72 }]}>{big}</T>
+      <T kind="small" style={row ? { flex: 1 } : undefined}>{label}</T>
     </View>
   );
 }
@@ -318,5 +333,7 @@ const styles = StyleSheet.create({
   tr: { flexDirection: 'row', paddingVertical: 10, paddingHorizontal: Spacing.three, borderBottomWidth: StyleSheet.hairlineWidth, gap: 6 },
   about: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   stats: { flexDirection: 'row', gap: Spacing.three },
+  statsList: { gap: Spacing.three },
+  statRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.three },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.three },
 });

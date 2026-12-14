@@ -20,9 +20,12 @@ export const BAR_FUELS: readonly (readonly [Fuel, string])[] = FUELS.map(([f]) =
  *  over Roboto's average, plus 12 dp of padding, and at least 44 dp; then the control's padding and gaps, and 6 dp to
  *  spare. Font scale as the bar caps it (1.2). The six fuels: one row on a 360 dp phone at normal text size (328 dp of
  *  bar), two rows in a card on one (296 dp) or with larger text. */
+/** Where a label may break: ordinary spaces, not no-break ones ("40\u00a0L" is one word; `\s` would split it) */
+const BREAKS = /[ \t\n]+/;
+
 export function segmentsFit(labels: readonly string[], width: number, fontScale = 1): boolean {
   const s = Math.min(fontScale, 1.2);
-  const word = (l: string) => Math.max(...l.split(/\s+/).map((w) => w.length));
+  const word = (l: string) => Math.max(...l.split(BREAKS).map((w) => w.length));
   const need = labels.reduce((t, l) => t + Math.max(44, word(l) * 8 * s + 12), 0) + 6 + 2 * (labels.length - 1) + 6;
   return width >= need;
 }
@@ -30,8 +33,8 @@ export function segmentsFit(labels: readonly string[], width: number, fontScale 
 /** Whether a label laid out as `lines` (a Text's onTextLayout) was broken inside a word ("Premiu" / "m Diesel") or cut
  *  short with an ellipsis: then the control needs more room for it (ui.tsx Segmented) */
 export function splitsAWord(lines: readonly string[], label: string): boolean {
-  const words = new Set(label.split(/\s+/).filter(Boolean));
-  return lines.some((l) => l.trim().split(/\s+/).some((w) => w !== '' && !words.has(w)));
+  const words = new Set(label.split(BREAKS).filter(Boolean));
+  return lines.some((l) => l.trim().split(BREAKS).some((w) => w !== '' && !words.has(w)));
 }
 
 /** Signed number, e.g. +1.2 / -0.4 / 0.0 */
@@ -81,7 +84,7 @@ export function refreshedText(iso: string | null | undefined, now = new Date()):
   const t = iso ? new Date(iso) : null;
   if (!t || Number.isNaN(t.getTime())) return '';
   const day = sydneyToday(t), today = sydneyToday(now);
-  const time = sydneyTime(t);
+  const time = sydneyTime(t).replace(' ', '\u00a0');   // a no-break space: "pm" never ends up alone on a line under a header
   if (day >= today) return `Refreshed ${time}`;   // today (or a clock a little behind the server's)
   if (day === addDays(today, -1)) return `Refreshed yesterday, ${time}`;
   return `Refreshed ${SYD_DAY.format(t)} ${nice(day, false)}, ${time}`;

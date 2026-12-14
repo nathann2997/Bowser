@@ -84,9 +84,9 @@ export function Tile({
       accessibilityLabel={a11y}
       style={({ pressed }) => [styles.tile, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.75 : 1 }]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <T kind="eyebrow" numberOfLines={1}>{eyebrow}</T>
-        <T kind="bignum" color={color} numberOfLines={1}>{big}</T>
-        <T kind="small" numberOfLines={1}>{sub}</T>
+        <T kind="eyebrow">{eyebrow}</T>
+        <T kind="bignum" color={color}>{big}</T>
+        <T kind="small">{sub}</T>
       </View>
       <T color={c.muted} style={{ fontSize: 22 }}>›</T>
     </Pressable>

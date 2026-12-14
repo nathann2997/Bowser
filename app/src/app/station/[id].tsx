@@ -12,8 +12,8 @@ import { MapPinIcon, PumpIcon, ShareIcon } from '@/components/icons';
 import { SourceLine } from '@/components/source-line';
 import { ADVICE_TONE } from '@/components/station-row';
 import { TickerChart } from '@/components/ticker-chart';
-import { Badge, Card, CONTENT_MAX, Section, StaleBanner, T } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { ACTION_BTN, ActionRow, Badge, Card, CONTENT_MAX, Section, StaleBanner, T, useActionLabel, useCellsFit } from '@/components/ui';
+import { Radius, segRadius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { track, useReady } from '@/lib/analytics';
 import { isNotFound, isStationId, useForecast, useHistory, useStationDetail, useStations } from '@/lib/api';
@@ -62,6 +62,7 @@ export default function StationPage() {
   const [scrubbing, setScrubbing] = useState(false);
   const [note, setNote] = useState<FillNoteData | null>(null);
   const [filling, setFilling] = useState(false);
+  const tilesFit = useCellsFit(4, 64);   // the forecast tiles (below)
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), note.fill ? 7000 : note.text.length > 40 ? 5000 : 2500);   // time to read a fill's line and Undo
@@ -145,7 +146,7 @@ export default function StationPage() {
             <View style={{ gap: 4 }}>
               <T kind="title" style={{ fontSize: 26 }}>{name}</T>
               <T kind="small" color={c.fg2}>
-                {[brandSuburb(name, head.b, head.s), dist != null ? `${dist.toFixed(1)} km${s.home?.gps ? ' away' : ` from ${s.home!.label}`}` : null, head.m ? 'Members only' : null]
+                {[brandSuburb(name, head.b, head.s), dist != null ? `${dist.toFixed(1)}\u00a0km${s.home?.gps ? ' away' : ` from ${s.home!.label}`}` : null, head.m ? 'Members only' : null]
                   .filter(Boolean).join(' · ')}
               </T>
               {d?.addr ? <T kind="small">{d.addr}</T> : null}
@@ -154,12 +155,17 @@ export default function StationPage() {
             <Skeleton h={58} w="70%" />
           ) : null}
           {head ? (
-            <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-              <ActionButton
-                label="Map" primary
-                onPress={() => openInMaps(head.la, head.lo, name)}
-                icon={<MapPinIcon color={c.bg} size={18} />}
-              />
+            // One row when the labels fit whole; otherwise Map on a row of its own (larger text, a narrow phone)
+            <ActionRow
+              labels={fuel && tk?.price != null ? ['Map', 'Pinned', 'Filled up'] : ['Map', 'Pinned']}
+              fontSize={15}
+              primary={
+                <ActionButton
+                  label="Map" primary
+                  onPress={() => openInMaps(head.la, head.lo, name)}
+                  icon={<MapPinIcon color={c.onBrand} size={18} />}
+                />
+              }>
               <ActionButton
                 label={pinned ? 'Pinned' : 'Pin'} onPress={onPin} selected={pinned}
                 icon={<PinIcon on={pinned} color={pinned ? c.selFg : c.fg} size={18} />}
@@ -167,7 +173,7 @@ export default function StationPage() {
               {fuel && tk?.price != null ? (
                 <ActionButton label="Filled up" onPress={() => setFilling(true)} icon={<PumpIcon color={c.fg} size={18} />} />
               ) : null}
-            </View>
+            </ActionRow>
           ) : null}
           {filling && head && fuel && tk?.price != null ? (
             <FillSheet
@@ -283,19 +289,17 @@ export default function StationPage() {
                   onScrubbing={setScrubbing}
                 />
                 {hasHist && stats ? (
-                  <View style={[styles.stats, { borderColor: c.line }]}>
-                    <Stat label="Low" value={stats.low ? stats.low.v.toFixed(1) : '–'} sub={stats.low ? nice(stats.low.date, false) : ''} />
-                    <Stat label="High" value={stats.high ? stats.high.v.toFixed(1) : '–'} sub={stats.high ? nice(stats.high.date, false) : ''} />
-                    {out ? null : (
-                      <Stat
-                        label="Avg gap"
-                        value={stats.avgGap != null ? `${fmt(stats.avgGap)}c` : '–'}
-                        sub="vs median"
-                        color={stats.avgGap == null ? undefined : stats.avgGap < -0.05 ? c.cheap : stats.avgGap > 0.05 ? c.dear : undefined}
-                      />
-                    )}
-                    <Stat label="Jumps" value={String(stats.jumps)} sub="5c or more" last />
-                  </View>
+                  <StatRow cells={[
+                    { label: 'Low', value: stats.low ? stats.low.v.toFixed(1) : '–', sub: stats.low ? nice(stats.low.date, false) : '' },
+                    { label: 'High', value: stats.high ? stats.high.v.toFixed(1) : '–', sub: stats.high ? nice(stats.high.date, false) : '' },
+                    ...(out ? [] : [{
+                      label: 'Avg gap',
+                      value: stats.avgGap != null ? `${fmt(stats.avgGap)}c` : '–',
+                      sub: 'vs median',
+                      color: stats.avgGap == null ? undefined : stats.avgGap < -0.05 ? c.cheap : stats.avgGap > 0.05 ? c.dear : undefined,
+                    }]),
+                    { label: 'Jumps', value: String(stats.jumps), sub: '5c or more' },
+                  ]} />
                 ) : null}
               </View>
             ) : null}
@@ -308,11 +312,12 @@ export default function StationPage() {
                     <Badge tone={ADVICE_TONE[fc.adv[0]] ?? 'calm'}>{fc.adv[1]}</Badge>
                     <T style={{ fontWeight: '700' }} color={c.fg}>{riseText(fc, d.asof, tone)}</T>
                   </View>
-                  <View style={styles.tiles}>
+                  {/* One row, or two by two when "+10.2c" wouldn't fit a quarter of the card whole ("+10.2 / c") */}
+                  <View onLayout={tilesFit.onLayout} style={[styles.tiles, !tilesFit.fits && styles.tilesWrap]}>
                     {forecastTiles(fc, d.asof).map((t) => (
-                      <View key={t.h} style={[styles.tile, { backgroundColor: c.sunk }]}
+                      <View key={t.h} style={[styles.tile, !tilesFit.fits && styles.tileHalf, { backgroundColor: c.sunk }]}
                         accessible accessibilityLabel={`In ${t.label}: about ${t.v.toFixed(1)} cents, ${fmt(t.delta)} cents`}>
-                        <T kind="eyebrow" style={{ fontSize: 10 }}>{t.label}</T>
+                        <T kind="eyebrow" style={{ fontSize: 12 }}>{t.label}</T>
                         <T kind="num">{t.v.toFixed(1)}</T>
                         <T kind="small" color={t.delta > 0.05 ? c.dear : t.delta < -0.05 ? c.cheap : c.muted} style={{ fontWeight: '600' }}>
                           {fmt(t.delta)}c
@@ -463,7 +468,7 @@ function Tabs<K extends string>({
 }: { label: string; options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; stretch?: boolean }) {
   const c = useTheme();
   return (
-    <View style={[styles.seg, { backgroundColor: c.sunk }, stretch && { alignSelf: 'stretch' }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.seg, { backgroundColor: c.sunk }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map(([k, text]) => {
         const on = k === value;
         return (
@@ -472,7 +477,7 @@ function Tabs<K extends string>({
             onPress={() => onChange(k)}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
-            style={[styles.segBtn, stretch && { flex: 1 }, on && { backgroundColor: c.surface, borderColor: c.line }]}>
+            style={[styles.segBtn, stretch ? { flex: 1 } : styles.segBtnGrow, on && { backgroundColor: c.raised, borderColor: c.raisedLine }]}>
             <Text style={{ color: on ? c.fg : c.muted, fontWeight: on ? '700' : '600', fontSize: 14 }}>{text}</Text>
           </Pressable>
         );
@@ -481,13 +486,29 @@ function Tabs<K extends string>({
   );
 }
 
-function Stat({ label, value, sub, color, last }: { label: string; value: string; sub: string; color?: string; last?: boolean }) {
+type StatCell = { label: string; value: string; sub: string; color?: string };
+
+/** Low, High, Avg gap and Jumps under the chart: one row, or two to a row when they don't fit whole (one row clipped
+ *  "5c or more" to "5c or m…" at larger text). A divider between the cells side by side. */
+function StatRow({ cells }: { cells: StatCell[] }) {
   const c = useTheme();
+  const { fits, onLayout } = useCellsFit(cells.length, 74, 0);
+  const perRow = fits ? cells.length : 2;
   return (
-    <View style={[styles.stat, !last && { borderRightColor: c.line, borderRightWidth: StyleSheet.hairlineWidth }]}>
-      <T kind="eyebrow" style={{ fontSize: 10 }} numberOfLines={1}>{label}</T>
-      <T kind="num" color={color}>{value}</T>
-      <T kind="small" style={{ fontSize: 11 }} numberOfLines={1}>{sub}</T>
+    <View onLayout={onLayout} style={[styles.stats, !fits && styles.statsWrap, { borderColor: c.line }]}>
+      {cells.map((x, i) => (
+        <View
+          key={x.label}
+          style={[
+            styles.stat, !fits && styles.statHalf,
+            (i + 1) % perRow !== 0 && i < cells.length - 1 && { borderRightColor: c.line, borderRightWidth: StyleSheet.hairlineWidth },
+          ]}>
+          {/* 12 sp labels (were 10 and 11: under the 11 px legibility floor) */}
+          <T kind="eyebrow" style={{ fontSize: 12 }}>{x.label}</T>
+          <T kind="num" color={x.color}>{x.value}</T>
+          <T kind="small" style={{ fontSize: 12 }}>{x.sub}</T>
+        </View>
+      ))}
     </View>
   );
 }
@@ -507,18 +528,19 @@ function IconButton({ label, onPress, selected, children }: { label: string; onP
 
 function ActionButton({ label, onPress, icon, primary, selected }: { label: string; onPress: () => void; icon: ReactNode; primary?: boolean; selected?: boolean }) {
   const c = useTheme();
+  const onTextLayout = useActionLabel();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={selected != null ? { selected } : undefined}
       style={({ pressed }) => [
-        styles.action,
-        primary ? { flex: 1, backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: selected ? c.selBg : c.surface, borderColor: selected ? c.selLine : c.line },
+        styles.action, ACTION_BTN,
+        primary ? { backgroundColor: c.brand, borderColor: c.brand } : { backgroundColor: selected ? c.selBg : c.surface, borderColor: selected ? c.selLine : c.line },
         pressed && { opacity: 0.7 },
       ]}>
       {icon}
-      <Text style={{ color: primary ? c.onBrand : selected ? c.selFg : c.fg, fontWeight: '700', fontSize: 15 }}>{label}</Text>
+      <Text onTextLayout={onTextLayout} style={{ color: primary ? c.onBrand : selected ? c.selFg : c.fg, fontWeight: '700', fontSize: 15, textAlign: 'center', flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -556,19 +578,31 @@ function LoadingSkeleton() {
   );
 }
 
+/** 44 dp tabs in a 3 dp track: 22 and 25 dp corners */
+const TAB = segRadius(44, 3);
+
 const styles = StyleSheet.create({
   topBar: { paddingHorizontal: Spacing.two, paddingBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   topBarRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, width: '100%', maxWidth: CONTENT_MAX + 2 * Spacing.four, alignSelf: 'center' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  // 14 dp sides: Map, Pinned and Filled up fit one row at 360 dp
-  action: { minHeight: 46, borderWidth: 1, borderRadius: Radius.input, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  // Sized by the label (ui.tsx ACTION_BTN): Map, Pinned and Filled up share a row when they fit whole
+  action: { minHeight: 46, borderWidth: 1, borderRadius: Radius.input, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   note: { borderRadius: Radius.input, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, alignSelf: 'flex-start' },
   banner: { borderRadius: Radius.input, paddingVertical: Spacing.three, paddingHorizontal: Spacing.four },
   retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: Radius.chip, padding: 3, gap: 2, alignSelf: 'flex-start' },   // wraps: six fuels, "Premium diesel" among them, don't fit one row on a phone
-  segBtn: { minHeight: 44, minWidth: 52, paddingHorizontal: 14, borderRadius: Radius.chip, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+  // Full width, like the range tabs under the chart. Wraps: six fuels, "Premium Diesel" among them, don't fit one row on a
+  // phone; wrapped, each row fills the width. The corners are concentric (theme.ts segRadius), so the tabs sit inside the
+  // track instead of across its curve. Full width on purpose: under React Native's Yoga errata, growing tabs in a track
+  // that hugged its labels stretched it to the full width anyway.
+  seg: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: TAB.track, padding: 3, gap: 2, alignSelf: 'stretch' },
+  segBtnGrow: { flexGrow: 1, flexBasis: 'auto' },
+  segBtn: { minHeight: 44, minWidth: 52, paddingHorizontal: 14, borderRadius: TAB.seg, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
   stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.three },
+  statsWrap: { flexWrap: 'wrap', rowGap: Spacing.three },
   stat: { flex: 1, paddingHorizontal: Spacing.two, gap: 2 },
+  statHalf: { flexBasis: '50%', flexGrow: 0 },
   tiles: { flexDirection: 'row', gap: Spacing.two },
+  tilesWrap: { flexWrap: 'wrap' },
+  tileHalf: { flexBasis: '40%' },
   tile: { flex: 1, borderRadius: Radius.input, paddingVertical: Spacing.three, paddingHorizontal: Spacing.two, gap: 2 },
 });

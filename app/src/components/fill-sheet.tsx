@@ -81,17 +81,21 @@ export function FillSheet({
         ) : null}
       </View>
 
+      {/* "Price" over its value, as "How much" is: beside it, "175.5c/L  Paid something else?" ran off the sheet at
+          larger text (2026-12-14). The link wraps under the price when they don't fit one line. */}
       <View style={{ gap: Spacing.two }}>
-        <View style={styles.priceRow}>
-          <T kind="eyebrow">Price</T>
-          {!editPrice ? (
-            <Pressable onPress={() => setEditPrice(true)} accessibilityRole="button" accessibilityLabel={`Paid ${paidT} cents a litre. Change it`} hitSlop={8}>
-              <T color={c.fg} style={{ fontWeight: '700' }}>
-                {paidT}c/L{'   '}<T color={c.link} style={{ fontWeight: '700' }}>Paid something else?</T>
-              </T>
-            </Pressable>
-          ) : null}
-        </View>
+        <T kind="eyebrow">Price</T>
+        {!editPrice ? (
+          <Pressable
+            onPress={() => setEditPrice(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Paid ${paidT} cents a litre. Change it`}
+            hitSlop={8}
+            style={styles.priceRow}>
+            <T color={c.fg} style={{ fontWeight: '700' }}>{paidT}c/L</T>
+            <T color={c.link} style={{ fontWeight: '700' }}>Paid something else?</T>
+          </Pressable>
+        ) : null}
         {editPrice ? (
           <Field value={paidT} onChange={setPaidT} bad={paid == null} a11y="Price you paid in cents per litre" suffix="c/L" autoFocus />
         ) : null}
@@ -164,7 +168,7 @@ export function FillNote({ note, onDone, onUndone }: {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Spacing.four, rowGap: Spacing.one, minHeight: 32 },
   field: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: Radius.input, paddingHorizontal: Spacing.three },
   input: { flex: 1, paddingVertical: 12, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   note: {

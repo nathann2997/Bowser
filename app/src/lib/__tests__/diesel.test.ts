@@ -46,6 +46,9 @@ describe('premium diesel is its own fuel', () => {
     expect(segmentsFit(names, 345, 1.15)).toBe(true);     // 393 dp with larger text
     expect(segmentsFit(names, 345, 1.3)).toBe(false);     // capped at 1.2, still too big for one row
     expect(segmentsFit(names, 900, 2)).toBe(true);
+    // a no-break space joins a label into one word: "40\u00a0L" counts 4 characters, not 2
+    expect(segmentsFit(['1234\u00a05678'], 44 + 12)).toBe(false);
+    expect(segmentsFit(['1234 5678'], 44 + 12)).toBe(true);
   });
 
   it('knows when the bar broke a name inside a word, so it can take two rows (Android: "Premiu / m Diesel")', () => {

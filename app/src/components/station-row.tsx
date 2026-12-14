@@ -129,18 +129,20 @@ export function StationItem({ r, median, sydney, last }: { r: StationRow; median
             style={({ pressed }) => [styles.item, { backgroundColor: pressed ? c.sunk : c.surface }]}>
             <View style={{ flex: 1, gap: 3 }}>
               <View style={[styles.row, { gap: 6 }]}>
-                <T style={{ fontWeight: '700', fontSize: 15, flexShrink: 1 }} color={c.fg} numberOfLines={1}>{name}</T>
+                {/* Up to three lines for the name, and where it is in full: one line cut "Metro Petroleum Lansvale"
+                    short (2026-12-14) */}
+                <T style={{ fontWeight: '700', fontSize: 15, flexShrink: 1 }} color={c.fg} numberOfLines={3}>{name}</T>
                 {pinned ? <PinIcon filled color={c.muted} size={14} /> : null}
               </View>
-              <T kind="small" numberOfLines={1}>
-                {brandSuburb(name, r.b, r.s)}{r.d != null ? ` · ${r.d.toFixed(1)} km` : ''}{r.m ? ' · Members' : ''}
+              <T kind="small">
+                {brandSuburb(name, r.b, r.s)}{r.d != null ? ` · ${r.d.toFixed(1)}\u00a0km` : ''}{r.m ? ' · Members' : ''}
               </T>
               {!quiet || r.off || stale || held ? (
-                <View style={[styles.row, { gap: Spacing.two, marginTop: 2 }]}>
+                <View style={[styles.row, styles.tags]}>
                   {!quiet ? <Badge tone={ADVICE_TONE[code] ?? 'calm'}>{label}</Badge> : null}
                   {r.off ? <OffTag off={r.off} /> : null}
-                  {stale ? <T kind="small" color={c.up} numberOfLines={1} style={{ flexShrink: 1 }}>{updatedText(r.age)}</T> : null}
-                  {held ? <T kind="small" numberOfLines={1} style={{ flexShrink: 1 }}>{unchangedText(r.age!, asof)}</T> : null}
+                  {stale ? <T kind="small" color={c.up} style={{ flexShrink: 1 }}>{updatedText(r.age)}</T> : null}
+                  {held ? <T kind="small" style={{ flexShrink: 1 }}>{unchangedText(r.age!, asof)}</T> : null}
                 </View>
               ) : null}
             </View>
@@ -197,10 +199,10 @@ export function MissingPinItem({ id, station, fuel, last }: { id: string; statio
             style={({ pressed }) => [styles.item, { backgroundColor: pressed ? c.sunk : c.surface }]}>
             <View style={{ flex: 1, gap: 3, opacity: 0.6 }}>
               <View style={[styles.row, { gap: 6 }]}>
-                <T style={{ fontWeight: '700', fontSize: 15, flexShrink: 1 }} color={c.fg} numberOfLines={1}>{name}</T>
+                <T style={{ fontWeight: '700', fontSize: 15, flexShrink: 1 }} color={c.fg} numberOfLines={3}>{name}</T>
                 <PinIcon filled color={c.muted} size={14} />
               </View>
-              {where ? <T kind="small" numberOfLines={1}>{where}</T> : null}
+              {where ? <T kind="small">{where}</T> : null}
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
               <T kind="small" style={{ fontWeight: '600', opacity: 0.6 }}>{why}</T>
@@ -224,5 +226,6 @@ const styles = StyleSheet.create({
   swipe: { flexDirection: 'row' },
   swipeBtn: { width: 76, alignItems: 'center', justifyContent: 'center', gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  tags: { flexWrap: 'wrap', columnGap: Spacing.two, rowGap: Spacing.one, marginTop: 2 },   // the call, the discount, the price's age: wrap, never squeeze
   off: { borderWidth: 1, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 8, alignSelf: 'flex-start' },
 });

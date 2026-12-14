@@ -92,7 +92,7 @@ export default function TrendsScreen() {
               <Card style={{ gap: 8 }}>
                 {(allBrands ? brands : brands.slice(0, BRANDS_SHOWN)).map((b) => (
                   <View key={b.brand} style={styles.brandRow}>
-                    <T kind="small" color={c.fg2} style={{ width: 112 }} numberOfLines={1}>{b.brand}</T>
+                    <T kind="small" color={c.fg2} style={{ width: 112 }} numberOfLines={2}>{b.brand}</T>
                     <View style={styles.track}>
                       <View style={[styles.mid, { backgroundColor: c.line }]} />
                       <View
@@ -104,7 +104,7 @@ export default function TrendsScreen() {
                         }}
                       />
                     </View>
-                    <T kind="num" style={{ width: 50, textAlign: 'right', fontSize: 13 }}>
+                    <T kind="num" style={{ minWidth: 50, textAlign: 'right', fontSize: 13 }}>
                       {b.prem < 0 ? '−' : '+'}{Math.abs(b.prem).toFixed(1)}c
                     </T>
                   </View>
