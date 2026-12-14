@@ -48,7 +48,9 @@ TONE = {"now": "act", "by": "act", "wait": "wait", "hi": "wait", "up": "act", "d
 OWN = ["fuel-prices", "station", "brands", "fuel-price-forecast", "petrol-price-cycle", "best-day-to-buy-petrol", "petrol-prices-christmas",
        "petrol-deals-sydney", "7-eleven-fuel-price-lock", "woolworths-fuel-discount", "coles-fuel-docket", "nsw-fuelcheck", "fuel-price-apps-nsw", "about", "privacy", "badge"]
 DOW = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-STATIC = ["favicon.svg", "apple-touch-icon.png", "og.png"]
+# google-play-badge.png: Google's "Get it on Google Play" badge, unchanged (play.google.com's English web badge, 2026-12-14),
+# for the dashboard's banner
+STATIC = ["favicon.svg", "apple-touch-icon.png", "og.png", "google-play-badge.png"]
 TANK = 50                                           # litres, for "a fill costs"
 NEAR_KM, STALE = 5.0, 7                             # "nearby" radius; a price older than this many days is flagged
 # Outside Sydney (`out`) prices change less often (no weekly cycle; Canberra's can sit for weeks), so a price there is

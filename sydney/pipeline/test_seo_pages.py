@@ -201,8 +201,15 @@ class Built(unittest.TestCase):
             self.assertNotIn("being tested", t, path); self.assertNotIn("in testing", t, path)
         # the dashboard and the station share page carry the same listing address (template.html, share.html)
         here = os.path.dirname(os.path.abspath(__file__))
-        for f, place in (("template.html", "dashboard"), ("template.html", "dashboard-footer"), ("share.html", "share")):
+        for f, place in (("template.html", "dashboard-banner"), ("template.html", "dashboard-footer"), ("share.html", "share")):
             with open(os.path.join(here, f), encoding="utf-8") as fh: self.assertIn(f'href="{play}{place}" rel="noopener"', fh.read(), f)
+        # the dashboard's banner: Google's badge, served from the site (the dashboard's CSP allows images from 'self' only), with
+        # its size given so its space is kept before it loads; the trademark line Google asks for is in the footer
+        with open(os.path.join(here, "template.html"), encoding="utf-8") as fh: dash = fh.read()
+        self.assertIn('<img src="google-play-badge.png" width="646" height="250" alt="Get it on Google Play">', dash)
+        self.assertIn("Google Play and the Google Play logo are trademarks of Google LLC.", dash)
+        self.assertIn("google-play-badge.png", sp.STATIC); self.assertTrue(os.path.isfile(os.path.join(here, "static", "google-play-badge.png")))
+        self.assertNotIn('id="appLine"', dash); self.assertNotIn('$("appLine")', dash)
         head = sp.home_head(*sample()[:2])
         ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.S).group(1))
         org, app = ld["@graph"][0], ld["@graph"][-1]
