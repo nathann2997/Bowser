@@ -54,6 +54,19 @@ Also posted, with less engagement by the owner's ranking: r/AusEcon (18 Nov; the
 
 ## This week: follow-ups in the five best subs
 
+### Order for the week (at most two new Reddit posts a day)
+Comments on your own threads and emails don't count toward the two.
+
+| Day | New posts | Also |
+|---|---|---|
+| Mon 14 Dec | r/NorthernRivers | The two Search Console indexing clicks; the news pitch (email); r/CostOfLivingAU comment |
+| Tue 15 Dec | r/MidNorthCoastNSW, r/econometrics | |
+| Wed 16 Dec | r/bluemountains (or the comment version) | The Whirlpool reply. The "fill up today" calls start being scored: check `/fuel-price-forecast/accuracy/` |
+| Thu 17 Dec | r/povertyaus (after the sidebar check) | Roundup emails, the NSW showcase form |
+| Fri 18 Dec on | r/learnmachinelearning, r/Penrith, r/droidappshowcase (one or two a day) | School holidays start. Then Phase 2 |
+
+If the jump starts mid-week, switch to "After the jump" in the threads you've already posted in.
+
 **Before each one:**
 - **Reread your original post.** Every draft below assumes you posted roughly what was drafted.
 - At most one or two new posts a day across Reddit (Reddit's sitewide spam filter).
@@ -62,9 +75,12 @@ Also posted, with less engagement by the owner's ranking: r/AusEcon (18 Nov; the
 The month figures are the cheapest Unleaded 91 price in each town each day, from 17 Nov (when Bowser started keeping prices outside Sydney) to 14 Dec: 28 days, from the site's station files. They won't change, but restate the dates if you post later.
 
 ### r/NorthernRivers: a new post (a month of data)
-**Title:** A month of Northern Rivers petrol prices: Ballina paid more than Lismore every single day, and Tweed averaged 20c+ less than both
+**Title:** A month of Northern Rivers petrol prices: Ballina paid more than Lismore every single day, and Tweed averaged about 20c less than both
 
 > Back in November I posted that Ballina was 10c dearer than Lismore one day, and I wanted to know if that's normal. So I took a month of FuelCheck prices (17 Nov to 14 Dec) and compared the cheapest unleaded in each town, day by day:
+
+(If your November post was the "Lismore … about 8c over Sydney" version instead, open with: "Back in November I posted Lismore's prices against Sydney's. I've now got a month of FuelCheck prices (17 Nov to 14 Dec), so here's how the towns compare, day by day:")
+>
 >
 > - Ballina was dearer than Lismore on all 28 days, by about 6c on average (2c on the closest day, 10c on the widest).
 > - Tweed was cheaper than Lismore on all 28 days, by about 20c on average. Tweed's typical price is about level with Sydney's.
@@ -120,7 +136,7 @@ Reread the replies to your first post, and credit anyone whose suggestion you us
 ### r/CostOfLivingAU: a comment on your own 23 Nov thread (no new post yet)
 A second post in the same sub within a month risks looking like promotion. Comment now, and save a new post for the Christmas road trip (Phase 2) if the sidebar allows it.
 
-> Update, since this was a few weeks ago: the call in the post (prices keep easing about 8c, small chance of a jump) held, and prices fell close to 9c that week. It's the other way round now. Sydney's at 90 days without a jump, margins over wholesale are very thin, and it says fill up this week (about a 41% chance of a jump within the week). If you're driving anywhere over Christmas, I'd fill before you go. Regional prices are mostly higher; around Tweed they've been about level with Sydney.
+> Update, since this was a few weeks ago: the call in the post (prices keep easing about 8c, small chance of a jump) held, and prices fell about 8 or 9c that week. It's the other way round now. Sydney's at 90 days without a jump, margins over wholesale are very thin, and it says fill up this week (about a 41% chance of a jump within the week). If you're driving anywhere over Christmas, I'd fill before you go. Regional prices are mostly higher; around Tweed they've been about level with Sydney.
 
 ## Also this week: the jump window (web only)
 
@@ -266,7 +282,7 @@ Space the posts below over the week, with the follow-ups above.
 | 1 | r/povertyaus | 23.8k | "Links to your own content are permitted as long as associations and personal gains are disclosed" (Subriff's wording: confirm in the sidebar) | Free, no ads; where and when to fill | Draft below |
 | 2 | r/learnmachinelearning | 685k | "Do share your works and achievements, but do not spam"; "at most once per week" | What a walk-forward backtest taught me | Draft below |
 | 3 | r/Penrith | 5.1k | "Keep it local (within the boundaries of Penrith City Council)" | Today's cheapest in the Penrith area; the Sydney forecast applies | **Check first whether you posted here on 18–19 Nov** (it was on that list). Draft below |
-| 4 | r/statistics | 634k | Posts need a tag such as [D] | The overlapping-window testing question | Draft below, no link |
+| 4 | r/statistics | 634k | Posts need a tag such as [D] | The overlapping-window testing question | Held: only if the econometrics thread goes quiet. Draft below, no link |
 | 5 | r/academiceconomics | 47k | Unverified (automated summary only) | The r/econometrics follow-up, new title and text | Write it fresh if econometrics responds well |
 | 6 | r/AUfrugal | 51.6k | Rule 1: "This is not a sub to tout for business or clients" | Station choice beats timing | Mods first. It was on the 18 Nov list: check you haven't posted |
 | 7 | r/aus | 30.3k | Rule 5: "No self-advertising of your product or business", but mods may approve useful products | NSW regional price gaps | Mods first |
@@ -340,7 +356,7 @@ From mid-January there are two months of station history, enough for a "[Town B]
 >
 > Every live call is scored publicly a week later, if you want to see how it's going out of sample: checkbowser.app/fuel-price-forecast/accuracy/
 
-### r/statistics ([D] tag; no link unless someone asks)
+### r/statistics ([D] tag; no link unless someone asks). **Hold:** it asks the same question as the r/econometrics follow-up, so post it only if that thread goes quiet, and only if you didn't post in r/statistics in November
 **Title:** [D] Testing a daily forecast against a constant baseline when each score covers an overlapping 7-day window
 
 > I score a daily three-way call (prices will fall, stay flat or rise over the next 7 days) against what actually happened, and compare it with the best constant call. Live there are 46 scored days. Each day's outcome window overlaps the next six, so the errors are strongly autocorrelated, and the live period happens to be mostly one regime (a long decline). Is a moving-block bootstrap with 7-day blocks reasonable for a confidence interval on the accuracy difference, or is a Diebold–Mariano test with a HAC variance the better tool at this sample size? Or is 46 overlapping days just too few to say anything?
