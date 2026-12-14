@@ -21,7 +21,7 @@ Every subreddit to post in, with the day and the text. This supersedes the Reddi
 
 The month figures are the cheapest Unleaded 91 in each town each day, from the site's station files (FuelCheck's end-of-day prices).
 - **Blue Mountains, Northern Rivers and Mid North Coast:** 17 Nov to 14 Dec (28 days). These were audited on 14 Dec.
-- **Maitland, Shoalhaven and Dubbo:** 17 Nov to 15 Dec (29 days), computed 15 Dec.
+- **Maitland, Shoalhaven and Dubbo:** the same 17 Nov to 14 Dec window (28 days), computed 15 Dec.
 
 They won't change. If you post later, the dates in the text still hold.
 
@@ -57,7 +57,7 @@ They won't change. If you post later, the dates in the text still hold.
 |---|---|
 | r/CostOfLivingAU | A comment on your own 23 Nov thread, **today**. Save a new post for the Christmas road trip |
 | r/sydney | A comment in the Daily Thread, **today**, with no link unless someone asks |
-| r/AusEcon | A comment on your own 18 Nov thread, any day (lower priority) |
+| r/AusEcon | A comment on your own 18 Nov thread, **today** if you have time (lower priority: its numbers go stale tomorrow) |
 | r/canberra, r/newcastle, r/nsw, r/centralcoast, r/wollongong | Reply only in existing fuel threads. Adapt the reply template at the bottom, in your own words each time. r/canberra's rule 7 bans self-promotion posts, and Canberra has no forecast (prices only) |
 
 **Hold (only if something earlier goes well)**
@@ -118,13 +118,23 @@ If your November post was the "Lismore about 8c over Sydney" version, swap the f
 
 ### r/CostOfLivingAU (comment on your own 23 Nov thread)
 
-> Quick update since this was a few weeks back: the call in the post (prices keep easing about 8c, small chance of a jump) held, and they fell about 8 or 9c that week. Now it's reversed. Sydney's gone 91 days without a jump, servo margins over wholesale are wafer thin, and the forecast has switched to fill up today, with a jump in the next week at around 63%. Driving anywhere for Christmas? Fill before you go. Most regional towns are dearer than Sydney; around Tweed and Nowra are the exceptions right now.
+> Quick update since this was a few weeks back: the call in the post (prices keep easing about 8c, small chance of a jump) held, and they fell about 8 or 9c that week. Now it's reversed. Sydney's gone 91 days without a jump, servo margins over wholesale are wafer thin, and the forecast has switched to fill up today, with a jump in the next week at around 63%. Driving anywhere for Christmas? Fill before you go. Most regional towns are dearer than Sydney; around Tweed and Nowra it's about level.
 
 ### r/sydney (Daily Thread comment, no link unless someone asks)
 
 > Petrol PSA for anyone filling up before Christmas: it's been 91 days since Sydney last had a price jump, way past the usual ~37, and margins at the servos are about as thin as they get. U91 median's sitting around 191. I'd fill up in the next day or two rather than gamble on next week.
 
 If someone asks where the numbers come from: "A forecast I built off the FuelCheck data, checkbowser.app".
+
+### r/AusEcon (comment on your 18 Nov thread; lower priority; today, or refresh the numbers first. Open the thread and check your wording)
+
+> A month ago I posted my Sydney fuel price model here, with the finding that the best predictor isn't oil. It's how spread out station prices are (when the dearest stations pull well above the median, a jump is usually close), then the retail margin over terminal gate against its own past-year level. I also said the live record (20 calls, all "wait") was no better than the baseline yet. Figured I owed an update.
+>
+> Since then there's been no jump. U91 slid from about 210c to a low of 189.9c on 2 Dec and has sat flat around 190c since. The margin went with it: it's now about 2c over terminal gate against a typical 12c. We're at day 91 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, Feb to May this year, during the oil shock).
+>
+> So the model has flipped. It gives about a 63% chance of a 5c+ jump within a week, and the call is "fill up today". Of the 47 live calls scored since 22 Oct (never edited after the fact), 36 were right, 9 close and 2 wrong, though nearly all came during the slide, when saying wait is easy. The first "fill" call (6 Dec) scored right, and more are pending. (The yearly backtest figure is now 68% vs 50% for always-wait, down from the 72% I quoted then. The year it covers has moved on, and the replay has been rerun since.)
+>
+> Everything's scored publicly: checkbowser.app/fuel-price-forecast/accuracy/
 
 ### Modmails (send today)
 
@@ -161,7 +171,7 @@ First, check https://checkbowser.app/fuel-price-forecast/accuracy/: the 9 Dec "f
 
 > Quick local one. Cheapest unleaded around Penrith this morning [15 Dec]: 185.9 at 7-Eleven Penrith South, 189.9 at Budget South Penrith and 193.9 at OTR Jamisontown. Sydney's median is about 191, so the south Penrith pair are under it. Most of the Emu Plains and Penrith CBD servos are 201 to 204.
 >
-> Timing-wise, Sydney's at day 91 without a price jump, a really long stretch for the cycle. The forecast I run is saying fill up today and has the odds of a jump in the next seven days at about 63%. If the tank's getting low, I wouldn't leave it till next week.
+> Timing-wise, Sydney's at day 92 without a price jump, a really long stretch for the cycle. The forecast I run is saying fill up today and has the odds of a jump in the next seven days at about 63% [15 Dec: refresh both]. If the tank's getting low, I wouldn't leave it till next week.
 >
 > checkbowser.app/fuel-prices/penrith-2750/ (I built it, free, no ads)
 
@@ -181,7 +191,7 @@ Reread the replies to your first post, and credit anyone whose suggestion you us
 > - **A skill score.** Gerrity on the three ordered outcomes (fall of 1c or more, flat, rise of 1c or more over the next week): 0.73 over a 2021–26 walk-forward, 0.48 over the last 12 months (the cycle broke for a while in 2026).
 > - **Cents, against the best constant call.** Over the last 12 months, following the call saved about 2.3c a litre against filling up on the day you check. Always-wait came out at about −0.1c.
 >
-> Now the part I'm less sure about. Live, never-revised calls since 22 Oct: 47 scored, 36 right, 9 close, 2 wrong. But 43 of the 47 were "wait" calls made during one long price slide, when "wait" is the easy answer. In the backtest about a third of days are "fill" calls, so the live class balance looks nothing like it. The first live "fill" call (6 Dec) scored right, narrowly, and the next few are still pending. The model now gives a jump within seven days roughly 63%, so the next few weeks are the first real out-of-sample test of the fill side.
+> Now the part I'm less sure about. Live, never-revised calls since 22 Oct: 47 scored, 36 right, 9 close, 2 wrong. But 43 of the 47 were "wait" calls made during one long price slide, when "wait" is the easy answer. In the backtest about a third of days are "fill" calls, so the live class balance looks nothing like it. The first live "fill" call (6 Dec) scored right, narrowly, and the next few are still pending. The model now gives a jump within seven days roughly 63% [15 Dec], so the next few weeks are the first real out-of-sample test of the fill side.
 >
 > Each call is scored over a 7-day window, so consecutive days overlap and the errors are heavily autocorrelated. What would you use to say whether the live record beats always-wait? Block bootstrap with 7-day blocks, Diebold–Mariano on the loss differential with a HAC variance, or just wait for a few more cycles?
 >
@@ -196,7 +206,7 @@ Reread the replies to your first post, and credit anyone whose suggestion you us
 >
 > What I've found makes the biggest difference, in order:
 > 1. **Which servo.** The cheapest servos in Sydney (the bottom tenth) usually run about 13c under the middle of the pack, so roughly $6–7 on a 50L fill. Out of town it's even steadier: in some places one town has been dearer than its neighbour every day for a month, by $3 to $11 a tank on average.
-> 2. **When, in Sydney only.** Prices drop slowly for weeks, then jump. Filling just before a jump instead of just after saves more. Sydney's now gone 91 days without one and the forecast says fill up today, so if you're in Sydney and running low, sooner beats later.
+> 2. **When, in Sydney only.** Prices drop slowly for weeks, then jump. Filling just before a jump instead of just after saves more. Sydney's now gone 93 days without one and the forecast says fill up today [15 Dec: refresh the call], so if you're in Sydney and running low, sooner beats later.
 > 3. **The day of the week barely matters,** about half a cent a litre.
 >
 > It's checkbowser.app, and there's an Android app. Disclosure: I made it and I don't make money from it.
@@ -210,10 +220,10 @@ Reread the replies to your first post, and credit anyone whose suggestion you us
 ### r/Maitland, or r/huntervalley (new post; check the sub is active first)
 **Title:** Rutherford's servos were dearer than East Maitland's every day for the last month, by about 13c on average
 
-> I've been tracking NSW FuelCheck prices, and the Maitland area has one of the biggest gaps I've seen inside one town. Cheapest unleaded each day, 17 Nov to 15 Dec:
+> I've been tracking NSW FuelCheck prices, and the Maitland area has one of the biggest gaps I've seen inside one town. Cheapest unleaded each day, 17 Nov to 14 Dec:
 >
-> - Rutherford's cheapest was dearer than the cheapest in East Maitland, Metford or Maitland on all 29 days, by about 13c on average (4c to 17c).
-> - The servos around Cessnock and Kearsley were usually cheaper again (27 of the 29 days), by about 4c on average.
+> - Rutherford's cheapest was dearer than the cheapest in East Maitland, Metford or Maitland on all 28 days, by about 13c on average (4c to 17c).
+> - The servos around Cessnock and Kearsley were usually cheaper again (26 of the 28 days), by about 4.5c on average.
 > - Today [15 Dec]: 205.5 at Access Fuels Rutherford, 189.5 at Medco Maitland and a few East Maitland servos, and 185.5 at a handful around Cessnock and Kearsley.
 >
 > If you're in Rutherford and passing through East Maitland anyway, that's about $8 on a 50L tank.
@@ -223,11 +233,11 @@ Reread the replies to your first post, and credit anyone whose suggestion you us
 ### r/Shoalhaven, or r/Nowra or r/southcoastnsw (new post; check the sub is active first)
 **Title:** Berry's servo has been about 21c dearer than Bomaderry every day for a month
 
-> Been tracking FuelCheck prices around the Shoalhaven for a month (17 Nov to 15 Dec), cheapest unleaded each day:
+> Been tracking FuelCheck prices around the Shoalhaven for a month (17 Nov to 14 Dec), cheapest unleaded each day:
 >
-> - Shell Berry was dearer than the cheapest in Bomaderry on all 29 days, by about 21c on average (13c to 27c). It's been sitting at 209.9 for over two weeks.
-> - Nowra's cheap at the moment. Today [15 Dec] OTR Worrigee is 183.9 and Pearl Energy Bomaderry 184.9, both under Sydney's median of about 191.
-> - Huskisson was dearer than Nowra on 26 of the 29 days, by about 6c.
+> - Berry's only servo (Shell) was dearer than the cheapest in Bomaderry on all 28 days, by about 21c on average (13c to 27c). It came down 229.9 → 219.9 → 209.9 and has sat at 209.9 for over two weeks.
+> - Around Nowra the cheapest today [15 Dec] are OTR Worrigee at 183.9 and Pearl Energy Bomaderry at 184.9, and the area's typical price is about level with Sydney's.
+> - Huskisson was dearer than Nowra on 25 of the 28 days, by about 5c.
 >
 > If you're in Berry and heading into Nowra anyway, filling there saves about $12 on a 50L tank at today's prices.
 >
@@ -269,7 +279,7 @@ If you posted in r/Nowra on 19 Nov, open with "Following up on my post last mont
 ### r/Dubbo (new post; check the sub is active first)
 **Title:** Dubbo West's servos were dearer than the rest of town every day for a month
 
-> Quick one from the FuelCheck numbers. Comparing the cheapest unleaded in Dubbo West with the cheapest anywhere else in Dubbo, every day from 17 Nov to 15 Dec: Dubbo West was dearer on all 29 days, by about 6 to 7c on average.
+> Quick one from the FuelCheck numbers. Comparing the cheapest unleaded in Dubbo West with the cheapest anywhere else in Dubbo, every day from 17 Nov to 14 Dec: Dubbo West was dearer on all 28 days, by about 6 to 7c on average.
 >
 > Today [15 Dec] it's 199.9 at Independent West Dubbo and 206.9 at BP Dubbo West, against 193.5 at Enhance Dubbo and Liberty Brocklehurst. If you're in town anyway, filling there is about $3 less on a 50L tank.
 >
@@ -284,14 +294,14 @@ If you posted in r/Nowra on 19 Nov, open with "Following up on my post last mont
 
 > I've been tracking NSW servo prices on the FuelCheck data, and the most useful thing I've found is boring: picking the servo beats picking the day. In Sydney the cheapest tenth of stations sit about 13c a litre under the median on a typical day, about $6.65 on a 50L tank. Out of town it's even more consistent. Over the last month Katoomba's cheapest was dearer than Jamisontown's every day, by 13c on average, and Ballina's dearer than Lismore's every day, by about 6c.
 >
-> Timing is worth less most weeks, about a dollar a tank. This week is an exception in Sydney: no jump for 91 days, retail margins squeezed to almost nothing, and my forecast has one inside the week at roughly 63% [15 Dec].
+> Timing is worth less most weeks, about a dollar a tank. This week is an exception in Sydney: no jump since 15 September, retail margins squeezed to almost nothing, and my forecast has one inside the week at roughly 63% [15 Dec: refresh, or drop this paragraph if the jump has come].
 >
 > Disclosure: I built it. It's called Check Bowser, free, no ads or account, and the forecast only covers Sydney. checkbowser.app
 
 ### r/AUfrugal
 **Title:** Petrol: the servo matters more than the day (a month of NSW numbers)
 
-> Spent the last few months pulling apart NSW FuelCheck prices, and the frugal takeaway is pretty simple. The day of the week is worth about half a cent a litre. The servo you pick is worth a lot more: across Sydney the cheapest tenth sit about 13c under the typical price, and some regional towns out-price their neighbour every single day (Rutherford over East Maitland by about 13c on average for the last month, Berry over Bomaderry by about 21c).
+> Spent the last few months pulling apart NSW FuelCheck prices, and the frugal takeaway is pretty simple. The day of the week is worth about half a cent a litre. The servo you pick is worth a lot more: across Sydney the cheapest tenth sit about 13c under the typical price, and some regional towns out-price their neighbour every single day (Rutherford over East Maitland by about 13c on average for the last month, and Berry's one servo over Bomaderry by about 21c).
 >
 > Timing only matters in Sydney, where prices slide for weeks and then jump. Right now is one of the times it does: there's been no jump since mid-September.
 >
@@ -302,33 +312,23 @@ If you posted in r/Nowra on 19 Nov, open with "Following up on my post last mont
 
 > I pulled the cheapest unleaded in each NSW town each day from FuelCheck for the last four weeks. Some of the gaps between neighbouring towns don't move at all:
 >
-> - Berry over Bomaderry: dearer every day, about 21c on average.
+> - Berry's only servo over Bomaderry's cheapest: dearer every day, about 21c on average.
 > - Rutherford over East Maitland: every day, about 13c.
 > - Katoomba over the Jamisontown servos: every day, about 13c.
 > - Ballina over Lismore: every day, about 6c.
 >
-> Meanwhile Tweed sat about level with Sydney, and Nowra's cheapest is under Sydney's median right now. 
+> Meanwhile Tweed sat about level with Sydney, and the Nowra area is about level with it too right now.
 >
 > Prices only outside Sydney. Every town's cheapest 20: checkbowser.app (I built it, free, no ads)
 
 ---
 
-## Any day: comments on your own threads
-
-### r/AusEcon (comment on your 18 Nov thread; open it first and check your wording)
-
-> A month ago I posted my Sydney fuel price model here, with the finding that the best predictor isn't oil. It's how spread out station prices are (when the dearest stations pull well above the median, a jump is usually close), then the retail margin over terminal gate against its own past-year level. I also said the live record (20 calls, all "wait") was no better than the baseline yet. Figured I owed an update.
->
-> Since then there's been no jump. U91 slid from about 210c to a low of 189.9c on 2 Dec and has sat flat around 190c since. The margin went with it: it's now about 2c over terminal gate against a typical 12c. We're at day 91 without a jump, longer than any gap in my data back to 2019 (the previous longest was 79 days, Feb to May this year, during the oil shock).
->
-> So the model has flipped. It gives about a 63% chance of a 5c+ jump within a week, and the call is "fill up today". Of the 47 live calls scored since 22 Oct (never edited after the fact), 36 were right, 9 close and 2 wrong, though nearly all came during the slide, when saying wait is easy. The first "fill" call (6 Dec) scored right, and more are pending. (The yearly backtest figure is now 68% vs 50% for always-wait, down from the 72% I quoted then. The year it covers has moved on, and the replay has been rerun since.)
->
-> Everything's scored publicly: checkbowser.app/fuel-price-forecast/accuracy/
+## Any day: replies in other people's fuel threads
 
 ### Reply template for fuel threads in r/canberra, r/newcastle, r/nsw, r/centralcoast, r/wollongong
 **Rewrite it in your own words each time.** No link unless someone asks. In Canberra, prices only: the forecast is Sydney only.
 
-> We're near the bottom of the Sydney cycle right now, actually. U91's median is about 191c, down from about 237c at the start of November. The catch is it's been 91 days without a jump and margins are razor thin, so one could come any day (the forecast I run has it at about 63% within a week). If you can, fill up soon.
+> We're near the bottom of the Sydney cycle right now, actually. U91's median is about 191c, down from about 237c at the start of November. The catch is there's been no jump since 15 September and margins are razor thin, so one could come any day (the forecast I run has it at about 63% within a week [15 Dec: refresh]). If you can, fill up soon.
 
 ---
 
@@ -341,12 +341,27 @@ If you posted in r/Nowra on 19 Nov, open with "Following up on my post last mont
 The regional posts (Maitland, Shoalhaven, Dubbo, Northern Rivers, Mid North Coast) don't depend on the jump. Post them either way.
 
 ## Not Reddit, but today
-- **News pitch** (`docs/LAUNCH.md`): before sending, change these:
-  - "90 days" to "91 days";
-  - "about 41%" to "about 63%";
-  - "It has said 'fill up' since the 9th" stays true;
-  - Christmas Day is still about 198c;
-  - the live record becomes "47 scored, 36 right, 9 close and 2 wrong".
+- **News pitch** (to the reporters in `docs/OUTREACH.md`, from checkbowser@gmail.com, one email per outlet, this morning):
+
+> **Subject:** Sydney petrol: 91 days without a price jump, and a forecast says fill up before Christmas
+>
+> Hi [name],
+>
+> Sydney's petrol price cycle has gone 91 days without a jump. That's more than twice the usual 37, and longer than any gap in Check Bowser's records back to 2019 (the longest before this was 79 days, 26 February to 16 May 2026). The Unleaded 91 median slid from about 237c at the start of November to about 190c by 2 December and has held there (190.9c today). Margins over wholesale are down to about 2c a litre, against a usual 12c. That squeeze is what usually ends a cycle.
+>
+> Check Bowser, an independent forecast built on the NSW Government's FuelCheck prices, puts the chance of a 5c-plus jump within a week at about 63%, and expects about 198c on Christmas Day. In 5 of the last 7 Christmas holidays, Sydney prices jumped at some point between 10 December and 10 January.
+>
+> The cycle has been irregular this year. The ACCC noted it had mostly stopped after the February oil shock. In the last 12 months Sydney had 7 price jumps, typically 21c a litre, against about 37c in normal years. The cycle is still there, but the jumps have been smaller, so a jump now may be smaller than the old 30c-plus ones.
+>
+> What makes it different from "prices tipped to rise" is that every call is scored in public a week later. Replayed over the year to 19 November, using only what was known each day, it was right on 68% of days, against 50% for simply always waiting. Since its live calls began on 22 October: 47 scored, 36 right, 9 close and 2 wrong. It said "wait" through the whole slide, with the two misses at the very bottom. Its first live "fill up" call, on 6 December, was right. It has said "fill up" since the 9th, and those calls are scored from the 16th, right or wrong, on the site.
+>
+> Happy to explain how the cycle works or send a chart. Today's forecast: https://checkbowser.app/fuel-price-forecast/ and the Christmas history: https://checkbowser.app/petrol-prices-christmas/
+> It's also a free Android app now: https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast
+>
+> [Your name]
+> Check Bowser · checkbowser.app · checkbowser@gmail.com
+> It's a forecast for planning, not advice. Independent: not the NRMA or the NSW Government.
+
 - **Search Console:** the two Request-indexing clicks in `docs/LAUNCH.md`.
 - **Instagram / Facebook story:**
 
