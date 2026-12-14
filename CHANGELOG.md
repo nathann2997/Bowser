@@ -2,7 +2,7 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-14 — App: text fits everywhere, at every text size (branch `ux/text-fit`, stacked on `app/landscape-map-pdl`)
+## 2026-12-14 — App: text fits everywhere, at every text size (PR #91, branch `ux/text-fit`, stacked on `app/landscape-map-pdl`)
 
 User feedback, with photos from a Galaxy Z Flip with larger text: labels running into their button's border ("Filled up" on the map's station card), station names cut to a few letters ("U-GO C…"), and the welcome screen's fuel choice not sitting neatly in its grey track once the track wrapped onto two rows. Reviewed every screen, not just those three, in light and dark, at 320, 360 and 412 dp, at text sizes 1.0, 1.3, 1.5 and 2.0, and sideways (891 x 411, 780 x 360). Design calls made as the designer (owner delegation). Builds on #83 (the fuel bar and the sideways panel); merge that first.
 - **Segmented controls sit inside their track.** The track's corners were 999 (a full pill), so a track that wrapped onto two rows became a stadium whose curved ends cut across the corner pills. The corners are now concentric: the segment's radius plus the track's padding (`segRadius()` in `constants/theme.ts`: 19 and 22 dp for the 38 dp segments, 22 and 25 for the station page's 44 dp tabs). One row looks as before, and two rows make a rounded rectangle the pills sit in.
