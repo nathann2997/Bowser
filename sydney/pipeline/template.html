@@ -88,7 +88,7 @@ header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:1
 .appban .wide{display:none}
 @media (min-width:600px){.appban{gap:12px;padding:8px 6px 8px 18px}.appban-text b{font-size:15px}.appban img{height:56px}.appban .wide{display:inline}}
 @supports (-webkit-touch-callout:none){.appban{display:none}}
-.boot .wrap>:not(header){visibility:hidden;animation:unboot 0s 8s forwards}   /* if the script never runs (an old browser, a blocked script), the page still shows after 8 s */
+.boot .wrap>:not(header):not(.appban){visibility:hidden;animation:unboot 0s 8s forwards}   /* if the script never runs (an old browser, a blocked script), the page still shows after 8 s; the banner above the header is whole from the start, so it shows at once */
 @keyframes unboot{to{visibility:visible}}
 .asof:empty::before{content:"\00a0"}   /* the "Prices as of" line keeps its height before the script fills it */
 h2.q{font-size:20px}
