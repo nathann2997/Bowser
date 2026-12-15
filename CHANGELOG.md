@@ -2,6 +2,29 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-15 — Reddit posts for every subreddit, each with the app link (branch `docs/launch-plan`; docs only)
+
+The owner asked for the content for all the subreddits, each with a link to the app. `docs/REDDIT_POSTS.md` now has text for 32 subs: 39 posts, comments and modmails, plus 6 replies for when someone asks where the numbers come from. The file is built from one source, so the private copy page matches it.
+- **The app link:** each one is the Play URL with `utm_campaign=<sub>`, so Play Console's acquisition report shows which sub brought installs. The site doesn't record UTMs. The link is written as markdown text, so the owner pastes in Markdown mode. Global subs say "Australia only".
+- **Where the link can't go in the post or comment itself:** r/sydney, r/canberra, r/newcastle, r/nsw, r/statistics and r/australia, because their rules ban promotion. Each except r/australia has a "reply if someone asks" with the links.
+- **New text** for r/canberra, r/newcastle, r/centralcoastnsw, r/nsw, r/wollongong (modmail, post and comment), r/australia (numbers only), r/australian (modmail and post), r/queanbeyan, r/SideProject, r/webdev (Showoff Saturday), r/CarsAustralia, r/academiceconomics, r/MachineLearning and r/dataisbeautiful. r/dataisbeautiful is held until there's a chart.
+- **New month figures** (17 Nov–14 Dec, the cheapest U91 per town per day, or the median where a post says "typical"):
+  - Kiama dearer than the Lake Illawarra side every day (25.2c), Dapto dearer every day (10.9c);
+  - Swansea, Marks Point and Belmont South dearer than Belmont every day (19.4c); Raymond Terrace dearer than Heatherbrae every day (7.0c);
+  - Toukley and Gorokan dearer than Charmhaven every day (18.9c); the Peninsula dearer than West Gosford every day (7.0c);
+  - Canberra's median over Sydney's every day (16.8c); Queanbeyan's median under Canberra's every day (8.9c); Fyshwick's cheapest beat the rest of Canberra's cheapest on 27 of 28 days (6.1c).
+  - **Diesel:** 52c over U91 against 3.8c on average over 2019–25, peaking at about 91c in April 2026.
+  - **The ablation table for r/MachineLearning:** 7-day MAE 4.88 with the station snapshot and wholesale prices, 5.00 with oil and AUD added, 4.93 with cycle memory, against 11.14 for no-change.
+- **Dropped:**
+  - Wallsend vs Edgeworth: Edgeworth's prices had sat unchanged for 17 to 22 days.
+  - Thirroul: one price had sat unchanged for 20 days.
+  - A homemade jump count: it didn't match the site's (94 days against 91).
+- **Checks:**
+  - No 8-word run is repeated between subs, with the link URLs set aside. Five repeats were reworded.
+  - No outside-Sydney post uses forecast wording.
+  - Every link carries its own sub's campaign.
+  - Every new region page returns 200.
+
 ## 2026-12-15 — Reddit posts ready to paste, and every subreddit in one list (branch `docs/launch-plan`; docs only)
 
 New `docs/REDDIT_POSTS.md` lists every subreddit with a day and a status: post, mods first, comment only, hold, or don't post. Each one has its text.
