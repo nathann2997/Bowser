@@ -7,8 +7,8 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 Stakeholders asked why search and rankings are still poor. A fresh read of Search Console (performance and URL inspection), PostHog sessions, PageSpeed and the live pages is in `docs/SEO.md` (Search Console readings, 2026-12-15). The stakeholder report is a private artifact page.
 - **Findings:**
   - 4 clicks since launch, and about 2 impressions a day in December.
-  - Only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and station pages are "crawled, currently not indexed", and the two re-crawled after the owner's 8 Dec request were still declined.
-  - No branded impressions, and no third-party mention found.
+  - Only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and station pages are "crawled, currently not indexed", and the two re-crawled on 8 Dec (apparently after an indexing request) were still declined.
+  - No branded query listed (Search Console hides rare queries), and no third-party mention found.
   - Technical checks all pass: redirects, canonicals, robots, PageSpeed 98 and SEO 100, structured data.
 - **New:** the sitemap doubled from 1,236 to 2,535 URLs this week, as 1,152 station pages outside Sydney passed the 30-day rule. That raised the template-page count just before the December core update re-judges the site.
 - **Recommendations** (no live change made):

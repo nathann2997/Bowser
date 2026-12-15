@@ -269,7 +269,7 @@ In rough order of value:
     - Since 25 Nov: about 4 a day; since 1 Dec: 2 a day.
     - The last click was on 29 Nov.
     - From 30 Nov, every impression is on the homepage: 21 queries, 1–2 impressions each, at positions 43–98 (for example "fuel price sydney" at 98).
-    - No branded impression, ever: "checkbowser" and "check bowser" have none, and "bowser watch" is the only query with "bowser" in it.
+    - No branded query is listed: not "checkbowser", not "check bowser"; "bowser watch" is the only listed query with "bowser" in it. Search Console lists only queries searched often enough. Its 390 listed queries hold about 620 of the 1,097 impressions, so rare name searches may be among the rest; the owner found the site by searching "checkbowser" on 8 Dec.
   - **Index (8 URLs inspected):**
     - **Indexed:** only the homepage (crawled 9 Dec).
     - **Crawled, currently not indexed:**
@@ -277,7 +277,7 @@ In rough order of value:
       - the price cycle (27 Nov);
       - the hub (21 Nov);
       - a Coffs Harbour station (17 Nov);
-      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That is the owner's indexing request: Google fetched both and still declined.
+      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That looks like the owner's indexing request (owner to confirm): Google fetched both and still declined.
     - **Unknown to Google:** `/fuel-prices/katoomba-2780/`, a page the Reddit drafts link to.
   - **Sitemap:** last read on 1 Dec, with 0 errors. It now lists 2,535 URLs (82 pages, 443 suburbs, 2,010 stations), against 1,236 on 8 Dec. 1,152 station pages outside Sydney passed `THIN_DAYS` and joined by design, about three days earlier than "about 18 Dec" in HANDOFF.
   - **Technical, all fine:**
@@ -299,7 +299,7 @@ In rough order of value:
     - The "Unknown" channel (1,946 that week) is bots.
     - PostHog and Search Console counts differ. Tracking changed on 8 Dec to count people only, so the weeks aren't comparable. **Search Console is the source for search.**
   - **December core update:** announced 24 Nov. It had not started as of about 11 Dec, per secondary sources; Google's Search Status Dashboard is the authority. A spam update ran on 8–9 Dec, with no visible effect here (the site was already near zero).
-  - **Reading:** this isn't a technical problem, and it isn't discovery. Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec requests show.
+  - **Reading:** this isn't a technical problem, and it isn't discovery. Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec re-crawls suggest. The 24→25 Nov drop, and the same status on every key page, carry this reading on their own.
   - **Recommended** (the stakeholder report has the detail; numbered as in the report):
     1. Send the outreach that is already drafted, now, while a Sydney jump is likely:
        - the news pitch;
