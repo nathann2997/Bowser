@@ -262,3 +262,53 @@ In rough order of value:
   - **Branded search:** no impression for "checkbowser" in any spelling since 1 Nov; the only branded query is "bowser watch" (67). "checkbowser" was not visible text anywhere (fixed on 8 Dec, see CHANGELOG). A non-Google web search read it as "check browser" and returned the "bowser" programming library; Google likely does the same. Owner to check: Search Console → Manual actions, and a private-window search for `checkbowser.app` and `"checkbowser"`.
   - **Visits:** 1–13 real visitors a day from 27 Nov (PostHog, ids with 2 or more pages or an action, plus phones), about none from Google. About 600 crawler hits a day on station pages don't name themselves. The trackers now wait for a person (PR of 8 Dec).
   - **December core update:** announced 24 Nov, not started by early December ("not imminent"). The next real reading is a week after it finishes. Until then: no structural changes, request indexing for the Christmas and comparison pages, and get links.
+
+- **2026-12-15 (audit for stakeholders: "why is search still poor?"; Search Console API and URL inspection, PostHog sessions, PageSpeed, live fetches).**
+  - **Search, 17 Nov–14 Dec:** 1,097 impressions and 4 clicks in all.
+    - 1,013 of the impressions came on 18–24 Nov, about 145 a day.
+    - Since 25 Nov: about 4 a day; since 1 Dec: 2 a day.
+    - The last click was on 29 Nov.
+    - From 30 Nov, every impression is on the homepage: 21 queries, 1–2 impressions each, at positions 43–98 (for example "fuel price sydney" at 98).
+    - No branded impression, ever: "checkbowser" and "check bowser" have none, and "bowser watch" is the only query with "bowser" in it.
+  - **Index (8 URLs inspected):**
+    - **Indexed:** only the homepage (crawled 9 Dec).
+    - **Crawled, currently not indexed:**
+      - the forecast (last crawled 26 Nov);
+      - the price cycle (27 Nov);
+      - the hub (21 Nov);
+      - a Coffs Harbour station (17 Nov);
+      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That is the owner's indexing request: Google fetched both and still declined.
+    - **Unknown to Google:** `/fuel-prices/katoomba-2780/`, a page the Reddit drafts link to.
+  - **Sitemap:** last read on 1 Dec, with 0 errors. It now lists 2,535 URLs (82 pages, 443 suburbs, 2,010 stations), against 1,236 on 8 Dec. 1,152 station pages outside Sydney passed `THIN_DAYS` and joined by design, about three days earlier than "about 18 Dec" in HANDOFF.
+  - **Technical, all fine:**
+    - robots allows everything;
+    - http, www and the old github.io address 301 to `https://checkbowser.app/`;
+    - canonicals point to themselves;
+    - PageSpeed mobile on the homepage: performance 98, SEO 100, LCP 2.0 s (no field data yet);
+    - each page has 30–50 internal links;
+    - structured data covers WebSite, Organization, WebApplication, and MobileApplication with the Play `sameAs`.
+  - **Small things:**
+    - the homepage still has no doctype;
+    - inner page titles end in "| Bowser", while the homepage's ends in "| Check Bowser";
+    - the homepage doesn't link to the Christmas page;
+    - About names no person (PetrolPulse shows a founder and an ABN; Finder shows authors).
+  - **Links:** a US-based search tool found no third-party page that mentions checkbowser.app or "Check Bowser"; "checkbowser" still reads as "check browser". Search Console's Links report isn't in the API, so the owner reads it. Reddit links are nofollow: they bring visitors, not authority.
+  - **Visits (PostHog `sessions`, entry host checkbowser.app):**
+    - Google-referred sessions, by week from 16 Nov: 2, 24, 16, 0, 0. Every one was a single-page visit.
+    - Baidu sent 17 in the week of 30 Nov, and every one bounced.
+    - The "Unknown" channel (1,946 that week) is bots.
+    - PostHog and Search Console counts differ. Tracking changed on 8 Dec to count people only, so the weeks aren't comparable. **Search Console is the source for search.**
+  - **December core update:** announced 24 Nov. It had not started as of about 11 Dec, per secondary sources; Google's Search Status Dashboard is the authority. A spam update ran on 8–9 Dec, with no visible effect here (the site was already near zero).
+  - **Reading:** this isn't a technical problem, and it isn't discovery. Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec requests show.
+  - **Recommended** (the stakeholder report has the detail; numbered as in the report):
+    1. Send the outreach that is already drafted, now, while a Sydney jump is likely:
+       - the news pitch;
+       - the API.NSW showcase;
+       - the app roundups;
+       - regional papers, with each town's price gap.
+    2. Cap the sitemap back to the 30 Nov footprint (`noindex` station pages outside Sydney) until a week after the December update finishes. Owner's OK needed; a PR is ready on request.
+    3. Put "Check Bowser" in every title.
+    4. During December, link the Christmas page from the homepage.
+    5. A named person on About (owner's decision).
+    6. After the update: build `/petrol-price-history/` as the January link asset.
+    - **Checkpoint:** a week after the update finishes.

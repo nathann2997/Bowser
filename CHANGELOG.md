@@ -2,6 +2,24 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-15 — SEO audit: why search is still poor, and what moves it (branch `docs/seo-audit-2026-12-15`; docs only)
+
+Stakeholders asked why search and rankings are still poor. A fresh read of Search Console (performance and URL inspection), PostHog sessions, PageSpeed and the live pages is in `docs/SEO.md` (Search Console readings, 2026-12-15). The stakeholder report is a private artifact page.
+- **Findings:**
+  - 4 clicks since launch, and about 2 impressions a day in December.
+  - Only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and station pages are "crawled, currently not indexed", and the two re-crawled after the owner's 8 Dec request were still declined.
+  - No branded impressions, and no third-party mention found.
+  - Technical checks all pass: redirects, canonicals, robots, PageSpeed 98 and SEO 100, structured data.
+- **New:** the sitemap doubled from 1,236 to 2,535 URLs this week, as 1,152 station pages outside Sydney passed the 30-day rule. That raised the template-page count just before the December core update re-judges the site.
+- **Recommendations** (no live change made):
+  - send the drafted outreach now;
+  - hold regional station pages out of the sitemap until a week after the update (owner's OK);
+  - "Check Bowser" in every title;
+  - link the Christmas page from the homepage in December;
+  - a named person on About (owner);
+  - `/petrol-price-history/` for January.
+- `docs/HANDOFF.md` carries the owner decisions.
+
 ## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
 
 The owner asked for Impeccable's doctor check on both the website and the app, then approved splitting the product record so each gets its own platform.
