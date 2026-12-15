@@ -61,7 +61,7 @@ Comments on your own threads and emails don't count toward the two.
 
 | Day | New posts | Also |
 |---|---|---|
-| Mon 14 Dec | r/NorthernRivers | The two Search Console indexing clicks; the news pitch (email); r/CostOfLivingAU comment |
+| Mon 14 Dec | r/NorthernRivers | The news pitch (email); r/CostOfLivingAU comment |
 | Tue 15 Dec | r/MidNorthCoastNSW, r/econometrics | |
 | Wed 16 Dec | r/bluemountains (or the comment version) | The Whirlpool reply. The "fill up today" calls start being scored: check `/fuel-price-forecast/accuracy/` |
 | Thu 17 Dec | r/povertyaus (after the sidebar check) | Roundup emails, the NSW showcase form |
@@ -144,8 +144,8 @@ A second post in the same sub within a month risks looking like promotion. Comme
 
 **Check before each send:** the cycle page (https://checkbowser.app/petrol-price-cycle/) still says "A jump looks likely soon". If the jump has started, skip to "After the jump" below.
 
-### Owner, 5 minutes: Search Console
-URL Inspection → Request indexing for `https://checkbowser.app/fuel-price-forecast/` and `https://checkbowser.app/petrol-prices-christmas/`. Both were "crawled, currently not indexed" on 11 Dec, and they are where the news and the posts point. The Search Console connection Claude uses is read-only, so this has to be you.
+### Search Console: low value (revised 15 Dec)
+The Christmas and app comparison pages were re-crawled on 8 Dec after an indexing request, and Google still declined both. More requests won't change a site-level judgement. Links and mentions will (SEO audit, 15 Dec: `docs/SEO.md`, PR #93). Skip the indexing clicks.
 
 ### News pitch (owner sends from checkbowser@gmail.com)
 To motoring and consumer reporters (the list is in `docs/OUTREACH.md`; keep names and the log of who was pitched out of this repo). Send in the morning; one email per outlet.
