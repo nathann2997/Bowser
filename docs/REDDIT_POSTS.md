@@ -172,7 +172,7 @@ _Send today. "Self-promotion is not allowed unless approved by a moderator."_
 > Hi mods, I built a free fuel price site and Android app for NSW and the ACT (no ads, no account, I don't make money from it). From a month of FuelCheck data: Sydney's typical petrol price is now lower than every regional area in NSW and the ACT, and Canberra's was 17c a litre over Sydney's every day for four weeks. Would a post with those numbers and a link at the end be OK, or would you prefer it without the link?
 
 ### r/wollongong (modmail)
-_Send today. Rule 6 allows "well-written community posts with genuine value" if you message the mods first._
+_Only if you didn't post here on 18 Nov (it was on that list). Rule 6 allows "well-written community posts with genuine value" if you message the mods first._
 
 > Hi mods, per rule 6, checking before I post. I've got four weeks of FuelCheck data for the Illawarra: Kiama's cheapest unleaded was dearer than the servos around Lake Illawarra and Warilla every single day, by about 25c a litre on average. It's from a free site and Android app I built (no ads, I don't make money from it). Would a short post with those numbers and one link be OK?
 
@@ -424,7 +424,7 @@ _Only after the mods say yes._
 > Prices only outside Sydney. Every town's cheapest 20: checkbowser.app (I built it, free, no ads). Android: [Google Play](https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&referrer=utm_source%3Dreddit%26utm_campaign%3Daus)
 
 ### r/australian (new post)
-_Only after the mods say yes._
+_Only after the mods say yes. Check the cycle page first: if Sydney has jumped, the title isn't true any more, so skip it or lead with Canberra against Queanbeyan instead._
 
 **Title:** Sydney now has cheaper petrol than every regional area in NSW and the ACT. Canberra's been about 17c dearer every day for a month
 
@@ -437,7 +437,7 @@ _Only after the mods say yes._
 > Free, no ads, I built it: checkbowser.app · [Android app](https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&referrer=utm_source%3Dreddit%26utm_campaign%3Daustralian)
 
 ### r/wollongong (new post)
-_Only after the mods say yes. If they say no, use the comment under "Any day" instead._
+_Only after the mods say yes, and only if you didn't post here on 18 Nov. If they say no, use the comment under "Any day" instead._
 
 **Title:** Kiama's cheapest unleaded was about 25c dearer than the Lake Illawarra servos, every day for four weeks
 
@@ -465,7 +465,7 @@ _Comment only: rule 7 bans self-promotion posts. No link in the comment; use the
 ### r/newcastle (comment)
 _Comment only: rule 4 is "Don't … shill whatever service you have". No link in the comment; use the reply below if someone asks._
 
-> If you're down Lake Mac way: over the last four weeks the cheapest servo in Belmont was under the cheapest in Swansea, Marks Point and Belmont South every single day, by about 19c on average. Today [15 Dec] Pearl Energy Belmont is 182.5 and the Swansea side starts at 203.4. Up the other end, Heatherbrae's been cheaper than Raymond Terrace every day too, by about 7c (181.5 today).
+> If you're down Lake Mac way: over the last four weeks the cheapest servo in Belmont was under the cheapest in Swansea, Marks Point and Belmont South every single day, by about 19c on average. Today [15 Dec] Pearl Energy Belmont is 182.5 and the Swansea side starts at 203.4. Up the other end, Heatherbrae's cheapest has been under Raymond Terrace's one servo every day too, by about 7c (181.5 today).
 
 ### r/newcastle (reply if someone asks)
 > From a free site I made off the FuelCheck data: checkbowser.app/fuel-prices/newcastle/ · [Android app](https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&referrer=utm_source%3Dreddit%26utm_campaign%3Dnewcastle)
@@ -479,7 +479,7 @@ _Comment only (it was on the 18 Nov list). Read the sidebar: if it allows own li
 > It's from a free site I built on the FuelCheck data, checkbowser.app/fuel-prices/central-coast/, and there's an [Android app](https://play.google.com/store/apps/details?id=com.nathann2997.fuelforecast&referrer=utm_source%3Dreddit%26utm_campaign%3Dcentralcoastnsw).
 
 ### r/nsw (comment)
-_Comment only: "No spam (referrals, advertisements…)". No link in the comment; use the reply below if someone asks._
+_Comment only: "No spam (referrals, advertisements…)". No link in the comment; use the reply below if someone asks. Only while Sydney hasn't jumped: check the cycle page first._
 
 > Bit of context on NSW petrol at the moment: Sydney's the cheap one for once. Its median unleaded today [15 Dec] is 190.9, and every regional area's median is higher, from Nowra (191.9) up to the Northern Rivers and Griffith (205.9). Sydney's sitting near the bottom of its price cycle, though, with no jump since 15 September, which is a long time. So if you're driving out of Sydney for Christmas, fill before you leave.
 
@@ -492,7 +492,7 @@ _Only if the mods say no to a post. No link._
 > For what it's worth, the cheapest servos in the Illawarra lately have been down around the lake: Warilla, Windang and Barrack Heights, mostly 185 to 188 this week. Kiama's been dearer than them every single day for the last month, by 20c or more. If you're anywhere near Shellharbour, it's worth the stop.
 
 ### r/australia (comment)
-_Rule 11 bans promotional posts and comments, so no link and no mention that you built anything. Numbers only, in an existing petrol thread._
+_Rule 11 bans promotional posts and comments, so no link and no mention that you built anything. Numbers only, in an existing petrol thread, and only while Sydney hasn't jumped: check the cycle page first._
 
 > If anyone's in Sydney and due for petrol: there hasn't been a price-cycle jump since 15 September, which is far longer than the usual five weeks or so, and the servos' margin over the wholesale price is down to about 2c, against a usual 12c. Median unleaded is about 191. I'd fill this week rather than wait.
 
