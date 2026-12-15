@@ -586,7 +586,7 @@ The regional posts (Maitland, Shoalhaven, Dubbo, Northern Rivers, Mid North Coas
 > Check Bowser · checkbowser.app · checkbowser@gmail.com
 > It's a forecast for planning, not advice. Independent: not the NRMA or the NSW Government.
 
-- **Search Console:** skip the indexing requests. The 8 Dec ones were crawled and declined (SEO audit, 15 Dec, PR #93).
+- **Search Console:** skip the indexing requests. Pages re-crawled on 8 Dec were still declined (SEO audit, 15 Dec, PR #93).
 - **Instagram / Facebook story:**
 
 > Sydney drivers: day 91 with no petrol price jump. Check Bowser puts one inside a week at about 63%, so today's call is fill up 👀 It's on Google Play now too. checkbowser.app

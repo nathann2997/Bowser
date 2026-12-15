@@ -145,7 +145,7 @@ A second post in the same sub within a month risks looking like promotion. Comme
 **Check before each send:** the cycle page (https://checkbowser.app/petrol-price-cycle/) still says "A jump looks likely soon". If the jump has started, skip to "After the jump" below.
 
 ### Search Console: low value (revised 15 Dec)
-The Christmas and app comparison pages were re-crawled on 8 Dec after an indexing request, and Google still declined both. More requests won't change a site-level judgement. Links and mentions will (SEO audit, 15 Dec: `docs/SEO.md`, PR #93). Skip the indexing clicks.
+The Christmas and app comparison pages were re-crawled on 8 Dec, apparently after an indexing request, and Google still declined both. More requests won't change a site-level judgement. Links and mentions will (SEO audit, 15 Dec: `docs/SEO.md`, PR #93). Skip the indexing clicks.
 
 ### News pitch (owner sends from checkbowser@gmail.com)
 To motoring and consumer reporters (the list is in `docs/OUTREACH.md`; keep names and the log of who was pitched out of this repo). Send in the morning; one email per outlet.
