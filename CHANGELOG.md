@@ -2,6 +2,15 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-17 — SEO: the regional station pages stay in search (docs only)
+
+The owner handed the hold decision to the SEO lead. Search Console data by page type (`docs/SEO.md`, 2026-12-17) settled it:
+- Station pages drew 63% of launch-week impressions.
+- Regional ones drew 31%, at the same average position as Sydney's (31 against 29).
+- Google hasn't re-crawled inner pages since late November, so a noindex would change nothing before the December update and would cost that search later.
+
+So there's no hold and no live change. The audit's recommendation 2 is withdrawn, and the stakeholder report is updated. The owner submits the three child sitemaps in Search Console. Suburb pages are the weakest group (5 of 502 ever shown), to look at after the update.
+
 ## 2026-12-16 — SEO audit follow-up: owner answers (docs only)
 
 - The owner confirmed the 8 Dec indexing request, so `docs/SEO.md` and `docs/HANDOFF.md` now say it plainly.

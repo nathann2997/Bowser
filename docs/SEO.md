@@ -306,7 +306,7 @@ In rough order of value:
        - the API.NSW showcase;
        - the app roundups;
        - regional papers, with each town's price gap.
-    2. Cap the sitemap back to the 30 Nov footprint (`noindex` station pages outside Sydney) until a week after the December update finishes. Owner's OK needed; a PR is ready on request.
+    2. ~~Cap the sitemap back to the 30 Nov footprint (`noindex` station pages outside Sydney) until a week after the December update finishes.~~ Decided against on 17 Dec (see that entry): keep them, and get the sitemap read.
     3. Put "Check Bowser" in every title.
     4. During December, link the Christmas page from the homepage.
     5. A named person on About (owner's decision).
@@ -343,5 +343,28 @@ In rough order of value:
     - Google hasn't re-crawled inner pages since late November. That is why only 46 show as noindex.
     - The 695 indexed pages sit mostly outside this sample (1 of 17 known, against 28% site-wide). Don't treat the sample as a rate. The owner's export of "View data about indexed pages" will show which they are.
     - Discovery isn't the cause for pages Google has crawled, but new pages aren't being found: the sitemap is unread and 7 of 24 were unknown.
-  - **Hold decision, restated:** noindexing the regional station pages takes effect only when Google next crawls them. It's insurance against the next crawl, just before the December update, not a fix for today's numbers.
-  - **Owner, optional:** submit `sitemap-pages.xml` (the 82 key pages) on its own in Search Console, which gives a per-file count. It's a weak lever, like the indexing request. Don't submit the stations sitemap while the hold is undecided.
+- **2026-12-17: decided, the regional station pages stay in search (no hold).** The owner delegated the call.
+  - **Source:** Search Console API by date and page, 15 Nov–16 Dec. Pages are classed by type, with station pages split by the `out` flag and suburb pages by Sydney postcode.
+  - **Launch week, 17–24 Nov** (pages with impressions / impressions / average position / share in the top 10):
+
+    | Type | In sitemap | Pages | Impr. | Avg pos | Top 10 |
+    |---|---|---|---|---|---|
+    | Sydney station | 856 | 171 | 387 | 28.8 | 30% |
+    | Regional station | 1,485 | 175 | 374 | 31.2 | 28% |
+    | Brand | 34 | 17 | 157 | 45.9 | 13% |
+    | Core | 25 | 13 | 100 | 41.7 | 33% |
+    | Region | 23 | 9 | 49 | 24.6 | 35% |
+    | Homepage | 1 | 2 | 36 | 27.2 | 19% |
+    | Regional suburb | 300 | 4 | 12 | 50.9 | 17% |
+    | Sydney suburb | 202 | 0 | 0 | – | – |
+
+  - **What the table shows:**
+    - Station pages drew 63% of launch-week impressions; regional stations alone drew 31%, at the same average position as Sydney's. Per page, regional stations drew about half as much.
+    - From 25 Nov, every type is close to zero.
+  - **Why no hold:**
+    - Geography isn't a quality line: regional station pages are a proven long-tail type, and they pass the 30-day rule.
+    - Google hasn't re-crawled inner pages since 17–27 Nov or read the sitemap since 1 Dec. A noindex would change nothing before the December update, and would cost about a third of the shown search footprint once Google came back.
+    - This supersedes recommendation 2 of 15 Dec (cap the sitemap).
+  - **Weakest group:** suburb pages. 5 of 502 have ever been shown, and none of the 202 Sydney ones. Look again after the update. That's a separate question, and also inert until Google re-crawls.
+  - **Owner:** submit all three child sitemaps (`sitemap-pages.xml`, `sitemap-suburbs.xml`, `sitemap-stations.xml`) in Search Console. It's a nudge, not a fix. `gsc` access stays read-only.
+  - **Revisit:** a week after the December update finishes.
