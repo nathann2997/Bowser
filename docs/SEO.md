@@ -268,7 +268,7 @@ In rough order of value:
     - 1,013 of the impressions came on 18–24 Nov, about 145 a day.
     - Since 25 Nov: about 4 a day; since 1 Dec: 2 a day.
     - The last click was on 29 Nov.
-    - From 30 Nov, every impression is on the homepage: 21 queries, 1–2 impressions each, at positions 43–98 (for example "fuel price sydney" at 98).
+    - From 30 Nov, nearly every impression is on the homepage: 21 queries, 1–2 impressions each, at positions 43–98 (for example "fuel price sydney" at 98). (16 Dec: six other pages had one impression each.)
     - No branded query is listed: not "checkbowser", not "check bowser"; "bowser watch" is the only listed query with "bowser" in it. Search Console lists only queries searched often enough. Its 390 listed queries hold about 620 of the 1,097 impressions, so rare name searches may be among the rest; the owner found the site by searching "checkbowser" on 8 Dec.
   - **Index (8 URLs inspected):**
     - **Indexed:** only the homepage (crawled 9 Dec).
@@ -299,7 +299,7 @@ In rough order of value:
     - The "Unknown" channel (1,946 that week) is bots.
     - PostHog and Search Console counts differ. Tracking changed on 8 Dec to count people only, so the weeks aren't comparable. **Search Console is the source for search.**
   - **December core update:** announced 24 Nov. It had not started as of about 11 Dec, per secondary sources; Google's Search Status Dashboard is the authority. A spam update ran on 8–9 Dec, with no visible effect here (the site was already near zero).
-  - **Reading:** this isn't a technical problem, and it isn't discovery. Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec re-crawls suggest. The 24→25 Nov drop, and the same status on every key page, carry this reading on their own.
+  - **Reading:** this isn't a technical problem, and for the pages Google has crawled it isn't discovery (16 Dec: the sitemap is unread, so new pages are slow to be found). Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec re-crawls suggest. The 24→25 Nov drop, and the same status on every key page, carry this reading on their own.
   - **Recommended** (the stakeholder report has the detail; numbered as in the report):
     1. Send the outreach that is already drafted, now, while a Sydney jump is likely:
        - the news pitch;
@@ -312,3 +312,36 @@ In rough order of value:
     5. A named person on About (owner's decision).
     6. After the update: build `/petrol-price-history/` as the January link asset.
     - **Checkpoint:** a week after the update finishes.
+- **2026-12-16 (Pages and Sitemaps reports from the owner's screenshots; URL inspection of a random sample; Search Console API).**
+  - **Pages report** (data to about 12 Dec):
+    - **695 indexed. 1,819 not indexed:**
+      - 1,769 "crawled, currently not indexed";
+      - 46 "excluded by noindex";
+      - 3 redirects;
+      - 1 not found;
+      - 0 "discovered, currently not indexed".
+    - **Read off the chart:**
+      - About 2,400 indexed and 1,200 not indexed from 17 Nov.
+      - About 24 Nov, as the core update finished, indexed fell to about 700 and not indexed rose to about 2,900.
+      - About 8 Dec, about 1,100 not-indexed URLs dropped out of the count. Indexed held at about 700.
+      - Two Google markers sit at about 17 Nov and 24 Nov.
+    - **This corrects the 15 Dec "only the homepage is indexed".** That was true of the 8 key URLs inspected, not of the site.
+  - **Shown in results** (API, by page, 30 Nov–15 Dec): the homepage 38 times, and six station and suburb pages once each (positions 1–10). The 15 Dec line "from 30 Nov, every impression is on the homepage" was slightly wrong.
+  - **Sitemap:**
+    - Google last read `sitemap.xml` on 1 Dec.
+    - It reports "Sitemap index processed successfully" but 0 discovered pages, and no child sitemap under "Sitemaps read". None of the three group sitemaps has been read since the switch to an index (26 Nov).
+    - The live files are fine: three children, each 200 and `application/xml`.
+    - The sitemap now lists 2,926 URLs: 82 pages, 502 suburbs, 2,342 stations (1,485 outside Sydney, up about 330 since 15 Dec). Google hasn't seen that growth.
+  - **Random sample of 24 sitemap URLs** (6 each from pages, suburbs, Sydney stations and regional stations; seed 16):
+    - 1 indexed (`/brands/eg-ampol/`);
+    - 16 crawled, not indexed, every one last crawled 17–27 Nov;
+    - 7 unknown to Google (`/brands/7-eleven/`, `/brands/lowes/`, Hornsby, Tumbarumba, Bow Bowing, Belconnen, Bolwarra Heights).
+  - **Also inspected:**
+    - `/api/v1/*.json`: unknown, so not indexed;
+    - `/brands/` and the 7-Eleven Randwick station: crawled, not indexed, though both drew impressions in launch week. Google indexed them, then dropped them.
+  - **What the sample and the report together say:**
+    - Google hasn't re-crawled inner pages since late November. That is why only 46 show as noindex.
+    - The 695 indexed pages sit mostly outside this sample (1 of 17 known, against 28% site-wide). Don't treat the sample as a rate. The owner's export of "View data about indexed pages" will show which they are.
+    - Discovery isn't the cause for pages Google has crawled, but new pages aren't being found: the sitemap is unread and 7 of 24 were unknown.
+  - **Hold decision, restated:** noindexing the regional station pages takes effect only when Google next crawls them. It's insurance against the next crawl, just before the December update, not a fix for today's numbers.
+  - **Owner, optional:** submit `sitemap-pages.xml` (the 82 key pages) on its own in Search Console, which gives a per-file count. It's a weak lever, like the indexing request. Don't submit the stations sitemap while the hold is undecided.

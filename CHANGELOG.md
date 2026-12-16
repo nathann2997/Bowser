@@ -5,6 +5,11 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 ## 2026-12-16 — SEO audit follow-up: owner answers (docs only)
 
 - The owner confirmed the 8 Dec indexing request, so `docs/SEO.md` and `docs/HANDOFF.md` now say it plainly.
+- **Pages and Sitemaps reports, read from the owner's screenshots:**
+  - 695 indexed (about 2,400 before 24 Nov) and 1,769 crawled, not indexed. This corrects the 15 Dec "only the homepage is indexed", which held only for the 8 pages inspected.
+  - Google last read the sitemap index on 1 Dec and has read none of its three files.
+  - The sitemap now lists 2,926 URLs (1,485 regional station pages).
+  - Details are in `docs/SEO.md` (2026-12-16). The stakeholder report is corrected to match.
 - No outreach had gone out. A send-ready pack exists outside this repo, because it holds contacts and the pitch log:
   - the news pitch, refreshed to 16 Dec (day 92, about 81%), with honest wording on the pending "fill up" calls;
   - six app roundups and the API.NSW form;
@@ -15,7 +20,7 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 Stakeholders asked why search and rankings are still poor. A fresh read of Search Console (performance and URL inspection), PostHog sessions, PageSpeed and the live pages is in `docs/SEO.md` (Search Console readings, 2026-12-15). The stakeholder report is a private artifact page.
 - **Findings:**
   - 4 clicks since launch, and about 2 impressions a day in December.
-  - Only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and station pages are "crawled, currently not indexed", and the two re-crawled on 8 Dec after the owner's indexing request were still declined.
+  - Of 8 key pages inspected, only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and a station page are "crawled, currently not indexed", and the two re-crawled on 8 Dec after the owner's indexing request were still declined. (16 Dec: site-wide, the Pages report shows 695 indexed; see below.)
   - No branded query listed (Search Console hides rare queries), and no third-party mention found.
   - Technical checks all pass: redirects, canonicals, robots, PageSpeed 98 and SEO 100, structured data.
 - **New:** the sitemap doubled from 1,236 to 2,535 URLs this week, as 1,152 station pages outside Sydney passed the 30-day rule. That raised the template-page count just before the December core update re-judges the site.
