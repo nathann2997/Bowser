@@ -57,7 +57,7 @@ The evidence and competitor research behind this section are in `docs/ASO.md` (2
 
 ### Next listing (recommended 2026-12-16: paste together)
 
-**First, check that production is 1.1.1 or later** (Play Console → Test and release → Production). Premium diesel, the NSW and ACT regions and the price-drop alerts described below only exist from 1.1.x. If production is older, promote 1.1.1 first, or the listing promises features Play users don't have.
+**First, check that production is 1.1.1 or later** (Play Console → Test and release → Production). Checked by the owner 2026-12-17: production is 1.1.1, 26 installs. Premium diesel, the NSW and ACT regions and the price-drop alerts described below only exist from 1.1.x. If production is older, promote 1.1.1 first, or the listing promises features Play users don't have.
 
 - **App name (30 max), decided by the owner 2026-12-16:** `Bowser: Fuel Prices & Forecast` (30). Bowser is outside the top 30 for every fuel search on Play, even "petrol price forecast", which its short description contains word for word. It is #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". Play weighs the title far above the descriptions, and every fuel app with real installs puts its search words there (`docs/ASO.md` §2). BRAND.md records it as the one exception to "no descriptor after the name". The launcher label, the splash and the app stay `Bowser`. (Considered: `Check Bowser: Fuel Prices`, which loses "forecast", and keeping `Bowser`, which keeps Bowser out of search.)
 - **Developer name:** `Check Bowser`. It sits under the title on every listing and search result, matches checkbowser.app and the site's name, and sets Bowser apart from the other "Bowser" fuel apps. Play Console → Settings → Developer account → Account details.
@@ -140,7 +140,10 @@ Includes what the Google Maps SDK collects (Google's disclosure: https://develop
 
 - Does the app collect or share any of the required user data types? **Yes**
 - Is all user data encrypted in transit? **Yes** (HTTPS only)
-- Do you provide a way for users to request that their data is deleted? **Yes**: the privacy page's contact. Uninstalling deletes everything on the phone.
+- Account creation: **My app does not allow users to create an account**
+- Do you provide a way for users to request that their data is deleted? **Yes**: the privacy page's contact. Uninstalling deletes everything on the phone. If Play asks for a link: `https://checkbowser.app/privacy/`
+- **Data types to tick:** only the four marked Yes in the table below. Leave Location and everything else unticked.
+- **For each ticked type:** Collected (not shared); processed ephemerally **No**; **Required** (not optional, because the Maps SDK collects it whatever the user's setting); purposes as in the table.
 - **Shared** with third parties: **none**. PostHog, Expo and Google Maps act as service providers, which Play doesn't count as sharing.
 
 | Data type | Collected | Optional? | Purposes | Why |
