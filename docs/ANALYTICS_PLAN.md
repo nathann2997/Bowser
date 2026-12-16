@@ -43,6 +43,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
 - **Added 2026-11-23 (fuel bar):** `fuel.changed` with fuel and source (map, list, header_chip, settings, welcome), which replaces `settings.changed` for fuel changes; `area.change_opened` (view: map). Use `fuel.changed` by source to see whether the Stations fuel bar is what people use.
 - **Added 2026-12-08 (premium diesel as its own fuel):** `fuel.changed` can carry fuel `PDL`, and three more sources: `<control>_diesel_type` (the Regular/Premium switch under the fuel bar, e.g. `list_diesel_type`), `pin_switch` (a pinned station's "Show premium"/"Show regular") and `list_other_diesel` (the list's "N more sell only premium diesel" link).
 - **Added 2026-11-11:** `map.cheapest_opened`, when the map's "Cheapest in view" bar is tapped. It has no properties: no station, price or location.
+- **Added 2026-12-16 (ASO):** `rate.opened`, when More → About → "Rate Bowser on Google Play" is tapped. Shown on Play installs only (channel `production`); no properties. Compare it with new ratings in Play Console (`docs/ASO.md`).
 - **More:**
   - a "Share anonymous usage" switch: PostHog stops straight away, Observe at the next launch;
   - About text naming PostHog and Expo;

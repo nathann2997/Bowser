@@ -45,31 +45,54 @@ Either way, EAS keeps signing uploads with its key, which is then the **upload k
 
 ## Store listing
 
-- **App name:** `Bowser`. The brand rule is no descriptor after the name (`docs/BRAND.md`). The short description carries the search words.
-- **Short description (80 max):** `Sydney petrol price forecast: fill up today or wait? Cheapest fuel across NSW.` (78 characters; 2026-11-20, so Play search matches "petrol price forecast" and "fuel", the words people search: `docs/SEO.md`. Before: `When to fill up in Sydney, and where fuel is cheapest near you.`)
-- **Next listing (paste after the current review clears; don't change the live listing during review):**
-  - Short description: `Sydney petrol price forecast: fill now or wait? Cheapest fuel in NSW and ACT.` (77 characters; 2026-11-24, `docs/MARKETING_NSW_ACT.md` A1). The forecast stays Sydney's; only the coverage changes. Paste it together with the full description below, which already carries the NSW and ACT wording.
+The evidence and competitor research behind this section are in `docs/ASO.md` (2026-12-16). Play Console → Grow users → Store presence → Main store listing. Only the owner changes the live listing.
+
+### Live (read from the public listing, signed out, 2026-12-16)
+
+- **App name:** `Bowser`. **Developer name:** `bowser` (lower case).
+- **Short description:** `Sydney petrol price forecast: fill now or wait? Cheapest fuel in NSW and ACT.` (77). This is the "next listing" text from 2026-11-24, so it was pasted.
+- **Full description:** the text this file held before 2026-12-16 (in git history), with the premium diesel line added ("…across NSW and the ACT, for six fuels including premium diesel").
+- **Graphics:** 7 uncaptioned dark screenshots (Today U91, Today P98, Stations map, Your savings, Track record P98, Trends on Premium diesel, How good is the forecast), the icon and the feature graphic. No video.
+- **Category:** Maps & Navigation. 10+ downloads, no ratings yet.
+
+### Next listing (recommended 2026-12-16: paste together)
+
+**First, check that production is 1.1.1 or later** (Play Console → Test and release → Production). Premium diesel, the NSW and ACT regions and the price-drop alerts described below only exist from 1.1.x. If production is older, promote 1.1.1 first, or the listing promises features Play users don't have.
+
+- **App name (30 max), owner's decision:** `Bowser: Fuel Prices & Forecast` (30). Bowser is outside the top 30 for every fuel search on Play, even "petrol price forecast", which its short description contains word for word. It is #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". Play weighs the title far above the descriptions, and every fuel app with real installs puts its search words there (`docs/ASO.md` §2). This breaks BRAND.md's "no descriptor after the name" for the Play title only. The launcher label, the splash and the app stay `Bowser`. If the owner prefers the site's name, use `Check Bowser: Fuel Prices` (25): it keeps "fuel prices" but loses "forecast". Keeping `Bowser` alone keeps Bowser out of search.
+- **Developer name:** `Check Bowser`. It sits under the title on every listing and search result, matches checkbowser.app and the site's name, and sets Bowser apart from the other "Bowser" fuel apps. Play Console → Settings → Developer account → Account details.
+- **Short description (80 max):** `Cheapest petrol and diesel near you in NSW & ACT. Sydney: fill up today or wait?` (80). With the recommended title it adds the words the title doesn't carry: petrol, diesel, cheapest, near you, NSW, ACT, Sydney, and the "should I fill up today" question (`docs/SEO.md`). If the title stays `Bowser`, use `Fuel prices near you in NSW & ACT. Sydney petrol forecast: fill now or wait?` (76) instead, so "fuel prices" and "forecast" are somewhere.
 - **Full description (4000 max):**
 
 ```
 Bowser is not a government app. It is independent and is not affiliated with, endorsed by or representing the NSW Government or any government agency.
 
-Bowser tells you whether to fill up today or wait, and where fuel is cheapest near you.
+Find the cheapest petrol and diesel near you across NSW and the ACT, and know whether to fill up today or wait.
 
-Sydney petrol prices move in cycles: they climb sharply, then drift down for weeks. Bowser reads the prices NSW and ACT service stations report to the NSW Government's FuelCheck service, up to five times a day, and for Sydney turns them into one plain call: fill now, or wait.
+Fuel prices in Sydney move in cycles: they jump sharply, then drift down for weeks. Bowser reads the prices NSW and ACT service stations report to the NSW Government's FuelCheck service, up to five times a day. It shows today's cheapest servos on a map or a list, and for Sydney it turns the price cycle into one plain call: fill up now, or wait.
 
-The fuel price forecast is tested: replayed on every day since 2021 using only what was known at the time, and every live call is scored in public a week later.
+The Sydney fuel price forecast is tested: replayed on every day since 2021 using only what was known at the time, and every live call is scored in public a week later, right or wrong.
 
-• Today's Sydney call for your fuel: Unleaded 91, E10, Premium 95 and 98, or Diesel
-• A 1, 3, 7 and 14-day outlook for Sydney prices, with a likely range
-• The cheapest stations near you on a list or a map, across NSW and the ACT
-• Every station's price history, and a 7-day forecast for each Sydney station
-• Pin the stations you use, and log your fills to see what you saved
-• An alert before prices are expected to jump
-• Home-screen widgets with today's call and your stations
+CHEAPEST FUEL NEAR YOU
+• Today's petrol and diesel prices near you on a map or a list: Sydney, Newcastle, the Central Coast, Wollongong, regional NSW, Canberra and Queanbeyan
+• Six fuels: Unleaded 91, E10, Premium 95, Premium 98, Diesel and Premium diesel
+• Got a fuel docket, fuel card or membership discount? Add it and stations rank by what you pay
+• Every station's price history, and a 7-day price forecast for each Sydney station
+• Directions to any station in your maps app
+
+FILL UP TODAY OR WAIT? (SYDNEY)
+• Today's call for your fuel, and what filling now or waiting is likely to save on your tank
+• A 1, 3, 7 and 14-day petrol price outlook, with a likely range
+• Where Sydney is in the price cycle, and how long since the last jump
+• An alert the morning before prices are expected to jump
 • A public track record: every call is scored a week later
 
-No account, no ads. Your location stays on your phone.
+YOUR STATIONS
+• Pin the stations you use, and get an alert when one drops to a 30-day low or well under its usual price
+• Home-screen widgets with today's call and your stations
+• Log your fills and see what you saved
+
+No account, no ads. Your location stays on your phone. Also on the web as Check Bowser: https://checkbowser.app
 
 The fill-or-wait forecast covers Sydney only. Elsewhere in NSW and the ACT you get today's prices. Forecasts are estimates for planning, not financial advice. Prices are the stations' own reports and can be a few hours old, so check the board before you fill.
 
@@ -85,9 +108,11 @@ Contains NSW Government FuelCheck data © State of New South Wales (NSW Fair Tra
 
 **Government information (Misleading Claims policy).** Play counts FuelCheck prices (and the RBA rate) as government information. The description must open with the "not a government app" line and list a link to each official source, and the app must show both where they're easy to see (`app/src/lib/sources.ts`: Today, Stations, More → About). The closed test of 1.0.0 was blocked on 2026-11-20 for missing this; 1.0.1 fixes it. Keep the description, the app and the site's `SOURCES` (`seo_pages.py`) in step.
 
-- **Category:** Maps & Navigation. **Tags:** fuel, petrol prices (pick from Play's list).
-- **Contact:** website `https://checkbowser.app`, the email address you choose for the listing (Play shows it publicly), privacy policy `https://checkbowser.app/privacy/`.
-- **Graphics:** the icon and feature graphic in `docs/play/`, plus **4 to 8 phone screenshots** (PNG or JPEG, portrait, at least 1080 px wide) taken on a phone running the Play build. Suggested: Today, Stations map, a station page, the track record, the widget on a home screen.
+**Listing rules (Play metadata policy, and what we've learned).** Keep the disclaimer as the first line and the SOURCES block and licence line word for word. No other app's or brand's name as a search word, and no "FuelCheck" in the title or short description (it's the government service; the listing was blocked once under Misleading Claims). Nothing like "free", "best", "#1", "no ads" or an emoji in the title, icon or developer name. No accuracy percentages in the listing or the screenshots: they go stale, and `docs/LAUNCH.md` sets which figure may be quoted and what goes beside it. "Tested since 2021, every call scored in public" doesn't date.
+
+- **Screenshots:** the shot list and captions are in `docs/ASO.md` §4. Frame them with `docs/play/screenshot-frames.html`, which runs in a browser.
+- **Category:** Maps & Navigation, where most fuel apps are (`docs/ASO.md` §2). **Tags** (Store settings → App tags, up to 5): pick the fuel, gas station or navigation tags Play offers.
+- **Contact:** website `https://checkbowser.app`, email checkbowser@gmail.com, privacy policy `https://checkbowser.app/privacy/`. "About the developer" on the listing also shows the developer account's own contact email: make that checkbowser@gmail.com too (Play Console → Settings → Developer account → Account details), since the owner chose it as the only public address.
 - **Countries:** Australia only. **Price:** free.
 
 ## App content (Play Console → Policy → App content)
@@ -107,6 +132,8 @@ Contains NSW Government FuelCheck data © State of New South Wales (NSW Fair Tra
 | Data safety | Below |
 
 ### Data safety
+
+**The live form doesn't match this (checked on the public listing, 2026-12-16).** The listing says "No data collected" and "No data shared with third parties". The table below, More → About in the app ("Usage … goes to PostHog and Expo; crash reports go to Expo") and the privacy page all say data *is* collected. Play treats a Data safety form that understates collection as a User Data policy breach, which can get the listing removed. **Owner:** Play Console → Policy → App content → Data safety → Manage, answer **Yes** to "Does your app collect or share any of the required user data types?", then fill in the rows below. "Shared" stays none. It goes to review like any listing change.
 
 Includes what the Google Maps SDK collects (Google's disclosure: https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure). Keep this in step with the privacy page.
 
