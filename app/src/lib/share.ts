@@ -27,14 +27,16 @@ export function dealMessage(d: {
   return `${stationName(d.n)} (${d.s}): ${fuelName(d.fuel)} ${d.pump.toFixed(1)}c/L today${vs}.${adv}\n${shareUrl(d.id, d.fuel)}`;
 }
 
-/** Only a saving is worth bragging about: null when the total isn't positive */
-export function savingsMessage(s: SavingsSummary): string | null {
-  if (Math.round(s.total * 100) <= 0) return null;
-  return `Bowser has saved me ${money(s.total)} on fuel${s.since ? ` since ${nice(s.since, false)}` : ''} (${s.n} fill${s.n === 1 ? '' : 's'}). It tells me when to fill up in Sydney and where it’s cheapest.`;
-}
-
 /** The dashboard, which shows the track record too: …/api/v1 → …/ */
 export const SITE = API_BASE.replace(/\/api\/v1\/?$/, '') + '/';
+
+/** Only a saving is worth bragging about: null when the total isn't positive. It ends with the site's address, as the
+ *  other shares do: without it a friend has only the name "Bowser" to search for, and several fuel apps share it. The
+ *  site opens with the Google Play banner on Android and still works on an iPhone (docs/ASO.md). */
+export function savingsMessage(s: SavingsSummary): string | null {
+  if (Math.round(s.total * 100) <= 0) return null;
+  return `Bowser has saved me ${money(s.total)} on fuel${s.since ? ` since ${nice(s.since, false)}` : ''} (${s.n} fill${s.n === 1 ? '' : 's'}). It tells me when to fill up in Sydney and where it’s cheapest.\n${SITE}`;
+}
 
 /** The track record for a fuel: what following the calls saved on your tank when track.json has it and it's worth
  *  leading with (as the Track record screen), else the tested hit rate with what it beats; then the live calls so far.

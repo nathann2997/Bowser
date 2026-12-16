@@ -17,6 +17,8 @@ describe('share', () => {
   });
   it('only brags about a real saving', () => {
     expect(savingsMessage(sum(23.4))).toMatch(/^Bowser has saved me \$23\.40 on fuel since 1 Oct \(3 fills\)\./);
+    // a friend gets the address, not just a name several fuel apps share
+    expect(savingsMessage(sum(23.4))).toMatch(/\nhttps:\/\/checkbowser\.app\/$/);
     expect(savingsMessage(sum(0.004))).toBeNull();
     expect(savingsMessage(sum(-2))).toBeNull();
   });

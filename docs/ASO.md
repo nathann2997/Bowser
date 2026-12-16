@@ -1,0 +1,122 @@
+# App store optimisation: Bowser on Google Play
+
+Audit of 2026-12-16: why Bowser isn't found on Play, what the fuel apps it competes with do, and what to change. The listing text to paste is in `docs/PLAY_STORE.md` → Store listing → Next listing. Web search is in `docs/SEO.md`; the launch plan is in `docs/LAUNCH.md`.
+
+**Method.** Signed-out reads of Play's Australian store (`hl=en_AU&gl=AU`): Bowser's listing and Data safety page, Play search for 21 queries, and the listings of 26 fuel apps (the 20 that matter are in §3). Search Console (checkbowser.app, 16 Sep–14 Dec) shows which words Australians use for fuel searches on the web. Play's own search-term volumes are only in Play Console (Statistics → acquisition by search term), which this audit couldn't read. Rerun the checks every month or so (§7).
+
+## 1. What to do, in order
+
+| # | Who | What | Why |
+|---|---|---|---|
+| 1 | Owner, Play Console | **Fix the Data safety form**: it says "No data collected", but the app collects usage, crash reports and an install ID (PostHog, Expo, the Maps SDK). Steps: `docs/PLAY_STORE.md` → Data safety | A form that understates collection breaks Play's User Data policy, and Play can remove the listing for it. Nothing else here matters if that happens |
+| 2 | Owner, Play Console (title decided 2026-12-16) | **Title** `Bowser: Fuel Prices & Forecast`, **short description** and **full description** from `docs/PLAY_STORE.md` | Bowser appears in no fuel search on Play (§2). The title is the field Play weighs most, and it's 6 of 30 characters today |
+| 3 | Owner, Play Console | **Developer name** `bowser` → `Check Bowser`. Make the developer account's public contact email checkbowser@gmail.com | The lower-case name sits under the title on every result. "Check Bowser" matches the site and sets Bowser apart from the other "Bowser" fuel apps (§3). Today the developer section shows a personal address |
+| 4 | Owner, on a phone | **New screenshots**, captioned (§4), framed with `docs/play/screenshot-frames.html` | The current 7 are uncaptioned, under 1080 px, and two are dense tables. Most fuel apps past 10K installs show 8 or more, most of them captioned |
+| 5 | Done in code (this branch) | **More → About → "Rate Bowser on Google Play"** (Play installs only), and the savings share now ends with checkbowser.app | No ratings yet. Ratings decide ranking and whether people install. A shared saving with no link sent friends to search a name several fuel apps share |
+| 6 | Next native version (a session) | **Play's in-app review card** (`expo-store-review`, §5) | It's the main way apps get ratings, but it's a native module, so it waits for the next `version` bump |
+| 7 | Owner, later | Promo video, custom listing for Canberra, tags (§6) | Smaller gains; the video is the biggest of them |
+
+Ranking on Play also follows installs, uninstalls and ratings, so the launch plan's lasting links (`docs/LAUNCH.md`) feed this too. The listing work makes sure those visitors find a listing that says what they searched for.
+
+## 2. Where Bowser ranks on Play today
+
+Play search, Australia, signed out, 2026-12-16. Position among the apps returned (Play returns up to 30).
+
+| Query | Bowser | Top 3 |
+|---|---|---|
+| bowser | **1** | Bowser, then web browsers |
+| check bowser | **1** | Bowser, then web browsers |
+| bowser fuel | **10** | SA Bowser: Should I Fuel?, Bowser Buddy: Cheap Petrol, FuelRadar |
+| fuel prices | – | Petrol Spy Australia, NSW FuelCheck, Fuelio |
+| petrol prices | – | Petrol Spy Australia, Fuel & Petrol Prices Australia, NSW FuelCheck |
+| fuel / petrol | – | Petrol Spy Australia, NSW FuelCheck, Fuel Map Australia / Petrol Smart |
+| cheap fuel | – | Petrol Spy Australia, NSW FuelCheck, Cheap Fuel Near Me |
+| fuel price nsw | – | NSW FuelCheck, FuelCheck TAS, Opal Travel |
+| fuel prices sydney | – | NSW FuelCheck, Petrol Spy Australia, Fuel Map Australia |
+| diesel prices | – | Fuel & Petrol Prices Australia, NSW FuelCheck, Petrol Spy Australia |
+| fuel price app | – | Petrol Spy Australia, Fuel Map Australia, NSW FuelCheck |
+| fuelcheck | – | NSW FuelCheck, FuelCheck TAS, FuelRadar |
+| fuel canberra | – | Petrol Spy Australia, Fuel Map Australia, NSW FuelCheck |
+| petrol price forecast | – | Petrol Spy Australia, Fuel Map Australia, Fuel & Petrol Prices Australia |
+| fuel price forecast | – | FuelRadar, Cheap Fuel Near Me, Petrol Spy Australia |
+| fuel forecast / petrol forecast | – | Fuel Map Australia / Petrol Spy Australia, … |
+| petrol cycle | – | Petrol Spy Australia, Petroly, Petrol Smart |
+| when to fill up / fill up | – | fuel-log and unrelated apps |
+
+**What this shows.** Bowser's short description has contained "petrol price forecast" word for word since 20 Nov, yet it isn't in the 19 results for that phrase. Apps with 10+ installs that have "forecast" or "price" in their *title* are. Bowser is found only by people who already know its name. Even "bowser fuel" puts two other apps first, because both have "Bowser" and a fuel word in their titles. So the descriptions alone can't fix this: the title has to carry the words.
+
+## 3. Competitors
+
+Listings read 2026-12-16. Installs are Play's buckets. Rating is Play's average with the number of ratings, from the listing's structured data; – means too few to show.
+
+| Title (verbatim) | Installs | Rating | Category | Short description | Shots |
+|---|---|---|---|---|---|
+| NSW FuelCheck (NSW Government) | 500K+ | 4.7 (49,188) | Travel & Local | Fuel Check - Power to You | 6 + video |
+| Petrol Spy Australia | 1M+ | 4.8 (75,059) | Maps & Navigation | Compare fuel prices and search petrol stations! FuelCheck & FuelWatch prices | 9 |
+| Fuel Map Australia | 1M+ | 3.4 (13,213) | Travel & Local | Find petrol stations and fuel prices across Australia! Keep track of purchases. | 11 |
+| Fuelio: Fuel log & fuel prices | 5M+ | 4.6 (136,363) | Auto & Vehicles | Car management, fuel prices, consumption, expenses, mileage log, GPS tracker | 8 + video |
+| Fuel & Petrol Prices Australia | 100K+ | 4.8 (5,207) | Maps & Navigation | Servo map with the cheapest unleaded, diesel & E10 near me. Trip cost calculator | 7 + video |
+| RACQ Fuel and Deals | 100K+ | 2.2 (462) | Maps & Navigation | Save on fuel and enjoy easy access to member benefits | 4 |
+| FuelRadar: Petrol Prices & Map | 10K+ | 3.4 (67) | Maps & Navigation | Live fuel prices at 8,000+ servos, and a clear call on when to fill up. | 8 |
+| Cheap Fuel Near Me | 10K+ | 1.6 (32) | Maps & Navigation | Find cheap fuel near you. AI predicts gas and petrol prices. | 17 |
+| Petroly: Fuel Prices Near Me | 10K+ | – | Maps & Navigation | Find the cheapest servo near you with price alerts, a fuel log and trip costs. | 19 + video |
+| SA Bowser: Should I Fuel? | 5K+ | 4.5 (82) | Maps & Navigation | Real-time fuel prices for South Australia | 5 |
+| Petrol Smart | 5K+ | 4.9 (165) | Maps & Navigation | Find cheap fuel, petrol, diesel & more prices near you. | 12 |
+| Fuel Stop: Find Cheap Petrol | 1K+ | – | Maps & Navigation | Compare nearby fuel prices on a fast map and find the cheapest petrol stations. | 15 |
+| Petrol Australia | 500+ | 4.8 (11) | Maps & Navigation | Find cheap fuel near you | 8 |
+| Fuel Price NSW - Petrol Spy (not Pinecone's) | 500+ | – | Maps & Navigation | Find the cheapest petrol station nearby & Get notified when petrol price drops | 18 |
+| PetrolPulse: Fuel Prices | 100+ | 4.5 (6) | Maps & Navigation | Know when to fill up — free petrol price forecasts and the cheapest stations. | 5 + video |
+| FuelFairy: Cheap Fuel Prices | 10+ | – | Maps & Navigation | Official fuel prices, every state. The cheapest servo near you or on your route. | 21 + video |
+| PetrolCast: Petrol Price Today | 10+ | – | Auto & Vehicles | Petrol, diesel & LPG prices today in 120+ countries, with history and forecasts | 15 + video |
+| FuelWise: Petrol Prices in AU | 10+ | – | Maps & Navigation | Live petrol prices, fuel map, and price predictions across all of Australia. | 4 |
+| Fuel Signal - Price Forecast | 10+ | – | News & Magazines | Fuel price outlooks, oil market trends and the news behind your next fill-up. | 3 + video |
+| Bowser Buddy: Cheap Petrol (updated 7 Dec) | 1+ | – | Maps & Navigation | Find the cheapest petrol and diesel near you, on a map or in a list. | 6 |
+| **Bowser** | 10+ | – | Maps & Navigation | Sydney petrol price forecast: fill now or wait? Cheapest fuel in NSW and ACT. | 7 |
+
+**Patterns.**
+- **Titles carry search words.** Every app past a few hundred installs has "fuel", "petrol" or "prices" in its title, usually after its name. The words they repeat are fuel, petrol, prices, cheap or cheapest, near me or near you, servo, diesel and E10. "NSW" and "Australia" appear where the coverage fits.
+- **"When to fill up" is no longer Bowser's alone.** FuelRadar ("a clear call on when to fill up"), PetrolPulse ("Know when to fill up"), Cheap Fuel Near Me ("AI predicts"), Petrol Smart, Petrolmate, FuelWise, PetrolCast and Fuel Signal all claim a forecast. PetrolPulse also publishes a track record ("WE PUBLISH OUR TRACK RECORD"; since April 2026, scored leniently: `docs/SEO.md`). What Bowser still has to itself: a forecast **tested back to 2021** with **every live call logged and scored in public**, depth on Sydney's cycle, and Sydney by name. No competitor's title or short description says "Sydney", and no Australian app has "forecast" in its title (only Fuel Signal, a global app). The new description leads with "cheapest near you" (what most people search for), then the call, then the record.
+- **Name collision on Android.** "SA Bowser: Should I Fuel?" (South Australia, 5K+, also a should-I-fill-up app), "Bowser Watch WA" (Western Australia, 100K+) and "Bowser Buddy: Cheap Petrol" (1+ installs, updated 7 Dec) are all on Play. The iPhone-only "BOWSER Fuel Intelligence" (subtitle "Know when and where to fill up", no Android version; CHANGELOG 2026-12-08) is on the App Store. A bare "Bowser" title is the hardest of them for a searcher to tell apart. A "Check Bowser" developer name and a descriptive title fix that.
+- **Screenshots and video.** Six of the 9 apps past 10K installs show 8 or more screenshots (up to 19), and 8 of the 20 apps have a video. Most use captioned frames: a short headline over the phone, on the brand colour. PetrolPulse's first is "Fill up today, or wait?" and FuelRadar's "Fill up now or wait?", so Bowser's first caption uses the site's own question instead (§4). Bowser's 7 are raw.
+- **Category.** 15 of the 20 are in Maps & Navigation. Staying there keeps Bowser in the "similar apps" group that fuel searchers browse.
+
+## 4. Screenshots
+
+Play shows the first 3–4 screenshots in search results and on the listing before anyone scrolls, so the order matters. Capture each one on a phone running the Play build, in portrait, at the phone's full resolution (1080 px wide or more). Use a neutral area such as Parramatta rather than the owner's own suburb, and a tester's or demo fills rather than the owner's. Then frame them with `docs/play/screenshot-frames.html` (open the file in a browser and pick the images in order; the captions below are prefilled). Upload 8.
+
+| # | Screen to capture | Caption | Notes |
+|---|---|---|---|
+| 1 | Today, U91, a clear "Fill up today" or "Wait" call with the tank saving | Should you fill up today? | The site's title since 20 Nov, and Google's top suggestion (`docs/SEO.md`). PetrolPulse already uses "Fill up today, or wait?". The current shot 1 is right; retake it at full size |
+| 2 | Stations map, U91, the "Cheapest in view" bar showing | Cheapest fuel near you | The thing most fuel searchers want |
+| 3 | Stations list with a docket discount added, sorted by price | Ranked by what you pay | A feature the old description didn't mention |
+| 4 | The rise alert ("Fill up before …" or "… may rise …") on the notification shade over Today | Know before prices jump | |
+| 5 | A home screen with the widget | Your call on the home screen | No widget shot today |
+| 6 | Track record, U91 | Every call scored in public | U91, the fuel most people buy, not P98 |
+| 7 | A station page: price history and 7-day forecast | Every station's price history | |
+| 8 | Trends, U91, the cycle card showing | Where Sydney is in the cycle | Not Premium diesel: its chart carries a "no Sydney history of its own" note |
+
+**Caption rules.** Thirty characters or fewer, sentence case, and Australian spelling. No prices or percentages (they date), and nothing Play's metadata policy bars ("free", "best", "#1", "download now", rankings, awards). Captions describe a screen. They are not a tagline after the name, so BRAND.md's no-tagline rule still holds. The frame uses the brand's charcoal and amber (BRAND.md), never the tone colours.
+
+**Feature graphic.** Keep `docs/play/feature-graphic.jpg`. Play shows it mainly above a promo video and in featured spots.
+
+## 5. Ratings and reviews
+
+- **In the app now (this branch, JS only, reaches Play installs by OTA):** More → About → "Rate Bowser on Google Play". It is shown only on Play installs (channel `production`), because Play only accepts ratings from people who installed from Play. It opens the listing and sends `rate.opened` (`docs/ANALYTICS_PLAN.md`). This only reaches Play phones if production is on 1.1.1 or later, which hasn't been checked yet (`docs/HANDOFF.md`).
+- **Next native version: Play's in-app review card** (`expo-store-review`, a native module, so it needs a `version` bump and a build). Ask once, at a good moment: after a scored call that went the user's way (`track.tsx`), or when the savings total first passes $5. Only ask after Bowser has been opened on 5 or more days, and never in the first week. Show Play's card straight away: Google's rules bar asking "do you like Bowser?" first, or sending only happy people to Play. Play decides itself whether to show the card, and rations it. Keep the More link as the way to rate any time.
+- **Reply to every review** in Play Console → Ratings and reviews, within a few days. Replies show on the listing, and an answered complaint often becomes a better rating.
+- **Never** offer anything for a rating, and never ask for "5 stars" (Play policy).
+
+## 6. Smaller levers
+
+- **Promo video** (a YouTube link in the listing): 20–30 seconds of screen recording. Today's call, then the map, then a widget. Eight of the 20 competitors have one, and it plays at the top of the listing.
+- **Custom store listing for Canberra** (Play Console → Store presence → Custom store listings, by URL): the same listing with "Cheapest fuel in Canberra & Queanbeyan" first and no Sydney forecast up top. Link it from the r/canberra posts and the Canberra page (`docs/MARKETING_NSW_ACT.md`).
+- **Tags:** pick up to 5 of Play's fuel, gas-station and navigation tags (Store settings → App tags).
+- **Store listing experiments** (Play's A/B tests): not yet. They need a few hundred listing visitors a week to say anything. Try one once traffic is there, starting with the short description.
+- **"What's new"** is written in Play Console with each release, and Play doesn't use it for search. Keep it to what changed for users.
+
+## 7. Measuring and rechecking
+
+- **Play Console → Statistics / Store performance:** store listing visitors, conversion rate, and acquisition by search term once Play has enough of them. Note the date the new title goes live, then compare 4 weeks before with 4 weeks after.
+- **Ratings:** the count and average in Play Console, against `rate.opened` in PostHog.
+- **Rankings:** rerun §2's searches every month or so: `https://play.google.com/store/search?q=<query>&c=apps&hl=en_AU&gl=AU` signed out. Read the order of `details?id=` links in the page source; `com.nathann2997.fuelforecast` is Bowser.
+- **Competitors:** recheck §3 every three months, with the app comparison page (`docs/SEO.md`, `APPS_CHECKED`).
