@@ -7,6 +7,7 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 - `docs/LAUNCH.md`: the owner confirmed the 8 Dec indexing request, so the Search Console note now says it plainly.
 - The Savings.com.au roundup moved to `/car-loans/what-are-the-top-fuel-finder-apps`; the table has the new address.
 - The send-ready outreach pack (16 Dec figures and contacts) is kept outside this repo.
+- The news-pitch copies in `docs/LAUNCH.md` and `docs/REDDIT_POSTS.md` are marked superseded. Their figures (90 days, 41%; 63%) are stale.
 
 ## 2026-12-15 — Reddit posts for every subreddit, each with the app link (branch `docs/launch-plan`; docs only)
 

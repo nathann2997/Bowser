@@ -565,6 +565,8 @@ _Hold: an [OC] post needs the chart itself (daily Sydney median, diesel minus U9
 The regional posts (Maitland, Shoalhaven, Dubbo, Northern Rivers, Mid North Coast) don't depend on the jump. Post them either way.
 
 ## Not Reddit, but today
+> **Superseded on 16 Dec:** send the version on the owner's private outreach page instead. It has 16 Dec figures, honest wording on the pending "fill up" calls, and where to send each one. Don't send this copy.
+
 - **News pitch** (to the reporters in `docs/OUTREACH.md`, from checkbowser@gmail.com, one email per outlet, this morning):
 
 > **Subject:** Sydney petrol: 91 days without a price jump, and a forecast says fill up before Christmas
