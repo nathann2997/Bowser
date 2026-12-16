@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowser: Play screenshot frames</title>
+<!--
+  Frames raw phone screenshots for the Google Play listing: a caption on the brand's charcoal, the screenshot below.
+  Open this file in a browser (desktop or phone), pick the screenshots in listing order, check the captions, and
+  download each frame as a 1080×1920 JPEG (no alpha channel, as Play asks). Nothing is uploaded: the images stay in the browser.
+  Shot list and caption rules: docs/ASO.md §4. Colours: docs/BRAND.md.
+-->
+<style>
+  :root { color-scheme: dark; --bg: #16191C; --fg: #EEF0F2; --amber: #FFB22E; --muted: #9AA3AB; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0E1012; color: var(--fg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  label.pick { display: inline-block; background: var(--amber); color: #141618; font-weight: 700; padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+  input[type=file] { display: none; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-top: 20px; }
+  .item { background: var(--bg); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .item canvas { width: 100%; height: auto; border-radius: 6px; }
+  .item input { font: inherit; background: #0E1012; color: var(--fg); border: 1px solid #2A2F34; border-radius: 8px; padding: 8px; }
+  .item button { font: inherit; font-weight: 700; background: transparent; color: var(--amber); border: 1px solid var(--amber); border-radius: 8px; padding: 8px; cursor: pointer; }
+  .warn { color: var(--amber); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Play screenshot frames</h1>
+  <p>Pick the raw screenshots in listing order (portrait, from the Play build). Edit a caption to redraw. Each frame downloads as a 1080×1920 JPEG, ready for Play.</p>
+  <p id="note" class="warn"></p>
+  <label class="pick">Choose screenshots<input id="files" type="file" accept="image/png,image/jpeg" multiple></label>
+  <div id="grid"></div>
+</main>
+<script>
+  // Listing order and captions from docs/ASO.md §4. Short, no prices or percentages, nothing Play's metadata policy bars.
+  const CAPTIONS = [
+    'Should you fill up today?',
+    'Cheapest fuel near you',
+    'Ranked by what you pay',
+    'Know before prices jump',
+    'Your call on the home screen',
+    'Every call scored in public',
+    'Every station’s price history',
+    'Where Sydney is in the cycle',
+  ];
+  const W = 1080, H = 1920, TOP = 330, PAD = 64, MAX_CHARS = 30;
+
+  function wrap(ctx, text, maxWidth) {
+    const words = text.split(' '), lines = [];
+    let line = '';
+    for (const w of words) {
+      const next = line ? line + ' ' + w : w;
+      if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = w; } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function draw(canvas, img, caption) {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d', { alpha: false });   // Play wants screenshots without an alpha channel
+    ctx.fillStyle = '#16191C'; ctx.fillRect(0, 0, W, H);
+    // caption: up to two lines, centred in the band above the phone
+    ctx.fillStyle = '#EEF0F2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 76px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const lines = wrap(ctx, caption, W - 2 * PAD).slice(0, 2);
+    const lh = 92, y0 = TOP / 2 + 20 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
+    // amber rule under the caption: the brand colour, not a tone colour (BRAND.md)
+    ctx.fillStyle = '#FFB22E'; ctx.fillRect(W / 2 - 48, y0 + (lines.length - 1) * lh + 64, 96, 8);
+    // the screenshot, scaled to fit below the caption, rounded like a phone screen
+    const boxW = W - 2 * PAD, boxH = H - TOP - PAD;
+    const s = Math.min(boxW / img.width, boxH / img.height);
+    const w = img.width * s, h = img.height * s, x = (W - w) / 2, y = TOP + (boxH - h) / 2;
+    const r = 44;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.drawImage(img, x, y, w, h);
+    ctx.restore();
+    ctx.strokeStyle = '#2A2F34'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.stroke();
+    return s;   // above 1 the screenshot was enlarged, so it will look soft
+  }
+
+  let run = 0;   // a newer pick replaces an older one still loading
+  document.getElementById('files').addEventListener('change', async (e) => {
+    const picked = [...e.target.files];
+    e.target.value = '';   // so picking the same files again still redraws
+    if (!picked.length) return;   // a cancelled pick keeps what's there
+    const me = ++run;
+    const grid = document.getElementById('grid'), note = document.getElementById('note');
+    grid.textContent = '';
+    note.textContent = picked.length > 8 ? `Play takes 8 phone screenshots: only the first 8 of the ${picked.length} are framed.` : '';
+    for (const [i, file] of picked.slice(0, 8).entries()) {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      try { await img.decode(); } catch {
+        if (me !== run) return;
+        note.textContent += ` ${file.name} couldn't be read (PNG or JPEG only), so it was skipped.`;
+        URL.revokeObjectURL(url);
+        continue;
+      }
+      if (me !== run) { URL.revokeObjectURL(url); return; }
+      const item = document.createElement('div'); item.className = 'item';
+      const canvas = document.createElement('canvas');
+      const input = document.createElement('input'); input.value = CAPTIONS[i] || ''; input.setAttribute('aria-label', `Caption ${i + 1}`);
+      const warn = document.createElement('div'); warn.className = 'warn';
+      const btn = document.createElement('button'); btn.textContent = `Download ${i + 1}`;
+      const redraw = () => {
+        const caption = input.value.trim();
+        const scale = draw(canvas, img, caption);
+        const notes = [];
+        if (scale > 1) notes.push(`This screenshot is smaller than its place in the frame (${img.width} px wide), so it will look soft. Use the phone's own full-size screenshot, not one saved from the listing.`);
+        if (caption.length > MAX_CHARS) notes.push(`Caption is over ${MAX_CHARS} characters: shorten it.`);
+        warn.textContent = notes.join(' ');
+      };
+      input.addEventListener('input', redraw);
+      btn.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `bowser-play-${String(i + 1).padStart(2, '0')}.jpg`;
+        a.href = canvas.toDataURL('image/jpeg', 0.92);
+        a.click();
+      });
+      item.append(canvas, input, warn, btn);
+      grid.append(item);
+      redraw();   // the image stays in memory for redraws; its object URL is no longer needed
+      URL.revokeObjectURL(url);
+    }
+  });
+</script>
+</body>
+</html>

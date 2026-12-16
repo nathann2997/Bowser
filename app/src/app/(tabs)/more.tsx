@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { AlertsSwitch } from '@/components/alerts-switch';
 import { DropsSwitch } from '@/components/drops-switch';
 import { AreaPicker } from '@/components/area-picker';
 import { DiscountsEditor } from '@/components/discounts-editor';
+import { fromPlay, PLAY_URL } from '@/components/update-notice';
 import { Button, Card, Disclosure, FuelPicker, Loading, Screen, Section, Segmented, T } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -203,6 +205,13 @@ export default function More() {
         <Pressable onPress={() => Linking.openURL(SITE).catch(() => {})} accessibilityRole="link" hitSlop={8}>
           <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Website: checkbowser.app</T>
         </Pressable>
+        {/* Play only counts ratings from Play installs, and ratings decide how high Bowser sits in Play search (docs/ASO.md).
+            The https link opens the Play Store app. Play's own in-app review card needs a native module: next version bump. */}
+        {Platform.OS === 'android' && fromPlay(Updates.channel) ? (
+          <Pressable onPress={() => { track('rate.opened'); Linking.openURL(PLAY_URL).catch(() => {}); }} accessibilityRole="link" hitSlop={8}>
+            <T kind="small" color={c.link} style={{ fontWeight: '700' }}>Rate Bowser on Google Play</T>
+          </Pressable>
+        ) : null}
         <T kind="small">Forecasts are estimates for planning, not financial advice.</T>
         {/* Shown, not folded away: Google Play asks for the source and this disclaimer to be easy to see (lib/sources.ts) */}
         <T kind="small">{NOT_GOVERNMENT} Fuel prices come from NSW Government FuelCheck, run by NSW Fair Trading.</T>

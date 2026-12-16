@@ -9,6 +9,19 @@ All notable changes to Bowser: the pipeline, the web dashboard and the app. Newe
 - The send-ready outreach pack (16 Dec figures and contacts) is kept outside this repo.
 - The news-pitch copies in `docs/LAUNCH.md` and `docs/REDDIT_POSTS.md` are marked superseded. Their figures (90 days, 41%; 63%) are stale.
 
+## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
+
+The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
+- **What's wrong:** Bowser is outside the top 30 for every fuel search on Play (21 queries, Australia, signed out), including "petrol price forecast", which its short description contains word for word. It is #1 only for "bowser" and "check bowser", and #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". The title, the field Play weighs most, is 6 of 30 characters. There are no ratings, and the 7 screenshots are raw, under 1080 px, and two are dense tables.
+- **Data safety mismatch (owner, first):** the live form says "No data collected", but the app collects usage, crash reports and an install ID (PostHog, Expo, the Maps SDK), as `docs/PLAY_STORE.md`, More → About and the privacy page all say. That breaks Play's User Data policy. Steps are in `PLAY_STORE.md` → Data safety.
+- **Competitors** (about 40 listings read): every fuel app past a few hundred installs has "fuel", "petrol" or "prices" in its title. "When to fill up" is now claimed by FuelRadar, PetrolPulse, Cheap Fuel Near Me, FuelWise, PetrolCast and Fuel Signal, and PetrolPulse publishes a record too (since April 2026, scored leniently). Bowser's own ground is the forecast tested back to 2021 with every live call logged, and Sydney by name: no competitor's title or short description says "Sydney", and no Australian app has "forecast" in its title. Most competitors caption their screenshots; PetrolPulse's first is "Fill up today, or wait?", so Bowser's uses the site's "Should you fill up today?".
+- **Listing (`docs/PLAY_STORE.md`, for the owner to paste):** recommended title `Bowser: Fuel Prices & Forecast` (an exception to BRAND.md's no-descriptor rule for the Play title only, owner's decision; fallback `Check Bowser: Fuel Prices`). Developer name `Check Bowser`. Short description `Cheapest petrol and diesel near you in NSW & ACT. Sydney: fill up today or wait?` (80). A full description that leads with what people search for, adds discounts, price-drop alerts, directions and the regions, and keeps the disclaimer line, SOURCES and licence word for word (checked against the live listing). The "Live" block records what Play shows today; the November "next listing" had already been pasted.
+- **Screenshots:** an 8-shot list with captions (`docs/ASO.md` §4), and `docs/play/screenshot-frames.html`, a page that runs in the browser and frames raw phone screenshots into 1080×1920 JPEGs on the brand's charcoal (Play wants no alpha channel; checked in headless Chrome on a live screenshot).
+- **App (JS only, ships by OTA when merged):** More → About → "Rate Bowser on Google Play", shown only on Play installs (channel `production`), opening the listing; new event `rate.opened` (`docs/ANALYTICS_PLAN.md`). The savings share ("Bowser has saved me…") now ends with checkbowser.app, as the track-record share does; before, a friend got only a name that several fuel apps share (SA Bowser, Bowser Watch WA, Bowser Buddy, BOWSER Fuel Intelligence). It reaches Play phones only if production is on 1.1.1 or later (not yet checked). The new description also names 1.1.x features (premium diesel, regions, drop alerts), so the owner checks production before pasting it.
+- **Title decided (owner, 2026-12-16):** `Bowser: Fuel Prices & Forecast`. BRAND.md records it as the one exception to "no descriptor after the name"; the launcher label and the app stay `Bowser`.
+- **Not done:** Play's in-app review card (`expo-store-review` is native, so it waits for the next `version` bump; trigger rules in `docs/ASO.md` §5); the listing itself (Play Console, owner).
+- **Tests:** `share.test.ts` checks the savings share ends with the site's address.
+
 ## 2026-12-15 — Reddit posts for every subreddit, each with the app link (branch `docs/launch-plan`; docs only)
 
 The owner asked for the content for all the subreddits, each with a link to the app. `docs/REDDIT_POSTS.md` now has text for 32 subs: 39 posts, comments and modmails, plus 6 replies for when someone asks where the numbers come from. The file is built from one source, so the private copy page matches it.
@@ -49,6 +62,7 @@ New `docs/REDDIT_POSTS.md` lists every subreddit with a day and a status: post, 
 - **Fixed: Nowra and Tweed aren't cheaper than Sydney.** The drafts no longer compare a town's cheapest with Sydney's median; by median, both are about level with Sydney.
 - **Posts for later days** carry that day's count (92 on Wed, 93 on Thu). Every jump chance and call is tagged [15 Dec] to refresh. The news pitch is in full, at 15 Dec numbers.
 - `docs/LAUNCH.md` points to the new file.
+
 
 ## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
 
