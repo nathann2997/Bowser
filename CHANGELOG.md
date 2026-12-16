@@ -2,6 +2,28 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-17 — SEO: the regional station pages stay in search (docs only)
+
+The owner handed the hold decision to the SEO lead. Search Console data by page type (`docs/SEO.md`, 2026-12-17) settled it:
+- Station pages drew 63% of launch-week impressions.
+- Regional ones drew 31%, at the same average position as Sydney's (31 against 29).
+- Google hasn't re-crawled inner pages since late November, so a noindex would change nothing before the December update and would cost that search later.
+
+So there's no hold and no live change. The audit's recommendation 2 is withdrawn, and the stakeholder report is updated. The owner submits the three child sitemaps in Search Console. Suburb pages are the weakest group (5 of 502 ever shown), to look at after the update.
+
+## 2026-12-16 — SEO audit follow-up: owner answers (docs only)
+
+- The owner confirmed the 8 Dec indexing request, so `docs/SEO.md` and `docs/HANDOFF.md` now say it plainly.
+- **Pages and Sitemaps reports, read from the owner's screenshots:**
+  - 695 indexed (about 2,400 before 24 Nov) and 1,769 crawled, not indexed. This corrects the 15 Dec "only the homepage is indexed", which held only for the 8 pages inspected.
+  - Google last read the sitemap index on 1 Dec and has read none of its three files.
+  - The sitemap now lists 2,926 URLs (1,485 regional station pages).
+  - Details are in `docs/SEO.md` (2026-12-16). The stakeholder report is corrected to match.
+- No outreach had gone out. A send-ready pack exists outside this repo, because it holds contacts and the pitch log:
+  - the news pitch, refreshed to 16 Dec (day 92, about 81%), with honest wording on the pending "fill up" calls;
+  - six app roundups and the API.NSW form;
+  - ten local papers, prices only.
+
 ## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
 
 The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
@@ -14,6 +36,24 @@ The owner asked for an ASO review of the app, its content and its Play listing, 
 - **Title decided (owner, 2026-12-16):** `Bowser: Fuel Prices & Forecast`. BRAND.md records it as the one exception to "no descriptor after the name"; the launcher label and the app stay `Bowser`.
 - **Not done:** Play's in-app review card (`expo-store-review` is native, so it waits for the next `version` bump; trigger rules in `docs/ASO.md` §5); the listing itself (Play Console, owner).
 - **Tests:** `share.test.ts` checks the savings share ends with the site's address.
+
+## 2026-12-15 — SEO audit: why search is still poor, and what moves it (branch `docs/seo-audit-2026-12-15`; docs only)
+
+Stakeholders asked why search and rankings are still poor. A fresh read of Search Console (performance and URL inspection), PostHog sessions, PageSpeed and the live pages is in `docs/SEO.md` (Search Console readings, 2026-12-15). The stakeholder report is a private artifact page.
+- **Findings:**
+  - 4 clicks since launch, and about 2 impressions a day in December.
+  - Of 8 key pages inspected, only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and a station page are "crawled, currently not indexed", and the two re-crawled on 8 Dec after the owner's indexing request were still declined. (16 Dec: site-wide, the Pages report shows 695 indexed; see below.)
+  - No branded query listed (Search Console hides rare queries), and no third-party mention found.
+  - Technical checks all pass: redirects, canonicals, robots, PageSpeed 98 and SEO 100, structured data.
+- **New:** the sitemap doubled from 1,236 to 2,535 URLs this week, as 1,152 station pages outside Sydney passed the 30-day rule. That raised the template-page count just before the December core update re-judges the site.
+- **Recommendations** (no live change made):
+  - send the drafted outreach now;
+  - hold regional station pages out of the sitemap until a week after the update (owner's OK);
+  - "Check Bowser" in every title;
+  - link the Christmas page from the homepage in December;
+  - a named person on About (owner);
+  - `/petrol-price-history/` for January.
+- `docs/HANDOFF.md` carries the owner decisions.
 
 ## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
 
