@@ -120,6 +120,8 @@ NSW continues in parallel, with no change to earlier plans. Don't repeat subs al
 
 Text only. The owner decides whether and when to post. Each is unique. **Rules check is unverified:** Reddit blocked automated reads. A mirror of the r/canberra wiki says posts must be "of unique relevance to Canberra" and that "profiles with a history of commercial advertising will be banned". The **owner must read each sub's sidebar first**, use the personal account with normal history, and message the mods if unsure.
 
+**Don't post draft 1 (checked 2026-12-11, `docs/LAUNCH.md`):** r/canberra's rule 7 reads "No advertising, classifieds, or self-promotion posts." Use draft 2 as a comment, or ask the mods first.
+
 **Draft 1: r/canberra post.** Title: "Made a page that ranks Canberra servos on FuelCheck by today's price (plus Queanbeyan), here's what it shows". Post only if the district sections shipped in week 1; otherwise drop the last paragraph's question.
 
 > I've been building a fuel price site for NSW and recently it started picking up the ACT stations that report to FuelCheck, so I made a Canberra page. Today the cheapest U91 in the whole area was [TBF]c at [TBF], and the typical Canberra price was [TBF]c, so on a 50L tank that's about $[TBF] just from picking the right servo. Queanbeyan/Fyshwick vs the rest of the ACT was [TBF]c apart.

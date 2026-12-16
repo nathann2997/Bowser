@@ -2,6 +2,13 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-16 — Launch plan: 8 Dec indexing request confirmed, a roundup link moved (docs only)
+
+- `docs/LAUNCH.md`: the owner confirmed the 8 Dec indexing request, so the Search Console note now says it plainly.
+- The Savings.com.au roundup moved to `/car-loans/what-are-the-top-fuel-finder-apps`; the table has the new address.
+- The send-ready outreach pack (16 Dec figures and contacts) is kept outside this repo.
+- The news-pitch copies in `docs/LAUNCH.md` and `docs/REDDIT_POSTS.md` are marked superseded. Their figures (90 days, 41%; 63%) are stale.
+
 ## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
 
 The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
@@ -15,6 +22,48 @@ The owner asked for an ASO review of the app, its content and its Play listing, 
 - **Not done:** Play's in-app review card (`expo-store-review` is native, so it waits for the next `version` bump; trigger rules in `docs/ASO.md` §5); the listing itself (Play Console, owner).
 - **Tests:** `share.test.ts` checks the savings share ends with the site's address.
 
+## 2026-12-15 — Reddit posts for every subreddit, each with the app link (branch `docs/launch-plan`; docs only)
+
+The owner asked for the content for all the subreddits, each with a link to the app. `docs/REDDIT_POSTS.md` now has text for 32 subs: 39 posts, comments and modmails, plus 6 replies for when someone asks where the numbers come from. The file is built from one source, so the private copy page matches it.
+- **The app link:** each one is the Play URL with `utm_campaign=<sub>`, so Play Console's acquisition report shows which sub brought installs. The site doesn't record UTMs. The link is written as markdown text, so the owner pastes in Markdown mode. Global subs say "Australia only".
+- **Where the link can't go in the post or comment itself:** r/sydney, r/canberra, r/newcastle, r/nsw, r/statistics and r/australia, because their rules ban promotion. Each except r/australia has a "reply if someone asks" with the links.
+- **New text** for r/canberra, r/newcastle, r/centralcoastnsw, r/nsw, r/wollongong (modmail, post and comment), r/australia (numbers only), r/australian (modmail and post), r/queanbeyan, r/SideProject, r/webdev (Showoff Saturday), r/CarsAustralia, r/academiceconomics, r/MachineLearning and r/dataisbeautiful. r/dataisbeautiful is held until there's a chart.
+- **New month figures** (17 Nov–14 Dec, the cheapest U91 per town per day, or the median where a post says "typical"):
+  - Kiama dearer than the Lake Illawarra side every day (25.2c), Dapto dearer every day (10.9c);
+  - Swansea, Marks Point and Belmont South dearer than Belmont every day (19.4c); Raymond Terrace dearer than Heatherbrae every day (7.0c);
+  - Toukley and Gorokan dearer than Charmhaven every day (18.9c); the Peninsula dearer than West Gosford every day (7.0c);
+  - Canberra's median over Sydney's every day (16.8c); Queanbeyan's median under Canberra's every day (8.9c); Fyshwick's cheapest beat the rest of Canberra's cheapest on 27 of 28 days (6.1c).
+  - **Diesel:** 52c over U91 against 3.8c on average over 2019–25, peaking at about 91c in April 2026.
+  - **The ablation table for r/MachineLearning:** 7-day MAE 4.88 with the station snapshot and wholesale prices, 5.00 with oil and AUD added, 4.93 with cycle memory, against 11.14 for no-change.
+- **Dropped:**
+  - Wallsend vs Edgeworth: Edgeworth's prices had sat unchanged for 17 to 22 days.
+  - Thirroul: one price had sat unchanged for 20 days.
+  - A homemade jump count: it didn't match the site's (94 days against 91).
+- **Checks:**
+  - No 8-word run is repeated between subs, with the link URLs set aside. Five repeats were reworded.
+  - No outside-Sydney post uses forecast wording.
+  - Every link carries its own sub's campaign.
+  - Every new region page returns 200.
+
+## 2026-12-15 — Reddit posts ready to paste, and every subreddit in one list (branch `docs/launch-plan`; docs only)
+
+New `docs/REDDIT_POSTS.md` lists every subreddit with a day and a status: post, mods first, comment only, hold, or don't post. Each one has its text.
+- **Refreshed to 15 Dec.** The cycle moved overnight: day 91, about a 63% jump chance (41% on 14 Dec), and the call is now "fill up today". The live record is 47 scored: 36 right, 9 close, 2 wrong. The 9–12 Dec "fill up today" calls are still pending, so no draft claims them.
+- **Three new regional posts**, from the same 28-day window as the audited three (17 Nov–14 Dec, the cheapest U91 per town per day):
+  - Rutherford was dearer than East Maitland, Metford and Maitland every day, by 13.0c on average;
+  - Berry's only servo (Shell, which moved 229.9 → 219.9 → 209.9) was dearer than Bomaderry's cheapest every day, by 21.2c;
+  - Dubbo West was dearer than the rest of Dubbo every day, by 6.7c.
+  - Rejected: Lithgow against Marrangaroo (1.9c) and Bathurst against Kelso (no gap). The subs' existence is unverified, because Reddit blocks automated reads.
+- **Checks:**
+  - Greater Ballina (West and East included) was still dearer than Lismore on 28 of 28 days (6.0c), so the r/NorthernRivers title holds. Its "today" line now uses Mobil West Ballina at 205.5, the closest day of the month.
+  - Every linked page returns 200. Katoomba counts as Sydney, so the forecast line in r/bluemountains is right.
+  - No 8-word run is repeated between subs. Four repeats found were reworded.
+- **Order from Tue 15 Dec** (Mon 14 has passed): at most two new posts a day. Time-sensitive items go first while the jump chance is high: r/bluemountains, r/NorthernRivers, the r/CostOfLivingAU comment, the r/sydney Daily Thread and the modmails. The regional posts go on Fri 18 Dec, when school holidays start.
+- **Fixed: Nowra and Tweed aren't cheaper than Sydney.** The drafts no longer compare a town's cheapest with Sydney's median; by median, both are about level with Sydney.
+- **Posts for later days** carry that day's count (92 on Wed, 93 on Thu). Every jump chance and call is tagged [15 Dec] to refresh. The news pitch is in full, at 15 Dec numbers.
+- `docs/LAUNCH.md` points to the new file.
+
+
 ## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
 
 The owner asked for Impeccable's doctor check on both the website and the app, then approved splitting the product record so each gets its own platform.
@@ -24,6 +73,38 @@ The owner asked for Impeccable's doctor check on both the website and the app, t
 - **Brand over Material (UX call):** Impeccable's Android guidance prescribes Material 3 components and wallpaper colours; the record already says the app "renders Bowser's own design language rather than Material". One added Operating Context line says Android guidance means OS behaviour, not Material components or Dynamic Color, so a future review doesn't undo the 2026-11-24 brand pass.
 - **DESIGN.md:** the colour-roles line names its files in full (`app/src/constants/theme.ts`, `sydney/pipeline/template.html`). `doctor` now lists them, with `app/src/lib/outlook.ts` and `app/src/lib/copy.ts`, as missing: it resolves paths from `docs/`, and all four exist from the repo root. Writing them in full adds `sydney/pipeline/template.html` to that list; left as is rather than writing `../` paths for the tool.
 - **Not done:** compacting DESIGN.md (the doctor's map would be a single line pointing at HANDOFF.md, losing the detail) and adding colour, type and component sections (`/impeccable document`, when design work next needs them).
+
+## 2026-12-14 — Launch plan revised: the five best subs first, Play already live (branch `docs/launch-plan`; docs only)
+
+The owner named the best subreddits for views and engagement: r/CostOfLivingAU, r/econometrics, r/NorthernRivers, r/MidNorthCoastNSW and r/bluemountains. Bowser has also been public on Google Play since about 10 Dec (PRs #85 and #89), which the 11 Dec plan didn't know.
+- **`docs/LAUNCH.md`, What worked:** each of the five, what it led with and how its claim held up (checked 14 Dec):
+  - bluemountains' and CostOfLivingAU's calls scored right (−7.9c, −8.7c);
+  - econometrics' question became the pipeline's Gerrity skill score (0.73 over 2021–26, 0.48 over the last year; in `track.json`, not on a page).
+- **Why they worked:** small communities nobody else serves this to, something local and specific first, short and actionable, a call or a question people could check or answer.
+- **Follow-ups that aren't reposts**, from 28 days of station files (17 Nov–14 Dec, the cheapest U91 per town per day):
+  - Ballina dearer than Lismore on 28 of 28 days (6.3c on average);
+  - Tweed's cheapest under Lismore's every day (19.5c); median against median, Tweed sat about level with Sydney;
+  - Bonny Hills under Port Macquarie's cheapest on 27 of 28 days (3.7c) and under Coffs's every day (6.0c);
+  - Katoomba dearer than Penrith/Jamisontown on 28 of 28 days (13.0c);
+  - plus an out-of-sample testing question for r/econometrics and an update comment for r/CostOfLivingAU.
+- **Subs like the five** (research, 14 Dec):
+  - r/povertyaus, r/learnmachinelearning, r/Penrith (check it wasn't posted in November), r/statistics, r/academiceconomics, r/AUfrugal and r/aus;
+  - drafts for four of them: r/povertyaus, r/learnmachinelearning, r/statistics, r/Penrith;
+  - a regional template and each region's median against Sydney, because Subriff can't see subs under about 5,000 members.
+- **Play is live:** the before-you-apply steps, the production form drafts and the launch-day site changes are gone (done by PRs #85 and #89). The roundup emails, the NSW API showcase and r/droidappshowcase move to this week.
+  - Open: check which version is in production (it must be 1.1.1 or later).
+- **Numbers moved to 14 Dec:**
+  - day 90; about a 41% jump chance; call "fill up this week"; margin 1.7c against 12c;
+  - about 198c expected on Christmas Day;
+  - live record 46 scored, 35 right, 9 close, 2 wrong, with the first live Fill call (6 Dec) scored right.
+- **QA audit** (subagent, read-only) recomputed the month figures from the station files and judged the method sound.
+  - The station history is FuelCheck's end-of-day price. The longest unchanged run behind any day's low is 16 days, and it is FuelCheck's own.
+  - Fixed:
+    - Tweed was claimed to be "under Sydney all month": its cheapest station against Sydney's median, not like with like;
+    - Penrith's cheapest is 7-Eleven Penrith South (185.9c), not Jamisontown, and the r/Penrith draft now stays within its "keep it local" rule;
+    - the skill scores aren't on the linked page;
+    - "every day" wording that read as a fixed gap;
+    - text repeated across drafts.
 
 ## 2026-12-14 — A Google Play banner at the top of the dashboard (branch `site/play-banner`)
 
@@ -37,6 +118,36 @@ The owner: "add it in as a banner at the top of the page, with the logo of get i
 - **Analytics** (`docs/ANALYTICS_PLAN.md`): `web.app_link` place `banner`; new `web.app_banner_close`, no properties.
 - **Tests:** `test_google_play_links` checks the banner's link, the badge's `<img>` with its size and alt text, the badge in `STATIC` and in `static/`, the trademark line, and that the old line and its script are gone.
 
+## 2026-12-11 — Launch plan for Google Play production, and content for the jump window (branch `docs/launch-plan`; docs only)
+
+The owner asked for the production launch's strategy, plan and content, with research on where to post and what worked before.
+- **New `docs/LAUNCH.md`:** where things stand, what worked (PostHog referrers and installs by day, Search Console by day, the earlier Reddit sessions), the strategy, and ready-to-send content in three phases:
+  - Phase 0, now, web only: the news pitch, an r/AusEcon follow-up, posts for r/AussieFrugal, r/CostOfLivingAU and the r/sydney Daily Thread, replies, a tester nudge.
+  - Phase 1, Play production day: draft answers for the production access form, release notes, launch-day site changes for a session, the roundup email, an Android showcase post.
+  - Phase 2, Dec to Feb: one event at a time.
+  - Also: the channel tables, measurement, posting rules and five questions for the owner. Nothing was posted or sent.
+- **Why now:** on 11 Dec the cycle page reads "A jump looks likely soon" (day 87 since the 15 Sep jump, about a 51% chance of a 5c-plus jump within a week, call "Fill up today"). That is the trigger `docs/OUTREACH.md` set for the pitch, and it lands before Christmas.
+  - Since 25 Nov, Google has sent almost nothing (0 to 16 impressions a day; only the homepage indexed).
+  - Weekly active app installs fell from 23 to 7.
+  - So the launch leans on links and communities, not search.
+- **Honesty checks behind the copy** (live `track.json`, `forecast.json`, `history.json`):
+  - all 43 scored live calls were Wait calls during the slide (32 right, 9 close, 2 wrong on 2–3 Dec at the bottom), and the first Fill calls ("this week" on 6 Dec, "today" since 9 Dec) are scored on 13 and 16 Dec, so the copy says so;
+  - the 68% is the replay's last 12 months (to 19 Nov), kept apart from the live record;
+  - prices held at about 237–243c until about 1 Nov, slid to 189.9c by 2 Dec, then went flat, so the copy says "87 days since the last jump", not an 87-day slide;
+  - the margin is 3.0c against a typical 12.0c;
+  - the 87-day gap is longer than any since 2019 by `build.py`'s jump rule (75 jumps; the longest earlier gaps were 79 days in 2026, 68 in 2023 and 65 in 2022);
+  - `importance_h7` is the 7-day price model's gain share, not the jump classifier's.
+- **`docs/PLAY_STORE.md`:** the listing's station bullet names six fuels including Premium diesel (split on 8 Dec), and the description names Check Bowser and checkbowser.app. The full description is 2,267 characters, under the 4,000 limit. The app title ("Bowser" or "Check Bowser") is left for the owner.
+- **Follow-ups checked against the original drafts** (session transcripts): the 18 Nov r/AusEcon draft shared findings and a scorecard but made no jump call, so its follow-up builds on those; the "no jump yet, margins aren't squeezed" call was in r/bluemountains' refreshed paragraph (20 Nov), and its "about 8c lower in a week" scored right (−7.9c). The owner checks their own posts' wording first.
+- **QA audit** (subagent, read-only), before commit: four blockers fixed (the date of the first Fill call, the replay figure shown as the live record, "sliding for 87 days", and "the only one with a tested forecast", which is false since PetrolPulse publishes a replayed accuracy) and 12 minor fixes.
+- **Channel research (11 Dec):**
+  - Fuel-app roundups updated in 2026 are the best links per hour: Savings.com.au, AutoGuru, Citro, Canstar, CyberShack.
+  - Whirlpool Automotive › Fuel; Startup Daily; the OzBargain free-software megathread, if a moderator agrees; Show HN.
+  - Subreddit rules from Subriff summaries (Reddit blocks automated reads):
+    - r/AussieFrugal bans self-promotion without permission;
+    - r/australia bans promotional comments too;
+    - r/canberra's rule 7 bans self-promotion posts, so `docs/MARKETING_NSW_ACT.md` now says not to post its draft 1.
+
 ## 2026-12-11 — The site links to Google Play, and the app links to the site (branch `site/google-play-link`; **live**: PR #85 `f1750fd`)
 
 The owner: "With the app now being available, link it to our website and have a link to the app also." The Play listing is public (10+ downloads, updated 10 Dec) and already names checkbowser.app as its website; the site still said the Android app was "being tested".
@@ -49,6 +160,7 @@ The owner: "With the app now being available, link it to our website and have a 
 - **App** (More → About): "Website: checkbowser.app" under the Bowser name and version. JS only, so it ships as an OTA at runtime 1.1.1 on merge: sideloaded 1.1.1 at once, Play installs once their version in production is 1.1.1.
 - **Tests:** `test_seo_pages.py` `test_google_play_links`: the footer, About, comparison, privacy and llms.txt links, the same tagged address in `template.html` and `share.html`, `sameAs` and the `MobileApplication`, and no "being tested" or "in testing" left on any page.
 - **Shipped 10–11 Dec:** merged 22:31 UTC on 10 Dec (`pipeline-ci` 48663252865, `app-ci` 48663252985 both passed). OTA preview `bb9db80a` / production `d0bd9a7e` (Android update `01a2621a`), runtime 1.1.1. The 23:13 UTC `daily-forecast` slot never started, so it was dispatched by hand at 00:41 on 11 Dec (run 48683814454, on `f1750fd`), deployed 00:43. Checked live: the dashboard has both tagged links (`dashboard`, `dashboard-footer`), `sameAs` and the `MobileApplication`; About has its link and "The Android app is on Google Play"; the footer link is on /fuel-prices/ and /about/; the comparison row, the privacy link, the llms.txt line and the share page's link (`share`) are there; the listing answers 200. Not yet checked on a phone.
+
 
 ## 2026-12-08 — Premium diesel is its own fuel (branch `app/premium-diesel-fuel`; **live**: PR #81 `6ed9289`)
 
