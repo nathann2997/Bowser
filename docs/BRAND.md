@@ -3,6 +3,7 @@
 ## Name
 - The app is **Bowser** (Aussie slang for a fuel pump). Always one word with a capital B and the rest lower case: never "BOWSER", "bowser" or "Bowser App".
 - **No tagline or subtitle, anywhere.** That covers the launcher label, the splash, headers, store copy and the widget. Don't add "Sydney", "Fuel Outlook" or a descriptor after the name.
+- **One exception: the Google Play title** is `Bowser: Fuel Prices & Forecast` (owner, 2026-12-16). Play ranks apps mostly by their title, and "Bowser" alone came up in no fuel search (`docs/ASO.md`). Everywhere else, including the launcher label, the developer name ("Check Bowser") and the rest of the store copy, the rule above holds.
 - Technical identifiers (package, slug, scheme) keep their `fuelforecast` names; the repo and API address are `Bowser`. They are never shown to users. See `BOWSER_PLAN.md` §1.
 
 ## The mark
