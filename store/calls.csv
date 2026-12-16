@@ -274,3 +274,8 @@ date,fuel,cls,head,now,d3,d7,p_jump7
 2026-12-16,P95,up,Fill up today,209.9,0.1,2.7,0.77
 2026-12-16,P98,up,Fill up today,216.9,-0.1,2.8,0.66
 2026-12-16,DL,down,Wait if you can,241.7,-1.8,-3.4,0.03
+2026-12-17,U91,up,Fill up today,191.9,0.5,2.7,0.68
+2026-12-17,E10,up,Fill up today,189.9,0.6,2.8,0.73
+2026-12-17,P95,up,Fill up today,209.9,0.6,2.3,0.73
+2026-12-17,P98,up,Fill up today,216.9,0.2,1.8,0.64
+2026-12-17,DL,down,Wait if you can,240.2,-2.0,-5.3,0.03
