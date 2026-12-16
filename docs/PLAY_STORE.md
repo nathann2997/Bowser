@@ -129,6 +129,7 @@ Contains NSW Government FuelCheck data © State of New South Wales (NSW Fair Tra
 | Financial features | None |
 | Health | None |
 | Advertising ID | No (the permission is blocked in the manifest) |
+| Location permissions (`ACCESS_FINE_LOCATION`, asked 2026-12-17) | User-facing feature: **Search nearby** only. Precise location reason (482 characters): "Bowser lists the fuel stations nearest the user, sorted by distance with each distance shown, and marks the user on a map of nearby stations. In Sydney, stations are often a few hundred metres apart and their prices differ by several cents a litre, so approximate location (off by kilometres) puts stations in the wrong order. Location is used only while the app is open, stays on the phone and is never sent anywhere. With approximate location the app still works, less accurately." Matches `app/src/lib/location.ts`: foreground only, `Accuracy.Balanced`, background location blocked. If the bundle ever targets API 37 (Android 17), Play also asks why the system location button isn't enough |
 | Data safety | Below |
 
 ### Data safety
