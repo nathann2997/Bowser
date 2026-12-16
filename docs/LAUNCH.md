@@ -145,7 +145,7 @@ A second post in the same sub within a month risks looking like promotion. Comme
 **Check before each send:** the cycle page (https://checkbowser.app/petrol-price-cycle/) still says "A jump looks likely soon". If the jump has started, skip to "After the jump" below.
 
 ### Search Console: low value (revised 15 Dec)
-The Christmas and app comparison pages were re-crawled on 8 Dec, apparently after an indexing request, and Google still declined both. More requests won't change a site-level judgement. Links and mentions will (SEO audit, 15 Dec: `docs/SEO.md`, PR #93). Skip the indexing clicks.
+The Christmas and app comparison pages were re-crawled on 8 Dec after your indexing request, and Google still declined both. More requests won't change a site-level judgement. Links and mentions will (SEO audit, 15 Dec: `docs/SEO.md`, PR #93). Skip the indexing clicks.
 
 ### News pitch (owner sends from checkbowser@gmail.com)
 To motoring and consumer reporters (the list is in `docs/OUTREACH.md`; keep names and the log of who was pitched out of this repo). Send in the morning; one email per outlet.
@@ -395,7 +395,7 @@ From mid-January there are two months of station history, enough for a "[Town B]
 
 | Outlet | Article | Updated | Lists | Note |
 |---|---|---|---|---|
-| Savings.com.au | savings.com.au/car-loans/owning-a-car/what-are-the-top-fuel-finder-apps | 1 Oct 2026 | Petty, 7-Eleven, PetrolSpy, MotorMouth, Fuel Map, Pumped ("a Sydney startup") | Best fit: already lists small apps |
+| Savings.com.au | savings.com.au/car-loans/what-are-the-top-fuel-finder-apps (moved; checked 16 Dec) | 1 Oct 2026 | Petty, 7-Eleven, PetrolSpy, MotorMouth, Fuel Map, Pumped ("a Sydney startup") | Best fit: already lists small apps |
 | AutoGuru | autoguru.com.au/car-advice/articles/apps-that-help-find-which-fuel-price-is-right | 30 Nov 2026 | FuelCheck, Vroom, 7-Eleven, Fuel Map, PetrolSpy, Simples | Maintained |
 | Citro | joincitro.com.au/news/best-fuel-apps | 13 Jul 2026 | Simples, EzySt, Petty, Pumped, PetrolSpy | Lists small apps |
 | Canstar | canstar.com.au/budgeting/fuel-apps/ | 24 Mar 2026 | PetrolSpy, Fuel Map, MotorMouth, Vroom, loyalty apps | High-authority link |
