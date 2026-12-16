@@ -29,7 +29,7 @@ Working notes so a fresh session can resume. Update before ending a session (or 
   - the Play title;
   - send the drafted outreach (pitch, API.NSW showcase, roundups, regional papers).
 
-  Owner to read: Search Console → Links and the Pages report totals. Indexing requests don't help: pages re-crawled on 8 Dec (apparently on request; owner to confirm) were still declined.
+  Owner to read: Search Console → Links and the Pages report totals. Indexing requests don't help: the pages the owner asked Google to index on 8 Dec were re-crawled the same day and still declined. No outreach had been sent as of 16 Dec; a send-ready pack (news pitch, six app roundups, the API.NSW form, ten local papers) is kept privately, because it holds contacts.
 - **Install 0.9.1 and check it on a phone**; testers on older versions now get the prompt by themselves (see the first open item), so sending the link is optional.
 - Add the repo secret `VIC_API_KEY` if the Victorian archive is wanted (optional).
 - Delete the old key files on the laptop, which nothing reads any more: `sydney/pipeline/credentials.py`, `sydney/pipeline/pull_nsw.js`, `fuel-api-credentials.md`. Rotate `NSW_API_KEY`/`NSW_API_SECRET` (set 2026-10-20, never rotated).

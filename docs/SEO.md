@@ -277,7 +277,7 @@ In rough order of value:
       - the price cycle (27 Nov);
       - the hub (21 Nov);
       - a Coffs Harbour station (17 Nov);
-      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That looks like the owner's indexing request (owner to confirm): Google fetched both and still declined.
+      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That was the owner's indexing request (confirmed 16 Dec): Google fetched both and still declined.
     - **Unknown to Google:** `/fuel-prices/katoomba-2780/`, a page the Reddit drafts link to.
   - **Sitemap:** last read on 1 Dec, with 0 errors. It now lists 2,535 URLs (82 pages, 443 suburbs, 2,010 stations), against 1,236 on 8 Dec. 1,152 station pages outside Sydney passed `THIN_DAYS` and joined by design, about three days earlier than "about 18 Dec" in HANDOFF.
   - **Technical, all fine:**
