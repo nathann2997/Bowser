@@ -98,7 +98,8 @@ describe('widerOf', () => {
   it('a list of only older prices (shown) is not empty: one step out, as the site', () => {
     const s = [st('old', 3, 182.9, { age: 9 }), st('far', 15, 170)];
     expect(w(s, { showStale: true })).toBeNull();
-    expect(w([...s, st('b', 7, 199)], { showStale: true })).toMatchObject({ to: 10, empty: false, row: { id: 'b' } });
+    expect(w([...s, st('b', 7, 199)], { showStale: true })).toBeNull();   // dearer than the old 182.9 listed: not "cheaper"
+    expect(w([...s, st('b', 7, 180.9)], { showStale: true })).toMatchObject({ to: 10, empty: false, row: { id: 'b' } });
     expect(w(s)).toMatchObject({ empty: true, to: 20 });   // older prices hidden: the list is empty
   });
 

@@ -45,7 +45,9 @@ export function widerOf(
   const empty = list.length === 0;
   if (!empty && f.sort === 'distance') return null;
   const fresh = applyFilters(all, { ...f, showStale: false });   // cheapest first, then nearest (rankStations)
-  const low = Math.min(...fresh.filter((r) => r.d! <= R).map((r) => r.price));   // none: Infinity
+  const inR = fresh.filter((r) => r.d! <= R);
+  // Only older prices listed ("older prices" on): compare with those, as the site (QA 2026-12-18); an empty list: Infinity
+  const low = Math.min(...(inR.length ? inR : list).map((r) => r.price));
   for (const to of steps) {
     // fresh is sorted cheapest first, nearest on a tie: the first in the ring is the one the widened list leads with
     const best = fresh.find((r) => r.d! > R && r.d! <= to);

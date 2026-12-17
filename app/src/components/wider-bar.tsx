@@ -7,7 +7,7 @@ import { track } from '@/lib/analytics';
 import { FILTER_DEFAULTS } from '@/lib/filters';
 import { stationName } from '@/lib/format';
 import type { Place } from '@/lib/geo';
-import { setSettings, useSettings } from '@/lib/settings';
+import { getSettings, setSettings, useSettings } from '@/lib/settings';
 import type { Station } from '@/lib/types';
 import { widerOf, widerText, type Wider } from '@/lib/wider';
 
@@ -21,7 +21,8 @@ export function widen(w: Wider, source: 'list' | 'today') {
   setSettings({ radiusKm: w.to }, { silent: true });
   track('stations.radius_widened', { from: w.from, to: w.to, empty: w.empty, source });
   // The bar is redrawn one step further out, or goes: say what changed rather than leave TalkBack on nothing
-  AccessibilityInfo.announceForAccessibility(`Now within ${w.to} km. ${stationName(w.row.n)} first.`);
+  // the station leads only when the list is cheapest first (an empty list sorted by Nearest still offers the bar)
+  AccessibilityInfo.announceForAccessibility(`Now within ${w.to} km.${getSettings().sort === 'distance' ? '' : ` ${stationName(w.row.n)} first.`}`);
 }
 
 export function WiderBar({ w, onPress }: { w: Wider; onPress: () => void }) {

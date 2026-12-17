@@ -158,8 +158,9 @@ export async function syncAlerts(
     // An area but no stations to tell where it is (the app's forecast arrived first): a pending alert keeps its text,
     // so one written as Sydney's news outside Sydney isn't turned back into "Fill up before…"
     if (s.home && !opts.stations?.length && pendingAt) return;
-    if (opts.inApp && !(st && st.at > t)) {
-      // The app is showing the warning right now: count it as seen
+    if (opts.inApp && !outside && !(st && st.at > t)) {
+      // The app is showing the warning right now: count it as seen. Not outside Sydney, where Today folds Sydney's call
+      // away, so the user hasn't seen it: the alert comes at the next 7:30 am (QA 2026-12-18)
       await cancel();
       await Storage.setItem(STATE_KEY, JSON.stringify({ at: t }));
       return;

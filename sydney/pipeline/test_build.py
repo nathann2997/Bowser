@@ -7,13 +7,17 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def _rise_why(asof="2026-12-17"):
-    """build.py's rise_why(), with dow() as build.py makes it for `asof`."""
+def _fn(name, asof="2026-12-17"):
+    """A pure function from build.py, with dow() as build.py makes it for `asof`."""
     with open(os.path.join(HERE, "build.py"), encoding="utf-8") as fh: tree = ast.parse(fh.read())
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "rise_why")
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
     ns = {"dow": lambda k: (pd.Timestamp(asof) + pd.Timedelta(days=int(k))).strftime("%a %-d %b")}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), "build.py", "exec"), ns)
-    return ns["rise_why"]
+    return ns[name]
+
+
+def _rise_why(asof="2026-12-17"):
+    return _fn("rise_why", asof)
 
 
 class StationReasons(unittest.TestCase):
@@ -45,6 +49,38 @@ class StationReasons(unittest.TestCase):
         advise = src[src.index("def advise("):src.index("# A station outside Sydney")]
         self.assertIn("rise_why(f, J, float(d[7]), shift)", advise)
         self.assertNotIn("d[14]", advise)
+
+
+
+class NoRiseAdvice(unittest.TestCase):
+    """No rise due: the row follows the card's verdict (QA 2026-12-18)."""
+    def setUp(self): self.adv = _fn("no_rise", "2026-12-18")
+
+    def test_no_rush_dip_is_not_wait(self):
+        # 18 Dec diesel: d3 -1.4, d7 -2.8 -> the card says "No rush either way · Prices may ease about 3c by Fri 25 Dec";
+        # 213 of 263 Sydney diesel rows said "Wait · expected about 3c lower"
+        self.assertEqual(self.adv("DL", -1.4, -2.8), ["ok", "No rush", "Sydney DL may ease about 3c by Fri 25 Dec"])
+
+    def test_wait_only_on_a_wait_day(self):
+        self.assertEqual(self.adv("DL", -1.6, -2.4), ["wait", "Wait", "Sydney DL expected about 2c lower by Fri 25 Dec"])
+        self.assertEqual(self.adv("U91", -0.5, -3.0), ["wait", "Wait", "Sydney U91 expected about 3c lower by Fri 25 Dec"])
+        self.assertEqual(self.adv("U91", -1.6, -0.4), ["wait", "Wait", "Sydney U91 expected to ease over the next few days"])
+
+    def test_slow_creep_is_fill_this_week(self):
+        # the card says "Fill up this week · About 2c higher by Fri 25 Dec"; the row said "No rush · No rise expected"
+        self.assertEqual(self.adv("DL", 0.8, 2.1), ["by", "Fill this week", "No jump expected; Sydney DL about 2c higher by Fri 25 Dec"])
+        self.assertEqual(self.adv("DL", 1.5, 1.2)[:2], ["by", "Fill this week"])
+
+    def test_calm(self):
+        self.assertEqual(self.adv("U91", 0.2, 0.5), ["ok", "No rush", "No rise expected in the next 2 weeks"])
+        self.assertEqual(self.adv("U91", 0.2, -1.9), ["ok", "No rush", "No rise expected in the next 2 weeks"])
+
+    def test_rounding_half_up(self):
+        self.assertIn("about 3c", self.adv("DL", -1.0, -2.5)[2])   # as toFixed(0) on the card, not Python's half-to-even "2c"
+
+    def test_advise_uses_it(self):
+        with open(os.path.join(HERE, "build.py"), encoding="utf-8") as fh: src = fh.read()
+        self.assertIn('return no_rise(f, float(r["d3"]), float(d[7]))', src[src.index("def advise("):])
 
 
 if __name__ == "__main__":

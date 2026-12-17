@@ -650,8 +650,8 @@ function sinceText(age){
 const ageText = (s, age) => held(s, age) ? sinceText(age) : updatedText(age);
 const mapsUrl = (la, lo) => `https://www.google.com/maps/search/?api=1&query=${+la},${+lo}`;
 
-// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts, except that the saving here
-// is the week's since 2026-12-17: see outlook())
+// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts, both on the week's figure
+// since 2026-12-18: see outlook(); the station reasons in build.py rise_why() say the same week)
 function verdict(r){
   if (r.d3 >= 1.5 || r.p_jump7 >= 0.5) return {cls:"up", head:"Fill up today"};
   if (r.d7 >= 2 || r.p_jump7 >= 0.35) return {cls:"up", head:"Fill up this week"};
@@ -1317,7 +1317,7 @@ function renderTrack(){
   const L = state.tank, money = r.save != null && Math.abs(r.save)*L/100 >= 0.5;
   $("trackPct").textContent = money ? dollars(r.save, L) : pct(r) + "%";
   $("trackPct").style.color = money ? `var(${r.save > 0 ? "--cheap" : "--dear"})` : "";
-  $("trackWhat").textContent = money ? `${r.save > 0 ? "saved" : "lost"} on a ${L} L tank, on average, by following the “fill or wait” calls` : "of “fill or wait” calls right";
+  $("trackWhat").textContent = money ? `${r.save > 0 ? "saved" : "lost"} on a ${L} L tank, on average, by following Sydney’s “fill or wait” calls` : "of Sydney’s “fill or wait” calls right";
   // The card says the result in one line; how it was checked sits under "How it's tested" (web only: user feedback 2026-11-20)
   let lift = "";
   if (r.base) {

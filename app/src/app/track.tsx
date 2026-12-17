@@ -109,7 +109,7 @@ function Big({ pct }: { pct: number }) {
   const c = useTheme();
   // Not coloured: the number can be good or bad, and what it beats is on the next line
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, flexWrap: 'wrap' }}>
       <T kind="hero" style={styles.lead}>{pct}%</T>
       <T color={c.fg} style={{ fontWeight: '700' }}>of calls right</T>
     </View>

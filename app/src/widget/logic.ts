@@ -190,7 +190,7 @@ export type WidgetModel = {
 /** The rise line, using the same rise-day rule as Today and the station chips (lib/outlook.ts riseDay). */
 export function riseText(r: LiveRow, asof: string, today: string): string {
   const J = riseDay(r);
-  if (J == null) return 'No rise expected in 14 days';
+  if (J == null) return 'No jump expected in 14 days';
   const rd = addDays(asof, J);
   const act = toneOf(r.verdict.cls) === 'act';
   if (rd <= today) return act ? 'Prices likely rising now' : 'A jump is possible any day';
@@ -201,7 +201,7 @@ export function riseText(r: LiveRow, asof: string, today: string): string {
 /** The rise line in a few words, for the compact small widget: "Rise from Sat", "Jump possible Sat". */
 export function riseShort(r: LiveRow, asof: string, today: string): string {
   const J = riseDay(r);
-  if (J == null) return 'No rise in 14 days';
+  if (J == null) return 'No jump in 14 days';
   const rd = addDays(asof, J);
   const act = toneOf(r.verdict.cls) === 'act';
   if (rd <= today) return act ? 'Rising now' : 'Jump possible now';

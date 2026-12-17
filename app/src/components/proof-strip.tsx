@@ -38,7 +38,9 @@ export function SavingsStrip() {
  *  stations come first): always the replay's past year (lib/track.ts headline), never the live calls, which the Track
  *  record screen quotes second. How often the calls were right, beside always giving the same call, when the dollars are
  *  too small to lead with or a track.json has none. */
-export function TrackStrip() {
+export function TrackStrip({ sydney = false }: { sydney?: boolean }) {
+  // sydney: under the "No forecast here" card (an area outside Sydney), the record says whose calls it is (QA 2026-12-18)
+  const whose = sydney ? 'Sydney’s' : 'the';
   const tq = useTrack();
   const { fuel, tankL } = useSettings();
   const h = tq.data ? headline(tq.data, fuel) : null;
@@ -50,11 +52,11 @@ export function TrackStrip() {
     return (
       <View style={styles.strip}>
         <Tile
-          eyebrow={`Following the calls ${verb}`}
+          eyebrow={`Following ${whose} calls ${verb}`}
           big={`${w.amount} a tank`}
           tone={w.saved ? 'cheap' : 'dear'}
           sub={h.sub}
-          a11y={`Following Bowser’s calls ${verb} about ${w.amount} a tank on average against filling up the day you check, replayed over ${h.period}. Right ${h.pct}% of the time${vs}. Opens the track record`}
+          a11y={`Following Bowser’s ${sydney ? 'Sydney ' : ''}calls ${verb} about ${w.amount} a tank on average against filling up the day you check, replayed over ${h.period}. Right ${h.pct}% of the time${vs}. Opens the track record`}
           onPress={() => router.push('/track')}
         />
       </View>
@@ -63,11 +65,11 @@ export function TrackStrip() {
   return (
     <View style={styles.strip}>
       <Tile
-        eyebrow="Calls right"
+        eyebrow={sydney ? 'Sydney’s calls right' : 'Calls right'}
         big={`${h.pct}%`}
         tone="flat"
         sub={h.lift ? `${h.sub} (always “${h.lift.rule}”: ${h.lift.basePct}%)` : h.sub}
-        a11y={`Bowser’s calls: right ${h.pct}% of the time${vs}, replayed over ${h.period}. Opens the track record`}
+        a11y={`Bowser’s ${sydney ? 'Sydney ' : ''}calls: right ${h.pct}% of the time${vs}, replayed over ${h.period}. Opens the track record`}
         onPress={() => router.push('/track')}
       />
     </View>

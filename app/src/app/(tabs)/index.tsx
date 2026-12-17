@@ -180,7 +180,7 @@ export default function Today() {
             <T color={c.link} style={{ fontWeight: '700' }}>Price trends and the cycle →</T>
           </Pressable>
 
-          <TrackStrip />
+          <TrackStrip sydney={here != null} />
 
           <T kind="small">{refreshedText(f.generated_at) || `Prices as of ${nice(f.asof)}`}. New prices up to 5 times a day. Estimates, not financial advice.</T>
           <SourceLine />

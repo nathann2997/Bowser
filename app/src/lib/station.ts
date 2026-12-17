@@ -199,7 +199,7 @@ export function forecastTiles(f: StationForecast, asof: string): Tile[] {
  *  widget word it (widget/logic.ts riseText, outlook.ts deadline): a firm "Likely to rise" only when the verdict
  *  says act, otherwise "Jump possible". `tone` is toneOf(verdict.cls) for this fuel; unknown reads as not act. */
 export function riseText(f: StationForecast, asof: string, tone: Tone | undefined) {
-  if (!f.rise) return 'No rise expected in 14 days';
+  if (!f.rise) return 'No jump expected in 14 days';
   const act = tone === 'act';
   const k = daysBetween(asof, f.rise);
   if (k <= 0) return act ? 'Prices likely rising now' : 'A jump is possible any day';

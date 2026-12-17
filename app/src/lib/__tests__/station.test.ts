@@ -212,7 +212,7 @@ describe('forecast copy', () => {
     expect(riseText(FC, ASOF, 'act')).toBe('Likely to rise from Sat 24 Oct');
     expect(riseText({ ...FC, rise: '2026-10-22' }, ASOF, 'act')).toBe('Likely to rise from tomorrow');
     expect(riseText({ ...FC, rise: ASOF }, ASOF, 'act')).toBe('Prices likely rising now');
-    expect(riseText({ ...FC, rise: null }, ASOF, 'act')).toBe('No rise expected in 14 days');
+    expect(riseText({ ...FC, rise: null }, ASOF, 'act')).toBe('No jump expected in 14 days');
   });
   it('only says "likely" when the Sydney verdict says act, as Today and the widget do', () => {
     expect(riseText(FC, ASOF, 'calm')).toBe('Jump possible from Sat 24 Oct');
@@ -302,6 +302,6 @@ describe('real station files (export_api.py output)', () => {
     expect(riseText(A.fc.U91!, A.asof, tone('U91'))).toBe('Likely to rise from Sat 24 Oct');
     expect(riseText(A.fc.P98!, A.asof, tone('P98'))).toBe('Jump possible from Tue 27 Oct');
     expect(tankText(A.fc.P98!, A.asof, 50, tone('P98'))).toMatch(/^If prices do jump, filling before Tue 27 Oct/);
-    expect(riseText(B.fc.E10!, B.asof, tone('E10'))).toBe('No rise expected in 14 days');
+    expect(riseText(B.fc.E10!, B.asof, tone('E10'))).toBe('No jump expected in 14 days');
   });
 });
