@@ -200,6 +200,19 @@ details.disc[open]>summary::after{content:"\2212"}
 .st-more{padding:4px 16px 14px;display:flex;flex-direction:column;gap:6px;background:var(--sunk)}
 .st-more p{color:var(--fg2);font-size:14px}
 .empty{padding:16px}
+/* "Cheaper just outside 5 km" over the list (and in an empty one): one button that widens the radius, drawn like the
+   map's Cheapest bar (.bestbar), so the price the map named looks the same here. Dashed: it's outside the list. */
+.wider{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px 7px 7px;border:1px dashed var(--calm-strong);border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer;font:inherit;text-align:left}
+.wider:hover{border-color:var(--cheap)}
+.wider>b{flex:none;padding:5px 9px;border-radius:8px;background:var(--cheap);color:var(--on-tier);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.wider .wl{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.wider .eyebrow{font-size:12px}
+.wider .wname{display:flex;font-size:14px;font-weight:700;white-space:nowrap;min-width:0}
+.wider .wname span:first-child{overflow:hidden;text-overflow:ellipsis}   /* the name gives way first; the distance always shows */
+.wider .wname span+span{flex:none;color:var(--fg2)}
+.wider .wgo{color:var(--link);font-size:13px;font-weight:700}
+.wider .wgo::after{content:"\00a0\203A"}
+.empty .wider{margin-top:12px}
 .hint{display:flex;flex-direction:column;gap:4px}
 .hint p:first-child{color:var(--fg)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -387,6 +400,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
       </div>
       <div class="sr" id="pinStatus" role="status"></div>
       <div class="section" id="listView">
+        <div id="stWider" hidden></div>
         <div class="card list" id="stList" aria-live="polite"></div>
         <button class="btn" type="button" id="more" hidden>Show more</button>
       </div>
@@ -720,8 +734,9 @@ function findSuburb(q){
 }
 let brandSel = null;   // null = all brands
 const areaSet = () => state.area && !state.area.missing ? state.area : null;
-/** Rows for the fuel, area and filters, sorted; `old` counts old prices (isOld), hidden unless asked for */
-function stationRows(f = state.fuel, keep = () => true){
+/** Rows for the fuel, area and filters, sorted; `old` counts old prices (isOld), hidden unless asked for. `radius` is
+ *  the list's own unless widerOf() asks how far out a cheaper price is. */
+function stationRows(f = state.fuel, keep = () => true, radius = state.radius){
   const a = areaSet();
   let rows = [];
   D.stations.forEach((s, i) => {
@@ -730,11 +745,39 @@ function stationRows(f = state.fuel, keep = () => true){
     if (!a && s.out) return;   // no area set: the list is "Cheapest in Sydney", so stations elsewhere in NSW wait for an area
     rows.push({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null});
   });
-  if (a) rows = rows.filter(s => s.d <= state.radius);
+  if (a) rows = rows.filter(s => s.d <= radius);
   const old = rows.filter(s => isOld(s, s.age)).length;
   if (!state.old) rows = rows.filter(s => !isOld(s, s.age));
   rows.sort(state.sort === "near" && a ? (x,y) => x.d - y.d || x.price - y.price : (x,y) => x.price - y.price || (x.d??0) - (y.d??0));
   return {rows, old};
+}
+/** "Cheaper just outside 5 km" (user feedback by email, 2026-12-17: the map, which takes everything in view, named a
+ *  cheaper station than the 5 km list). The cheapest fresh price between the radius and the next step, under the list's
+ *  own fuel and filters, when it beats every price in the list by WIDER_GAP or more: the station the list leads with
+ *  once widened. An empty list looks out to the first step with any fresh price. Null at 20 km, with no area, and when
+ *  sorted by Nearest (that asks for distance, not price). */
+const WIDER_GAP = 2;   // cents: about $1 on a 50 L tank, roughly what a few km more driving costs; less is noise
+function widerOf(rows){
+  const R = state.radius;
+  if (!areaSet() || (rows.length && state.sort === "near")) return null;
+  const low = Math.min(...rows.filter(s => !isOld(s, s.age)).map(s => s.price));   // fresh prices only, as the map's Cheapest; none: Infinity
+  for (const to of RADII.filter(r => r > R)) {
+    let best = null;
+    for (const s of stationRows(state.fuel, () => true, to).rows)
+      if (s.d > R && !isOld(s, s.age) && (!best || s.price < best.price || (s.price === best.price && s.d < best.d))) best = s;
+    if (best && best.price <= low - WIDER_GAP) return {s: best, to};
+    if (rows.length) return null;
+  }
+  return null;
+}
+/** The hint: one button (the whole bar is the target), its name led by what it does */
+function widerNode(w, empty){
+  const s = w.s, name = stationName(s.n), to = +w.to, lead = empty ? `Cheapest within ${to} km` : `Cheaper just outside ${+state.radius} km`;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "wider"; b.dataset.widen = to;
+  b.innerHTML = `<b>${s.price.toFixed(1)}</b><span class="wl"><span class="eyebrow">${lead}</span><span class="wname"><span>${esc(name)}</span><span>&nbsp;· ${s.d.toFixed(1)} km</span></span><span class="wgo">Widen to ${to} km</span></span>`;
+  b.setAttribute("aria-label", `Widen to ${to} km. ${lead}: ${name}, ${s.price.toFixed(1)} cents, ${s.d.toFixed(1)} kilometres away`);
+  return b;
 }
 const priced = (s, f) => !!(s.p[f] && s.p[f][0] != null);
 /** The other diesel a station sells when it doesn't sell diesel type f (DL or PDL), or null */
@@ -813,6 +856,14 @@ function segment(el, opts, get, set){
   sync(); return sync;
 }
 segment($("radius"), RADII.map(r => [r, `${r} km`]), () => state.radius, k => { state.radius = +k; store.set("radius", state.radius); state.shown = PAGE; renderToday(); });
+// "Widen to 10 km" (widerOf): the radius control's own button, so it's saved and shown as chosen; focus goes there, as
+// the hint is redrawn (gone, or one step further out). The radius isn't personal: no station, price or place is sent.
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-widen]"), r = b && $("radius").querySelector(`[data-k="${+b.dataset.widen}"]`); if (!r) return;
+  const from = state.radius, empty = !!b.closest(".empty");
+  r.click(); r.focus({preventScroll: true});
+  track("web.radius_widened", {from, to: state.radius, empty});
+});
 const syncSort = segment($("sort"), [["price","Cheapest"],["near","Nearest"]], () => state.sort, k => { state.sort = k; state.shown = PAGE; brandSummary(); renderStations(); });
 $("members").addEventListener("click", () => { state.members = !state.members; store.set("members", state.members); state.shown = PAGE; brandSummary(); renderToday(); });
 $("old").addEventListener("click", () => { state.old = !state.old; state.shown = PAGE; brandSummary(); renderStations(); });
@@ -916,6 +967,10 @@ function renderStations(){
   oldEl.setAttribute("aria-pressed", String(state.old));
   const tone = outlook(live[mkt(f)]).tone;
   const list = $("stList");
+  // A cheaper price just past the radius goes over the list, where the eye lands on the answer, not under ten rows
+  const w = onMap || missing ? null : widerOf(rows), wEl = $("stWider");
+  wEl.hidden = !(w && rows.length);
+  wEl.replaceChildren(...(w && rows.length ? [widerNode(w, false)] : []));
   if (rows.length) {
     const shown = rows.slice(0, state.shown), note = marketNote(shown, med);
     list.innerHTML = shown.map(s => stationItem(s, med, tone, "list")).join("")
@@ -923,13 +978,16 @@ function renderStations(){
   } else {
     // Built as text, not HTML: the message can hold what was typed in the suburb box
     const e = document.createElement("div"); e.className = "empty";
-    e.textContent = missing ? `No suburb matches “${qEl.value}”. Try a postcode.` : area ? `No recent prices within ${state.radius} km. Try a wider radius.` : "No stations match these filters.";
+    // No hint means no fresh price out to 20 km either (widerOf looks that far for an empty list): a wider radius won't help
+    const more = w ? "" : brandSel || !state.members ? " Try fewer filters." : "";
+    e.textContent = missing ? `No suburb matches “${qEl.value}”. Try a postcode.` : area ? `No recent prices within ${state.radius} km.${more}` : "No stations match these filters.";
+    if (w) e.append(widerNode(w, true));
     list.replaceChildren(e);
   }
   $("more").hidden = rows.length <= state.shown;
   $("more").textContent = `Show more (${rows.length - state.shown} left)`;
   const o = outlook(live[mkt(f)]);   // premium diesel: diesel's forecast, so the line says diesel
-  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${o.riseDate ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
+  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${area ? ` within ${state.radius} km` : ""}${o.riseDate ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
   stationNote();
   if (onMap) showMap();
 }
