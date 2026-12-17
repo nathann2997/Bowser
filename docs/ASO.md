@@ -2,19 +2,29 @@
 
 Audit of 2026-12-16: why Bowser isn't found on Play, what the fuel apps it competes with do, and what to change. The listing text to paste is in `docs/PLAY_STORE.md` → Store listing → Next listing. Web search is in `docs/SEO.md`; the launch plan is in `docs/LAUNCH.md`.
 
-**Method.** Signed-out reads of Play's Australian store (`hl=en_AU&gl=AU`): Bowser's listing and Data safety page, Play search for 21 queries, and the listings of 26 fuel apps (the 20 that matter are in §3). Search Console (checkbowser.app, 16 Sep–14 Dec) shows which words Australians use for fuel searches on the web. Play's own search-term volumes are only in Play Console (Statistics → acquisition by search term), which this audit couldn't read. Rerun the checks every month or so (§7).
+**The new listing went live on 2026-12-17** (the owner published it; checked signed out the same day). What's live and what's left is under the table in §1; the first ranking change is in §2 → After the new listing.
+
+**Method.** Signed-out reads of Play's Australian store (`hl=en_AU&gl=AU`): Bowser's listing and Data safety page, Play search for 21 queries (plus 5 more kept for the 2026-12-17 recheck in §2), and the listings of 26 fuel apps (the 20 that matter are in §3). Search Console (checkbowser.app, 16 Sep–14 Dec) shows which words Australians use for fuel searches on the web. Play's own search-term volumes are only in Play Console (Statistics → acquisition by search term), which this audit couldn't read. Rerun the checks every month or so (§7).
 
 ## 1. What to do, in order
 
 | # | Who | What | Why |
 |---|---|---|---|
 | 1 | Owner, Play Console | **Fix the Data safety form**: it says "No data collected", but the app collects usage, crash reports and an install ID (PostHog, Expo, the Maps SDK). Steps: `docs/PLAY_STORE.md` → Data safety | A form that understates collection breaks Play's User Data policy, and Play can remove the listing for it. Nothing else here matters if that happens |
-| 2 | Owner, Play Console (title decided 2026-12-16) | **Title** `Bowser: Fuel Prices & Forecast`, **short description** and **full description** from `docs/PLAY_STORE.md` | Bowser appears in no fuel search on Play (§2). The title is the field Play weighs most, and it's 6 of 30 characters today |
-| 3 | Owner, Play Console | **Developer name** `bowser` → `Check Bowser`. Make the developer account's public contact email checkbowser@gmail.com | The lower-case name sits under the title on every result. "Check Bowser" matches the site and sets Bowser apart from the other "Bowser" fuel apps (§3). Today the developer section shows a personal address |
+| 2 | Owner, Play Console (title decided 2026-12-16) | **Title** `Bowser: Fuel Prices & Forecast`, **short description** and **full description** from `docs/PLAY_STORE.md` | On 16 Dec, Bowser appeared in no fuel search on Play (§2). The title is the field Play weighs most, and it was 6 of 30 characters on 16 Dec |
+| 3 | Owner, Play Console | **Developer name** `bowser` → `Check Bowser`. Make the developer account's public contact email checkbowser@gmail.com | The lower-case name sits under the title on every result. "Check Bowser" matches the site and sets Bowser apart from the other "Bowser" fuel apps (§3). On 16 Dec the developer section showed a personal address |
 | 4 | Owner, on a phone | **New screenshots**, captioned (§4), framed with `docs/play/screenshot-frames.html` | The current 7 are uncaptioned, under 1080 px, and two are dense tables. Most fuel apps past 10K installs show 8 or more, most of them captioned |
 | 5 | Done in code (this branch) | **More → About → "Rate Bowser on Google Play"** (Play installs only), and the savings share now ends with checkbowser.app | No ratings yet. Ratings decide ranking and whether people install. A shared saving with no link sent friends to search a name several fuel apps share |
 | 6 | Next native version (a session) | **Play's in-app review card** (`expo-store-review`, §5) | It's the main way apps get ratings, but it's a native module, so it waits for the next `version` bump |
 | 7 | Owner, later | Promo video, custom listing for Canberra, tags (§6) | Smaller gains; the video is the biggest of them |
+
+**Status, checked on the public listing 2026-12-17:**
+- **1. Data safety: live.** Collected: crash logs, diagnostics, app interactions, device or other IDs. Nothing shared, data encrypted in transit, deletion on request. Location isn't listed, which is right: it stays on the phone.
+- **2. Listing: live.** The title is `Bowser: Fuel Prices & Forecast`. The short description matches `docs/PLAY_STORE.md`, and the full description matches it character for character (2,883).
+- **3. Half live.** "About the developer" now shows checkbowser@gmail.com (it showed a personal address on 16 Dec). The developer name is still `bowser`.
+- **4. Screenshots: not yet.** The listing shows the same 7 images as on 16 Dec.
+- **5. Live** since 16 Dec (OTA, runtime 1.1.1). **6** waits for the next native version.
+- **Tags and the location permissions declaration** don't show on the public listing. Only Play Console can confirm them.
 
 Ranking on Play also follows installs, uninstalls and ratings, so the launch plan's lasting links (`docs/LAUNCH.md`) feed this too. The listing work makes sure those visitors find a listing that says what they searched for.
 
@@ -44,6 +54,30 @@ Play search, Australia, signed out, 2026-12-16. Position among the apps returned
 | when to fill up / fill up | – | fuel-log and unrelated apps |
 
 **What this shows.** Bowser's short description has contained "petrol price forecast" word for word since 20 Nov, yet it isn't in the 19 results for that phrase. Apps with 10+ installs that have "forecast" or "price" in their *title* are. Bowser is found only by people who already know its name. Even "bowser fuel" puts two other apps first, because both have "Bowser" and a fuel word in their titles. So the descriptions alone can't fix this: the title has to carry the words.
+
+### After the new listing (2026-12-17)
+
+Same method, rerun signed out on the day the new title and descriptions went live. There are 26 queries: the 21 above, with the grouped rows split out, plus checkbowser, petrol price cycle, cheap petrol near me, petrol price app australia and fuel price predictor, all also saved on 16 Dec. "–" means Bowser isn't among the results; on 16 Dec, "checkbowser" returned no apps at all.
+
+| Query | 16 Dec | 17 Dec |
+|---|---|---|
+| bowser | 1 | 2 (Samsung Browser first) |
+| check bowser | 1 | 1 |
+| checkbowser | – | 1 |
+| bowser fuel | 10 | **1** (ahead of SA Bowser and Bowser Buddy) |
+| fuel prices sydney | – | **2** (behind NSW FuelCheck) |
+| fuel forecast | – | **8** |
+| fuel price nsw | – | **11** of 15 |
+| fuel price forecast | – | **12** |
+| petrol price forecast | – | **14** |
+| petrol forecast | – | **19** |
+| fuel prices | – | **23** |
+| petrol price cycle | – | **23** |
+| petrol prices | – | 30 |
+| diesel prices | – | 30 |
+| fuel, petrol, cheap fuel, fuel price app, fuelcheck, fuel canberra, petrol cycle, fill up, when to fill up, cheap petrol near me, petrol price app australia, fuel price predictor | – | – |
+
+Bowser now appears in 14 of the 26 searches, up from 3. That includes every search with "forecast", "fuel prices sydney" (2) and "fuel price nsw" (11), with weaker places for "fuel prices", "petrol price cycle", "petrol prices" and "diesel prices". It is still missing from the generic one-word searches (fuel, petrol, fuelcheck) and from "cheap… near me". There, rank follows installs and ratings more than words, which is the job of the ratings plan (§5) and the launch plan's links. This is day one: Play keeps re-ranking, so judge the change on the 4-week comparison in §7, not on this table.
 
 ## 3. Competitors
 
@@ -116,7 +150,7 @@ Play shows the first 3–4 screenshots in search results and on the listing befo
 
 ## 7. Measuring and rechecking
 
-- **Play Console → Statistics / Store performance:** store listing visitors, conversion rate, and acquisition by search term once Play has enough of them. Note the date the new title goes live, then compare 4 weeks before with 4 weeks after.
+- **Play Console → Statistics / Store performance:** store listing visitors, conversion rate, and acquisition by search term once Play has enough of them. The new title went live on 2026-12-17. From about 14 January 2027, compare the 4 weeks after it with the 4 weeks before.
 - **Ratings:** the count and average in Play Console, against `rate.opened` in PostHog.
 - **Rankings:** rerun §2's searches every month or so: `https://play.google.com/store/search?q=<query>&c=apps&hl=en_AU&gl=AU` signed out. Read the order of `details?id=` links in the page source; `com.nathann2997.fuelforecast` is Bowser.
 - **Competitors:** recheck §3 every three months, with the app comparison page (`docs/SEO.md`, `APPS_CHECKED`).
