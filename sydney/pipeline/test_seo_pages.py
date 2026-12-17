@@ -723,6 +723,20 @@ class Pieces(unittest.TestCase):
         self.assertIn("gap = mk ? s.price - mk.med : null", item); self.assertIn("gap = mk ? r.price - mk.med : null", pop)
         for part in (item, pop): self.assertIn('${gap == null ? "" :', part)
 
+    def test_dashboard_verdict_card_week_and_outside_sydney(self):
+        # template.html (user feedback by email, 2026-12-17): the card's saving is the week's, like the verdict rule, "Why we
+        # think this", the forecast page and the track record, not the 14-day mean; and an area outside Sydney (the stations'
+        # `out`) gets "No forecast here" with its own region's median, never Sydney's call or median in its place
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8") as fh: t = fh.read()
+        ol = t[t.index("function outlook("):t.index("// ---- header")]
+        self.assertNotIn("d14", ol); self.assertIn("dollars(r.d7, L)", ol)
+        self.assertIn("out: hits.every(", t[t.index("function findSuburb("):t.index("let brandSel")])
+        loc = t[t.index("function outside("):t.index("function syncAsof(")]
+        self.assertIn("near.out", loc); self.assertIn("D.regions[near.rg]", loc); self.assertNotIn("medOf(", loc)
+        self.assertIn('<h3 id="verdict">No forecast here</h3>', loc)
+        hero = t[t.index("function renderHero("):t.index("function renderWhy(")]
+        self.assertLess(hero.index("localArea()"), hero.index("outlook(r)"))
+
     def test_regions_dead_pages_and_ai_files(self):
         stations, forecast, *_ = sample()
         st = stations["stations"]
