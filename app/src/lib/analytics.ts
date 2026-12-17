@@ -40,6 +40,7 @@ export type EventName =
   | 'filters.opened'
   | 'fuel.changed'           // fuel, source: map | list | header_chip | settings | welcome (which fuel control people use); <source>_diesel_type (the regular/premium switch), pin_switch and list_other_diesel (links to the other kind of diesel)
   | 'map.cheapest_opened'    // the "Cheapest in view" bar on the map was tapped
+  | 'stations.radius_widened' // from, to (km), empty, source: list | today; "Cheaper just outside 5 km" widened the radius (components/wider-bar.tsx)
   | 'rate.opened'            // More → About → "Rate Bowser on Google Play" (Play installs only)
   | 'analytics.internal';    // this phone marked (or unmarked) as the owner's/a tester's own
 
