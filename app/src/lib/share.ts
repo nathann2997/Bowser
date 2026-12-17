@@ -8,7 +8,7 @@ import { API_BASE } from './api';
 import { fuelName, nice, stationName } from './format';
 import { money, type SavingsSummary } from './savings';
 import { dollars } from './outlook';
-import { countsText, tested, worth } from './track';
+import { callWord, dominant, habitText, tested, worth } from './track';
 import { marketFuel } from './diesel';
 import type { Fuel, Track } from './types';
 
@@ -38,22 +38,27 @@ export function savingsMessage(s: SavingsSummary): string | null {
   return `Bowser has saved me ${money(s.total)} on fuel${s.since ? ` since ${nice(s.since, false)}` : ''} (${s.n} fill${s.n === 1 ? '' : 's'}). It tells me when to fill up in Sydney and where it’s cheapest.\n${SITE}`;
 }
 
-/** The track record for a fuel: what following the calls saved on your tank when track.json has it and it's worth
- *  leading with (as the Track record screen), else the tested hit rate with what it beats; then the live calls so far.
- *  Null with no tested figure (a fuel the backtest doesn't cover). */
+/** The track record for a fuel, in the order every surface quotes it (lib/track.ts): the past year of the replay, led by
+ *  what following the calls saved on your tank when track.json has it and it's worth leading with, always with the
+ *  hit rate of always giving the same call beside it; then the live calls so far, with the caveat while nearly all are
+ *  one call. As the site's line beside each call (seo_pages.py proof()), the replay back to 2021 isn't quoted here.
+ *  Null with no replayed figure (a fuel the backtest doesn't cover). */
 export function trackMessage(t: Track, fuel: Fuel, tankL = 50): string | null {
   fuel = marketFuel(fuel);   // premium diesel: diesel's calls, named as diesel's (lib/diesel.ts)
   const x = tested(t, fuel);
   if (!x) return null;
   const l = t.live?.[fuel];
-  const live = l && l.n > 0 && l.since ? ` Live since ${nice(l.since, false)}: ${countsText(l, ', ')}.` : '';
+  const d = l ? dominant(l) : null;
+  const note = d ? ` (${d.all ? 'all' : `${d.k} of the ${l!.n} were`} “${callWord(d)}” calls)` : '';
+  const live = l && l.n > 0 && l.since ? ` Live since ${nice(l.since, false)}: ${l.right} of ${l.n} right${note}.` : '';
+  const vs = x.lift ? `, ${habitText(x.lift)}` : '';
   const w = worth(x.save, tankL);
   if (w?.saved) {
-    const vs = x.lift && x.baseSave != null && x.baseSave <= -0.25 ? ` Always saying “${x.lift.rule}” would have cost ${dollars(x.baseSave, tankL)}.` : '';
-    return `Following Bowser’s fill-or-wait calls for Sydney ${fuelName(fuel)} saved about ${w.amount} a ${tankL} L tank on average, against filling up the day you check (tested on ${x.period}).${vs} Right ${x.pct}% of the time.${live}\n${SITE}`;
+    const g = x.baseSave;
+    const cost = !x.lift || g == null ? '' : g <= -0.25 ? `, which would have cost about ${dollars(g, tankL)} a tank` : g >= 0.25 ? `, which would have saved about ${dollars(g, tankL)} a tank` : '';
+    return `Following Bowser’s fill-or-wait calls for Sydney ${fuelName(fuel)} saved about ${w.amount} a ${tankL} L tank on average, against filling up the day you check (replayed over ${x.period}). Right ${x.pct}% of the time${vs}${cost}.${live}\n${SITE}`;
   }
-  const beat = x.lift && x.lift.pts >= 5 ? `, ${x.lift.pts} points better than always saying “${x.lift.rule}”` : '';
-  return `Bowser’s fill-or-wait calls for Sydney ${fuelName(fuel)} were right ${x.pct}% of the time, tested on ${x.period}${beat}.${live}\n${SITE}`;
+  return `Bowser’s fill-or-wait calls for Sydney ${fuelName(fuel)} were right ${x.pct}% of the time, replayed over ${x.period}${vs}.${live}\n${SITE}`;
 }
 
 /** Whether there's a share sheet: always on Android and iOS; on the web only where the browser has navigator.share
