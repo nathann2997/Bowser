@@ -158,6 +158,10 @@ describe('rise alerts', () => {
       expect(note.content.body).not.toContain('SHELL');
       expect(note.content.body).toContain('covers Sydney only');
       expect(note.content.data.stationId).toBeNull();
+      // the app's forecast arriving before its stations can't tell where the area is: the pending alert keeps its text
+      await syncAlerts([RISING], ASOF, { now: day(21, 6), inApp: true, refreshOnly: true });
+      await syncAlerts([RISING], ASOF, { now: day(21, 6), inApp: true });
+      expect(mockNotes.scheduled).toHaveLength(1);
     } finally {
       setSettings({ home: null }, { silent: true });
     }

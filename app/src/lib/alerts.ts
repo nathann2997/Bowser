@@ -155,6 +155,9 @@ export async function syncAlerts(
     const outside = localArea(s.home, opts.stations, s.fuel, undefined) != null;   // the saved area, as the pick uses
     const plan = alertPlan(r, asof, now, !opts.inApp, { pick, tankL: s.tankL, dataAt: opts.dataAt, at: pendingAt, fuel: s.fuel, outside });
     if (!plan) return opts.refreshOnly ? undefined : void (await cancelPending(t));
+    // An area but no stations to tell where it is (the app's forecast arrived first): a pending alert keeps its text,
+    // so one written as Sydney's news outside Sydney isn't turned back into "Fill up before…"
+    if (s.home && !opts.stations?.length && pendingAt) return;
     if (opts.inApp && !(st && st.at > t)) {
       // The app is showing the warning right now: count it as seen
       await cancel();
