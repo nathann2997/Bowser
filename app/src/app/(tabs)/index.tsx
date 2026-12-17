@@ -1,6 +1,6 @@
-import { Redirect, router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Redirect, router, useIsFocused } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 
 import { AreaPicker } from '@/components/area-picker';
 import { OutlookChart } from '@/components/outlook-chart';
@@ -19,11 +19,13 @@ import { horizons, jumpRisk, signalWhy } from '@/lib/copy';
 import { fmt, nice, refreshedText, shortFuel } from '@/lib/format';
 import { isStale, pinnedRows } from '@/lib/filters';
 import { rankStations } from '@/lib/geo';
-import { dayLabel, outlook, riseDay } from '@/lib/outlook';
+import { dayLabel, outlook, riseDay, sydneyCall } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { useSettings } from '@/lib/settings';
 import { marketNote } from '@/lib/market';
 import { borrowsMarket, liveFor, sydneyMedian } from '@/lib/diesel';
+import { localArea, localMedianText, NO_FORECAST, SYDNEY_ONLY, type LocalArea } from '@/lib/local';
+import type { Fuel, LiveRow } from '@/lib/types';
 
 export default function Today() {
   const c = useTheme();
@@ -42,6 +44,9 @@ export default function Today() {
   const pdl10 = sq.data?.sydney?.PDL?.p10;
   const o = r && f ? outlook(r, f.asof, s.tankL) : null;
   const t = toneColors(c, o?.tone ?? 'calm');
+  // An area outside Sydney (lib/local.ts): the card says there's no forecast there, with Sydney's call folded away
+  const here = useMemo(() => localArea(home, sq.data?.stations, s.fuel, sq.data?.regions), [home, sq.data, s.fuel]);
+  useCardSwitchAnnounced(o && sq.data ? (here ? `${NO_FORECAST}. ${SYDNEY_ONLY}` : o.head) : null, here != null);
 
   const best = useMemo(() => {
     if (!sq.data || !home) return [];
@@ -63,7 +68,7 @@ export default function Today() {
     <Screen
       brand={<BowserWordmark height={25} />}
       title="Today"
-      subtitle={f ? `Sydney · ${refreshedText(f.generated_at) || dayLabel(f.asof)}` : undefined}
+      subtitle={f ? `${here ? '' : 'Sydney · '}${refreshedText(f.generated_at) || dayLabel(f.asof)}` : undefined}
       onRefresh={() => { fq.refetch(); sq.refetch(); hq.refetch(); }}
       refreshing={fq.isRefetching}>
       {!f || !r || !o ? (
@@ -72,26 +77,30 @@ export default function Today() {
         <>
           <StaleBanner asof={f.asof} />
 
-          {borrowsMarket(s.fuel) ? <BorrowedNote med={med} diesel={r.now} /> : null}
+          {borrowsMarket(s.fuel) && !here ? <BorrowedNote med={med} diesel={r.now} /> : null}
 
-          <View style={[styles.hero, { backgroundColor: t.bg }]}>
-            <T kind="small" color={t.fg} style={{ fontWeight: '600' }}>
-              Sydney {shortFuel(mf)} median {r.now.toFixed(1)}c/L
-            </T>
-            <T kind="hero" color={t.fg} style={{ fontSize: 34, lineHeight: 40 }}>{o.head}</T>
-            {o.deadline ? <T color={t.fg} style={{ fontWeight: '700' }}>{o.deadline}</T> : null}
-            <T color={t.fg} style={{ opacity: 0.9 }}>{o.detail}</T>
-            <OutlookChart r={r} asof={f.asof} rise={riseDay(r)} tone={o.tone} />
-            <View style={styles.horizons}>
-              {horizons(r).map((h) => (
-                <View key={h.label} style={styles.hcell}>
-                  <T kind="eyebrow" color={t.fg} style={{ opacity: 0.75, fontSize: 10 }} numberOfLines={1}>{h.short}</T>
-                  <T kind="num" color={t.fg}>{h.value.toFixed(1)}</T>
-                  <T kind="small" color={t.fg} style={{ opacity: 0.8 }}>{fmt(h.delta)}c</T>
-                </View>
-              ))}
+          {here ? (
+            <LocalHero here={here} r={r} asof={f.asof} fuel={s.fuel} />
+          ) : (
+            <View style={[styles.hero, { backgroundColor: t.bg }]}>
+              <T kind="small" color={t.fg} style={{ fontWeight: '600' }}>
+                Sydney {shortFuel(mf)} median {r.now.toFixed(1)}c/L
+              </T>
+              <T kind="hero" color={t.fg} style={{ fontSize: 34, lineHeight: 40 }}>{o.head}</T>
+              {o.deadline ? <T color={t.fg} style={{ fontWeight: '700' }}>{o.deadline}</T> : null}
+              <T color={t.fg} style={{ opacity: 0.9 }}>{o.detail}</T>
+              <OutlookChart r={r} asof={f.asof} rise={riseDay(r)} tone={o.tone} />
+              <View style={styles.horizons}>
+                {horizons(r).map((h) => (
+                  <View key={h.label} style={styles.hcell}>
+                    <T kind="eyebrow" color={t.fg} style={{ opacity: 0.75, fontSize: 10 }} numberOfLines={1}>{h.short}</T>
+                    <T kind="num" color={t.fg}>{h.value.toFixed(1)}</T>
+                    <T kind="small" color={t.fg} style={{ opacity: 0.8 }}>{fmt(h.delta)}c</T>
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
 
           <Section title="Your stations">
             {!pins.length ? (
@@ -105,7 +114,7 @@ export default function Today() {
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 {mine.map((p, i) =>
                   p.row ? (
-                    <StationItem key={p.id} r={p.row} median={med} sydney={o.tone} last={i === mine.length - 1} />
+                    <StationItem key={p.id} r={p.row} median={med} sydney={here ? undefined : o.tone} last={i === mine.length - 1} />
                   ) : (
                     <MissingPinItem key={p.id} id={p.id} station={p.station} fuel={s.fuel} last={i === mine.length - 1} />
                   ),
@@ -130,16 +139,17 @@ export default function Today() {
               <>
                 <Card style={{ padding: 0, overflow: 'hidden' }}>
                   {best.map((x, i) => (
-                    <StationItem key={rowKey(x)} r={x} median={med} sydney={o.tone} last={i === best.length - 1} />
+                    <StationItem key={rowKey(x)} r={x} median={med} sydney={here ? undefined : o.tone} last={i === best.length - 1} />
                   ))}
                 </Card>
                 {local ? (
                   // Outside Sydney (e.g. Canberra) the rows' gaps are to the local median; say whose, and that the
-                  // fill-or-wait card above is Sydney's
+                  // fill-or-wait card above is Sydney's (unless the card already says so: "No forecast here")
                   <T kind="small">
                     {'one' in local
-                      ? `Gaps are to the ${local.one.name} ${shortFuel(s.fuel)} median, ${local.one.med.toFixed(1)}c (${local.one.n} stations). The fill-or-wait call above is for Sydney.`
-                      : `Each gap is to the median of the station’s own area: ${local.mixed.join(', ')}. The fill-or-wait call above is for Sydney.`}
+                      ? `Gaps are to the ${local.one.name} ${shortFuel(s.fuel)} median, ${local.one.med.toFixed(1)}c (${local.one.n} stations).`
+                      : `Each gap is to the median of the station’s own area: ${local.mixed.join(', ')}.`}
+                    {here ? '' : ' The fill-or-wait call above is for Sydney.'}
                   </T>
                 ) : null}
               </>
@@ -148,20 +158,23 @@ export default function Today() {
 
           <SavingsStrip />
 
-          <Disclosure title="Why we think this">
-            <T>{signalWhy(r, f.stats, f.ctx, hq.data)}</T>
-            <View style={{ gap: Spacing.one }}>
-              <Fact k="Chance of a 5c+ jump this week" v={`${jumpRisk(r).pct}% (${jumpRisk(r).label.toLowerCase()})`} />
-              {/* premium diesel: its own cheapest 10% (stations.json), never diesel's beside premium prices; none without it */}
-              {s.fuel === 'PDL' ? (
-                typeof pdl10 === 'number' ? <Fact k="Cheapest 10% of Sydney premium diesel" v={`${pdl10.toFixed(1)}c`} /> : null
-              ) : (
-                <Fact k="Cheapest 10% of Sydney stations" v={`${r.p10.toFixed(1)}c`} />
-              )}
-              <Fact k="Wholesale price" v={`${r.tgp.toFixed(1)}c`} />
-            </View>
-            <T kind="small">The shaded band is the likely range.</T>
-          </Disclosure>
+          {/* the reasons for Sydney's call: outside Sydney, with the call folded away, they go too (as on the site) */}
+          {here ? null : (
+            <Disclosure title="Why we think this">
+              <T>{signalWhy(r, f.stats, f.ctx, hq.data)}</T>
+              <View style={{ gap: Spacing.one }}>
+                <Fact k="Chance of a 5c+ jump this week" v={`${jumpRisk(r).pct}% (${jumpRisk(r).label.toLowerCase()})`} />
+                {/* premium diesel: its own cheapest 10% (stations.json), never diesel's beside premium prices; none without it */}
+                {s.fuel === 'PDL' ? (
+                  typeof pdl10 === 'number' ? <Fact k="Cheapest 10% of Sydney premium diesel" v={`${pdl10.toFixed(1)}c`} /> : null
+                ) : (
+                  <Fact k="Cheapest 10% of Sydney stations" v={`${r.p10.toFixed(1)}c`} />
+                )}
+                <Fact k="Wholesale price" v={`${r.tgp.toFixed(1)}c`} />
+              </View>
+              <T kind="small">The shaded band is the likely range.</T>
+            </Disclosure>
+          )}
 
           <Pressable onPress={() => router.push('/trends')} accessibilityRole="link" hitSlop={8}>
             <T color={c.link} style={{ fontWeight: '700' }}>Price trends and the cycle →</T>
@@ -175,6 +188,55 @@ export default function Today() {
       )}
     </Screen>
   );
+}
+
+/**
+ * The card for an area outside Sydney (user feedback by email, 2026-12-17; lib/local.ts, localHero() in template.html):
+ * no fill-or-wait call there, the region's own median when there is one, and Sydney's call folded under "Sydney's call
+ * today". No chart, tiles or saving, and no "cheapest nearby" (the list below says it). Opening the fold isn't tracked:
+ * an event that fires only outside Sydney would say where someone is.
+ */
+function LocalHero({ here, r, asof, fuel }: { here: LocalArea; r: LiveRow; asof: string; fuel: Fuel }) {
+  const c = useTheme();
+  const t = toneColors(c, 'calm');
+  const [open, setOpen] = useState(false);
+  const med = localMedianText(here, shortFuel(fuel));
+  return (
+    <View style={[styles.hero, { backgroundColor: t.bg }]}>
+      {med ? <T kind="small" color={t.fg} style={{ fontWeight: '600' }}>{med}</T> : null}
+      <T kind="hero" color={t.fg} style={{ fontSize: 34, lineHeight: 40 }}>{NO_FORECAST}</T>
+      <T color={t.fg} style={{ opacity: 0.9 }}>{SYDNEY_ONLY}</T>
+      <View style={[styles.fold, { borderTopColor: `${t.strong}66` }]}>
+        {/* a 48 dp row; the label keeps TalkBack from reading the +/− sign */}
+        <Pressable
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityLabel="Sydney’s call today"
+          accessibilityState={{ expanded: open }}
+          style={styles.foldHead}>
+          <T color={t.fg} style={{ fontWeight: '700', flex: 1 }}>Sydney’s call today</T>
+          <T color={t.fg} style={{ opacity: 0.75 }}>{open ? '−' : '+'}</T>
+        </Pressable>
+        {open ? <T color={t.fg} style={{ opacity: 0.9 }}>{sydneyCall(r, asof)}</T> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * One TalkBack announcement when the card switches between Sydney's call and "No forecast here" while Today is on
+ * screen (an area picked here, a GPS re-read). None on opening, on a data refresh, or for a switch made on another tab:
+ * Today then simply opens on the new card.
+ */
+function useCardSwitchAnnounced(text: string | null, outside: boolean) {
+  const focused = useIsFocused();
+  const last = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (text == null) return;   // no card yet, or no stations to tell by
+    const prev = last.current;
+    last.current = outside;
+    if (prev != null && prev !== outside && focused) AccessibilityInfo.announceForAccessibility(text);
+  }, [text, outside, focused]);
 }
 
 /** Above diesel's outlook when the fuel is premium diesel: whose forecast it is, and premium diesel's own median */
@@ -209,4 +271,6 @@ const styles = StyleSheet.create({
   horizons: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   hcell: { flex: 1, gap: 1 },
   fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },
+  fold: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: Spacing.one },
+  foldHead: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: Spacing.two },
 });

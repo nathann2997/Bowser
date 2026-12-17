@@ -1,5 +1,5 @@
-// The plain-language outlook on Today: the day Sydney prices are likely to rise, the expected path, and what it
-// means in dollars for one tank. The rise day is market() in sydney/pipeline/build.py, ported so the headline
+// The plain-language outlook on Today: the day Sydney prices are likely to rise, the expected path, and what the
+// week means in dollars for one tank. The rise day is market() in sydney/pipeline/build.py, ported so the headline
 // and the station "Fill by" chips point at the same date. Keep the two in step.
 import { addDays } from './format';
 import type { LiveRow, VerdictCls } from './types';
@@ -45,8 +45,8 @@ export type Outlook = {
   head: string;          // the shared verdict headline
   deadline: string | null;  // "Prices likely to rise from Sat 24 Oct"
   riseDate: string | null;  // ISO date of the rise day
-  detail: string;        // what it means in dollars
-  move14: number;        // expected change by day 14, c/L
+  detail: string;        // what the week means in dollars
+  move7: number;         // expected change by day 7, c/L: the figure the detail quotes
 };
 
 export const dollars = (cents: number, litres: number) => {
@@ -54,26 +54,42 @@ export const dollars = (cents: number, litres: number) => {
   return v >= 10 ? `$${v.toFixed(0)}` : `$${v.toFixed(2)}`;
 };
 
+/** " (likely 188c to 202c)": the week's likely range in prices, as on the site's card and search pages; '' without it.
+ *  In prices, not dollars: its low end is often below today's price, and "saves -$1.75" reads as nonsense. */
+const range7 = (r: LiveRow) =>
+  Number.isFinite(r.lo7) && Number.isFinite(r.hi7) ? ` (likely ${(r.now + r.lo7).toFixed(0)}c to ${(r.now + r.hi7).toFixed(0)}c)` : '';
+
+/**
+ * The detail sentence quotes the week (user feedback by email, 2026-12-17; outlook() in template.html says the same): it
+ * quoted the 14-day mean (8c, $4.20 on 17 Dec) while the verdict rule, "Why we think this", the forecast page and the
+ * track record all work on 7 days (3c), so the saving looked inflated. A dollar figure from a 1c move (the track record's
+ * mark for a Fill that came good); a Fill on the jump chance alone says the chance, which is its reason, rather than a
+ * saving of a few cents; No rush quotes no saving. "Now" only under "Fill up today".
+ */
 export function outlook(r: LiveRow, asof: string, tankL: number): Outlook {
   const tone = toneOf(r.verdict.cls);
   const J = riseDay(r);
   const riseDate = J == null ? null : addDays(asof, J);
-  const end = dayLabel(addDays(asof, 14));
-  const d14 = r.d14, d7 = r.d7;
+  const wk = dayLabel(addDays(asof, 7));
+  const d7 = r.d7;
   const risk = riseDate ? ` Some chance of a jump from ${dayLabel(riseDate)}.` : '';
+  const today = r.verdict.head === 'Fill up today';
   let detail: string;
   if (tone === 'act')
-    detail = d14 >= 3
-      ? `About ${d14.toFixed(0)}c higher by ${end}. Filling ${J == null ? 'soon' : 'before then'} saves about ${dollars(d14, tankL)} on a ${tankL} L tank.`
-      : `Fill up before then. Over two weeks the average move is about ${d14 >= 0 ? '+' : ''}${d14.toFixed(0)}c.`;
-  else if (d7 <= -2)
-    detail = `About ${Math.abs(d7).toFixed(0)}c lower by ${dayLabel(addDays(asof, 7))}. Waiting saves about ${dollars(d7, tankL)} on a ${tankL} L tank.${risk}`;
+    detail = d7 >= 1
+      ? `About ${d7.toFixed(0)}c higher by ${wk}${range7(r)}. Filling ${today ? 'now' : 'before then'} saves about ${dollars(d7, tankL)} on a ${tankL} L tank.`
+      : r.p_jump7 >= 0.35
+        ? `A ${Math.round(r.p_jump7 * 100)}% chance of a 5c+ jump by ${wk}, so filling ${today ? 'now' : 'soon'} is the safer bet.`
+        : 'Prices should rise over the next few days.';
+  else if (tone === 'wait' && d7 <= -2)
+    detail = `About ${Math.abs(d7).toFixed(0)}c lower by ${wk}${range7(r)}. Waiting saves about ${dollars(d7, tankL)} on a ${tankL} L tank.${risk}`;
   else if (tone === 'wait')
     detail = `Prices should ease over the next few days.${risk}`;
-  else if (d14 >= 3)
-    detail = `About ${d14.toFixed(0)}c higher by ${end}. Filling soon saves about ${dollars(d14, tankL)} on a ${tankL} L tank.${risk}`;
+  // No rush with the week 2c to 3c down (Wait needs 3c): no saving, which would argue for waiting under "No rush"
+  else if (d7 <= -2)
+    detail = `Prices may ease about ${Math.abs(d7).toFixed(0)}c by ${wk}. Fill up whenever suits.${risk}`;
   else
-    detail = `Steady for the next two weeks. Fill up whenever suits.${risk}`;
+    detail = `Little change expected by ${wk}. Fill up whenever suits.${risk}`;
   return {
     tone,
     head: r.verdict.head,
@@ -81,9 +97,22 @@ export function outlook(r: LiveRow, asof: string, tankL: number): Outlook {
     deadline: tone !== 'act' || J == null ? null : J <= 1 ? 'Prices likely to rise from tomorrow' : `Prices likely to rise from ${dayLabel(riseDate!)}`,
     riseDate,
     detail,
-    move14: d14,
+    move7: d7,
   };
 }
+
+/** The week's move in a few words: "about 3c higher by Thu 24 Dec" (1c or more either way), else "little changed by …" */
+export function weekMove(r: LiveRow, asof: string): string {
+  const wk = dayLabel(addDays(asof, 7));
+  return r.d7 >= 1 ? `about ${r.d7.toFixed(0)}c higher by ${wk}`
+    : r.d7 <= -1 ? `about ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}`
+    : `little changed by ${wk}`;
+}
+
+/** Sydney's call in one sentence, for a card about somewhere else (localHero() in template.html): "Fill up today: the
+ *  Sydney U91 median is 191.9c, about 3c higher by Thu 24 Dec." Premium diesel's row is diesel's, and says so. */
+export const sydneyCall = (r: LiveRow, asof: string) =>
+  `${r.verdict.head}: the Sydney ${r.fuel === 'DL' ? 'diesel' : r.fuel} median is ${r.now.toFixed(1)}c, ${weekMove(r, asof)}.`;
 
 /** Dollars saved on a tank by paying `delta` c/L less (positive = saving) */
 export const tankSaving = (deltaC: number, tankL: number) => (deltaC * tankL) / 100;

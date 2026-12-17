@@ -56,6 +56,23 @@ describe('widget rendering', () => {
   });
   const full = snapOf(true);
   const prefs: WidgetPrefs = { fuel: 'U91', home, radiusKm: 5, members: true };
+  // An area outside Sydney (2026-12-17): "No forecast here", the regional median and Sydney's call on the same lines
+  const deakin = { label: 'Deakin 2600', la: -35.319, lo: 149.104 };
+  const outSt = (id: string, price: number, dLat: number): Station => ({
+    id, n: `Station ${id}`, b: 'B', s: 'Deakin', pc: 2600, la: deakin.la + dLat, lo: deakin.lo, m: 0, out: 1, rg: 'Canberra and Queanbeyan',
+    p: { U91: [price, 0, 'na', 'Price only', 'Outside Sydney: prices only, no forecast'] },
+  });
+  const outside: WidgetSnapshot = {
+    forecast: { asof, live },
+    stations: compactStations({
+      schema: 1, asof, suburbs: [], stations: [outSt('7', 201.9, 0.01), outSt('8', 198.9, 0.02)],
+      regions: { 'Canberra and Queanbeyan': { name: 'Canberra', f: { U91: [200.9, 69] } } },
+    }),
+    fetchedAt: 0,
+  };
+  it('the outside-Sydney case has no call of its own', () => {
+    expect(buildModel(outside, { ...prefs, home: deakin }, [], asof)).toMatchObject({ head: 'No forecast here', rise: 'Canberra median 200.9', tone: 'calm' });
+  });
   const cases: [string, WidgetSnapshot | null, WidgetPrefs, string[]][] = [
     ['no data', null, prefs, []],
     ['U91 with forecasts', full, prefs, ['2']],
@@ -63,6 +80,7 @@ describe('widget rendering', () => {
     ['U91, no outlook row for the fuel', { ...full, forecast: { asof, live: live.filter((r) => r.fuel !== 'U91') } }, prefs, ['2']],
     ['P98, no station sells it', full, { ...prefs, fuel: 'P98' }, ['2']],
     ['no area, no pins', full, { ...prefs, home: null }, []],
+    ['U91, area outside Sydney', outside, { ...prefs, home: deakin }, ['8']],
   ];
 
   const build = (name: string, height: number, snap: WidgetSnapshot | null, p: WidgetPrefs, pins: string[], mode?: StationMode, width = 320) => {
