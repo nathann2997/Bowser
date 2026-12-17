@@ -8,6 +8,7 @@ import { SavingsStrip, TrackStrip } from '@/components/proof-strip';
 import { BowserWordmark } from '@/components/brand';
 import { SourceLine } from '@/components/source-line';
 import { MissingPinItem, rowKey, StationItem } from '@/components/station-row';
+import { NoRecentPrices } from '@/components/wider-bar';
 import { Card, Disclosure, Loading, Screen, Section, StaleBanner, T, toneColors } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useArea } from '@/hooks/use-area';
@@ -124,7 +125,7 @@ export default function Today() {
                 <AreaPicker suburbs={sq.data.suburbs} />
               </Card>
             ) : best.length === 0 ? (
-              <Card><T>No recent prices within {s.radiusKm} km.</T></Card>
+              <NoRecentPrices stations={sq.data.stations} home={home} />
             ) : (
               <>
                 <Card style={{ padding: 0, overflow: 'hidden' }}>
