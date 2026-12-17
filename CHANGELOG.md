@@ -2,7 +2,31 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
+## 2026-12-17 — The new Play listing is live: checked (branch `docs/aso-live`, PR #95)
+
+The owner published the Play Console changes and asked for a check that everything was applied. Read signed out from Play's Australian store the same day. Records are in `docs/ASO.md` (§1 status, §2 → After the new listing) and `docs/PLAY_STORE.md` (Live, Data safety).
+
+**Live:**
+- **Title:** `Bowser: Fuel Prices & Forecast`.
+- **Descriptions:** the short description as planned, and the full description identical to `docs/PLAY_STORE.md` (2,883 characters, disclaimer first, SOURCES and licence intact).
+- **Data safety:**
+  - Collected: crash logs, diagnostics, app interactions, and device or other IDs.
+  - Shared: none.
+  - Encrypted in transit; deletion on request.
+  - Two purposes differ from the draft, and both are defensible: Diagnostics is Analytics only, and Device IDs adds App functionality. The doc now records the data types and purposes as they are on the listing.
+- **Public email:** checkbowser@gmail.com under "About the developer" (a personal address on 16 Dec). Website and privacy links point to checkbowser.app.
+
+**Not applied yet:**
+- **Developer name:** still `bowser`, not `Check Bowser`.
+- **Screenshots:** still the same 7 images as on 16 Dec.
+
+**Can't be seen signed out:** tags and the location permissions declaration (Play Console only).
+
+**First ranking change:** Bowser appears in 14 of 26 Play searches, up from 3 on 16 Dec. It is #1 for "bowser fuel" (was #10, behind SA Bowser and Bowser Buddy) and #2 for "fuel prices sydney". It is in every "forecast" search: fuel forecast 8, fuel price forecast 12, petrol price forecast 14, petrol forecast 19. It is 11 for "fuel price nsw" and 23 for "fuel prices". It is 2 for "bowser", behind Samsung Browser. It is still missing from the generic one-word searches (fuel, petrol, fuelcheck) and from "near me" searches. This is day one; the real test is the 4-week store-visitor comparison from about 14 January 2027.
+
+## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`; **live**: PR #94 `31c10a8`)
+
+Merged 2026-12-16 with the owner's go-ahead; `app-ci` run 49691986480 published the OTA at runtime 1.1.1: preview `359bb952-736f-4605-ae81-fdcb5924d049`, production `6b763035-1c61-4f22-a159-0df76a095e4c`. The Play Console steps (Data safety, listing, developer name, screenshots) are the owner's and not done yet.
 
 The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
 - **What's wrong:** Bowser is outside the top 30 for every fuel search on Play (21 queries, Australia, signed out), including "petrol price forecast", which its short description contains word for word. It is #1 only for "bowser" and "check bowser", and #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". The title, the field Play weighs most, is 6 of 30 characters. There are no ratings, and the 7 screenshots are raw, under 1080 px, and two are dense tables.
