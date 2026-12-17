@@ -92,6 +92,14 @@ def market(f):
     if k <= 14: J = min(J or 99, k)
     return r, d, J
 MK = {f: market(f) for f in LIVE}
+def rise_why(f, J, d7, shift):
+    """A Sydney station's reason when a rise is due: the rise day, the week's move in the card's words (outlook() in
+    template.html and app/src/lib/outlook.ts), and how the station follows a jump. The week since 2026-12-17 (user
+    feedback by email): this quoted the 14-day mean ("about +8c by Thu 31 Dec") while the card, the forecast page and the
+    track record work on 7 days (3c). The move from 1c, rounded half up as the card's toFixed(0), and only when the rise
+    comes within that week: "rise from Sun 27 Dec, about 2c higher by Thu 24 Dec" would read backwards."""
+    return (f"Sydney {f} likely to rise from {dow(J)}" + (f", about {int(d7 + 0.5)}c higher by {dow(7)}" if d7 >= 1 and J <= 7 else "")
+            + ("; this station is usually slow to follow" if shift > 0 else "; this station is usually quick to rise" if shift < 0 else ""))
 def advise(f, price, age, key):
     # PDL (premium diesel) has no Sydney forecast of its own: it follows DL's market (fuels.py MARKET). Its typical
     # premium is its own (station_profile.py doesn't track PDL, so None: no "above its usual" call for it)
@@ -107,8 +115,7 @@ def advise(f, price, age, key):
         by = max(J - 1 + shift, 0)
         if xs is not None and xs >= 8:
             return ["hi", "Skip for now", f"Already {xs:.0f}c above its usual vs the median"]
-        why = f"Sydney {f} likely to rise from {dow(J)}" + (f", about +{d[14]:.0f}c by {dow(14)}" if d[14] >= 3 else "") + \
-              ("; this station is usually slow to follow" if shift > 0 else "; this station is usually quick to rise" if shift < 0 else "")
+        why = rise_why(f, J, float(d[7]), shift)
         if xs is not None and xs <= -6:
             return ["now", "Fill now", f"{abs(xs):.0f}c below its usual, and prices are set to rise"]
         if by <= 1: return ["now", "Fill now", why]
