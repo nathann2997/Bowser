@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useHistory, useTrack } from '@/lib/api';
 import { useFills } from '@/lib/fills';
 import { useSettings } from '@/lib/settings';
-import { headline, worth } from '@/lib/track';
+import { habitText, headline, worth } from '@/lib/track';
 import { money, roundCents, summarise } from '@/lib/savings';
 
 /** Your savings, under Today's verdict, once you've logged a fill */
@@ -34,15 +34,17 @@ export function SavingsStrip() {
   );
 }
 
-/** What following Bowser’s calls saved on your tank against filling up the day you check, at the foot of Today (your stations come first): the tested
- *  figure for the replay's last year until enough live calls are scored (lib/track.ts headline). How often they were
- *  right when the dollars are too small to lead with, or a track.json has none. */
+/** What following Bowser’s calls saved on your tank against filling up the day you check, at the foot of Today (your
+ *  stations come first): always the replay's past year (lib/track.ts headline), never the live calls, which the Track
+ *  record screen quotes second. How often the calls were right, beside always giving the same call, when the dollars are
+ *  too small to lead with or a track.json has none. */
 export function TrackStrip() {
   const tq = useTrack();
   const { fuel, tankL } = useSettings();
   const h = tq.data ? headline(tq.data, fuel) : null;
   if (!h) return null;
   const w = worth(h.save, tankL);
+  const vs = h.lift ? `, ${habitText(h.lift)}` : '';
   if (w) {
     const verb = w.saved ? 'saved' : 'cost';
     return (
@@ -52,7 +54,7 @@ export function TrackStrip() {
           big={`${w.amount} a tank`}
           tone={w.saved ? 'cheap' : 'dear'}
           sub={h.sub}
-          a11y={`Following Bowser’s calls ${verb} about ${w.amount} a tank on average against filling up the day you check, ${h.sub}. Right ${h.pct}% of the time. Opens the track record`}
+          a11y={`Following Bowser’s calls ${verb} about ${w.amount} a tank on average against filling up the day you check, replayed over ${h.period}. Right ${h.pct}% of the time${vs}. Opens the track record`}
           onPress={() => router.push('/track')}
         />
       </View>
@@ -64,8 +66,8 @@ export function TrackStrip() {
         eyebrow="Calls right"
         big={`${h.pct}%`}
         tone="flat"
-        sub={h.sub}
-        a11y={`Bowser’s calls: right ${h.pct}% of the time, ${h.sub}. Opens the track record`}
+        sub={h.lift ? `${h.sub} (always “${h.lift.rule}”: ${h.lift.basePct}%)` : h.sub}
+        a11y={`Bowser’s calls: right ${h.pct}% of the time${vs}, replayed over ${h.period}. Opens the track record`}
         onPress={() => router.push('/track')}
       />
     </View>
@@ -86,7 +88,7 @@ export function Tile({
       <View style={{ flex: 1, gap: 2 }}>
         <T kind="eyebrow" numberOfLines={1}>{eyebrow}</T>
         <T kind="bignum" color={color} numberOfLines={1}>{big}</T>
-        <T kind="small" numberOfLines={1}>{sub}</T>
+        <T kind="small" numberOfLines={2}>{sub}</T>
       </View>
       <T color={c.muted} style={{ fontSize: 22 }}>›</T>
     </Pressable>
