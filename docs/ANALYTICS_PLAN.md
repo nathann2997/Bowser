@@ -44,6 +44,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
 - **Added 2026-12-08 (premium diesel as its own fuel):** `fuel.changed` can carry fuel `PDL`, and three more sources: `<control>_diesel_type` (the Regular/Premium switch under the fuel bar, e.g. `list_diesel_type`), `pin_switch` (a pinned station's "Show premium"/"Show regular") and `list_other_diesel` (the list's "N more sell only premium diesel" link).
 - **Added 2026-11-11:** `map.cheapest_opened`, when the map's "Cheapest in view" bar is tapped. It has no properties: no station, price or location.
 - **Added 2026-12-16 (ASO):** `rate.opened`, when More → About → "Rate Bowser on Google Play" is tapped. Shown on Play installs only (channel `production`); no properties. Compare it with new ratings in Play Console (`docs/ASO.md`).
+- **Added 2026-12-18:** `stations.radius_widened` with from, to, empty and source, when the bar over the station list ("Cheaper just outside 5 km", or "Cheapest within 5 km" when the list is empty, then `empty` is true) widened the radius from `from` km to `to` km. `source` is `list` (the Stations list) or `today` (Today's "Cheapest near you" when it has no recent prices). It replaces `settings.changed` for that change, as `filters.reset` does. No station, price or location. The app's half of the site's `web.radius_widened`: read the two together against Stations list views to decide the default radius (5 km now, the same on web and app).
 - **More:**
   - a "Share anonymous usage" switch: PostHog stops straight away, Observe at the next launch;
   - About text naming PostHog and Expo;
@@ -72,6 +73,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
   - `web.map_cheapest_opened` (added 2026-11-12), when the map's "Cheapest in view" bar is selected. No properties: no station, price or location.
   - `web.app_link` with place (added 2026-12-11): a Google Play link was followed, `banner` (the banner at the top, from 2026-12-14; not on iPhone or iPad) or `footer`. `dashboard` was the line under the call that the banner replaced (2026-12-11 to 14);
   - `web.app_banner_close` (added 2026-12-14): the banner's × was tapped; it then stays closed in that browser. No properties.
+  - `web.radius_widened` with from, to and empty (added 2026-12-17): the bar over the station list ("Cheaper just outside 5 km", or "Cheapest within 10 km" when the list is empty, then `empty` is true) widened the radius from `from` km to `to` km. No station, price or location. Against list views (`web.view_changed`), it shows how often a cheaper price just past the radius changes where people look.
 - **Share page events:**
   - `$pageview` with page: share, found and fuel;
   - `share_page.open_app` (the "Have Bowser? Open it" link);

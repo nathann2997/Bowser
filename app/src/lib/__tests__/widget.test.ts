@@ -52,7 +52,7 @@ describe('widget verdict and rise text', () => {
   });
   it('is softer when the verdict is not to act, and says when no rise is expected', () => {
     expect(riseText({ ...P98, p_jump7: 0.6 }, F.asof, TODAY)).toMatch(/^Jump possible from /);
-    expect(riseText({ ...P98, p_jump7: 0.01, d1: 0, d3: -1, d7: -2, d14: -3 }, F.asof, TODAY)).toBe('No rise expected in 14 days');
+    expect(riseText({ ...P98, p_jump7: 0.01, d1: 0, d3: -1, d7: -2, d14: -3 }, F.asof, TODAY)).toBe('No jump expected in 14 days');
   });
   it('labels data older than today', () => {
     expect(asOfLabel(TODAY, TODAY)).toBeNull();
@@ -418,7 +418,7 @@ describe('widget compact rows, short rise line', () => {
     expect(riseShort(U91, F.asof, '2026-10-23')).toBe('Rise from tomorrow');
     expect(riseShort(U91, F.asof, '2026-10-25')).toBe('Rising now');
     expect(riseShort({ ...P98, p_jump7: 0.6 }, F.asof, TODAY)).toMatch(/^Jump possible [A-Z][a-z]{2}$/);
-    expect(riseShort({ ...P98, p_jump7: 0.01, d1: 0, d3: -1, d7: -2, d14: -3 }, F.asof, TODAY)).toBe('No rise in 14 days');
+    expect(riseShort({ ...P98, p_jump7: 0.01, d1: 0, d3: -1, d7: -2, d14: -3 }, F.asof, TODAY)).toBe('No jump in 14 days');
     const m = buildModel(snap(), prefs(), [], TODAY);
     expect(smallRiseLine(m, 110, true)).toBe('Rise from Sat');
     expect(smallRiseLine(m, 400, false)).toBe('Likely to rise from Sat 24 Oct');

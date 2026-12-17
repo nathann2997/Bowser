@@ -63,8 +63,11 @@ def sample():
     track = {"replay": {"U91": {"n": 2098, "right": 1736, "close": 211, "wrong": 151, "from": "2021-01-01", "to": "2026-10-22",
                                 "by": {"up": {"n": 711, "right": 478, "close": 137, "wrong": 96}, "down": {"n": 1186, "right": 1113, "close": 41, "wrong": 32},
                                        "flat": {"n": 201, "right": 145, "close": 33, "wrong": 23}}, "base": {"cls": "down", "right": 1314},
-                                "recent": {"n": 342, "right": 247, "close": 42, "wrong": 53, "from": "2025-10-23", "to": "2026-10-22", "save": 2.35, "base": {"cls": "down", "right": 164}}}},
-             "live": {"U91": {"n": 19, "right": 11, "close": 8, "wrong": 0, "since": "2026-10-22"}}}
+                                "recent": {"n": 342, "right": 247, "close": 42, "wrong": 53, "from": "2025-10-23", "to": "2026-10-22", "save": 2.35, "base": {"cls": "down", "right": 164},
+                                           "by": {"up": {"n": 110, "right": 72, "close": 20, "wrong": 18}, "down": {"n": 180, "right": 140, "close": 12, "wrong": 28},
+                                                  "flat": {"n": 52, "right": 35, "close": 10, "wrong": 7}}}}},
+             "live": {"U91": {"n": 19, "right": 11, "close": 8, "wrong": 0, "since": "2026-10-22", "pending": 3,
+                              "by": {"down": {"n": 17, "right": 10, "close": 7, "wrong": 0}, "flat": {"n": 2, "right": 1, "close": 1, "wrong": 0}}}}}
     return stations, forecast, history, details, track
 
 
@@ -279,7 +282,7 @@ class Built(unittest.TestCase):
 
     def test_guides_use_todays_numbers(self):
         f = self.page("fuel-price-forecast")
-        self.assertIn("fall by about 8.1c a litre", f); self.assertIn("<b>83%</b>", f); self.assertIn("11 of 19 scored calls", f)
+        self.assertIn("fall by about 8.1c a litre", f); self.assertIn("<b>72%</b>", f); self.assertIn("11 of 19 scored calls", f)
         c = self.page("petrol-price-cycle")
         self.assertIn("63 days ago", c); self.assertIn("2026 (so far)", c); self.assertIn("<b>0.6c a litre</b>", c)
         self.assertIn("isn’t affiliated with or endorsed by the NSW Government", self.page("nsw-fuelcheck"))
@@ -293,15 +296,76 @@ class Built(unittest.TestCase):
         self.assertIn("<td>50 litres</td><td class=\"n\">$4.05</td>", f)                 # 8.1c on 50 L
         self.assertEqual(f.count('<svg class="chart"'), 1)                                  # the 60 days and the 14-day forecast
         self.assertIn('href="../fuel-price-forecast/accuracy/"', f)
+        # the record in the accuracy page's order: the past year of the replay, the live calls, then the replay since 2021
+        acc = f[f.index("How accurate is the forecast?</h2>"):]
+        self.assertIn("Replayed over the year to 22 Oct 2026, using only the data available on each day, Bowser’s fill-or-wait call for Unleaded 91 was right "
+                      "<b>72%</b> of the time (247 of 342 days), against 48% for always saying “wait”. Since the calls went live on 22 Oct, 11 of 19 scored calls "
+                      "were right, 8 close and 0 wrong. Replayed on every day since 2021, it was right 83%, against 63% for always saying “wait”.", html.unescape(acc))
+        faq = json.loads(re.search(r'<script type="application/ld\+json">(\{"@context":"https://schema.org","@type":"FAQPage".*?)</script>', f, re.S).group(1))
+        ans = next(q["acceptedAnswer"]["text"] for q in faq["mainEntity"] if q["name"] == "How accurate is Bowser’s fuel price forecast?")
+        self.assertTrue(ans.startswith("Replayed over the year to 22 Oct 2026 using only the data available at the time, the fill-or-wait call for Unleaded 91 "
+                                       "was right 72% of the time, against 48% for always saying “wait”. Live since 22 Oct 2026: 11 of 19 calls right"), ans)
+        self.assertLess(ans.index("72%"), ans.index("83%"))
         self.assertIn("4 price jumps, typically 34c a litre, against about 37c and 10 a year in normal years, so the cycle has been weaker than usual: fewer jumps. Today is day 63", f)
         self.assertEqual(len(re.findall(r"<p[ >]", f)), f.count("</p>"))
 
     def test_accuracy_page(self):
+        """It leads with what the dashboard card quotes, the past year of the replay against always waiting, and the live
+        calls; the replay since 2021 comes only below, labelled (user feedback by email, 2026-12-17: opening on the six-year
+        figure while the dashboard said less read as cherry-picking)."""
         a = self.page("fuel-price-forecast/accuracy")
-        self.assertIn("right <b>83%</b> of the time", a); self.assertIn("always saying “wait”, was right on 63%", a)
-        self.assertIn("off by <b>7.0c</b> a litre on average, against 14.0c", a)
+        lead = re.search(r'<p class="lead">(.*?)</p>', a, re.S).group(1)
+        self.assertIn("Replayed over the year to 22 Oct 2026, using only what was known on each day, Bowser’s fill-or-wait call for Sydney Unleaded 91 was right "
+                      "<b>72%</b> of the time, against 48% for always saying “wait”. Following it would have saved about 2.4c a litre each time you checked, "
+                      "$1.18 on a 50 L tank, against filling up that day.", lead)                  # the past year's saving, not the whole replay's
+        self.assertIn("Live calls, made each morning since 22 Oct 2026 and never revised: <b>11 of 19</b> scored so far were right, 8 close and 0 wrong.", lead)
+        self.assertNotIn("83%", lead); self.assertNotIn("7.0c", lead)                # the replay since 2021 and the price error: below, each labelled
+        self.assertIn("Replayed figures are a backtest", a)
+        self.assertIn("<p>Replayed over the year to 22 Oct 2026, call by call:</p>", a)
+        self.assertIn("<td>Wait</td><td class=\"n\">180</td><td class=\"n\">78%</td>", a)  # the past year, call by call
+        live = a[a.index("<h2>Live calls</h2>"):a.index("<h2>The replay back to 2021</h2>")]
+        self.assertIn("Since 22 Oct 2026, 11 of 19 scored calls were right, 8 close and 0 wrong, and 3 more await a result.", live)
+        self.assertIn("17 of the 19 were wait calls, so the live record says little yet about the other calls.", live)
+        self.assertIn("<th class=\"n\">Calls</th>", live); self.assertIn("<td>Wait</td><td class=\"n\">17</td><td class=\"n\">10</td><td class=\"n\">7</td>", live)
+        six = a[a.index("<h2>The replay back to 2021</h2>"):a.index("Why accuracy figures differ")]
+        self.assertIn("replayed on every day from 1 Jan 2021 to 22 Oct 2026 (2,098 days, a backtest using only what was known on each day), was right "
+                      "<b>83%</b> of the time, against 63% for always saying “wait”.", six)
+        self.assertIn("The past year was harder than the replay as a whole. This page always leads with the past year", six)
+        self.assertIn("<td>Wait</td><td class=\"n\">1,186</td><td class=\"n\">94%</td>", six)
+        self.assertIn('<tr><td>7</td><td class="n">7.0c</td><td class="n">14.0c</td>', a)
+        self.assertIn("The hardest year was 2026", a)
+        meta = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', a).group(1))
+        self.assertEqual(meta, "Bowser’s Sydney fill-or-wait call: right 72% of the time over the past year, replayed (always “wait”: 48%), "
+                               "and 11 of 19 live calls right. Updated 17 Nov.")    # whole, not cut short
+        self.assertEqual(len(re.findall(r"<p[ >]", a)), a.count("</p>"))
+
+    def test_accuracy_page_leads_with_the_past_year_either_way(self):
+        """A past year better than the whole replay still leads, and the page says the rule is fixed."""
+        stations, forecast, history, details, track = sample()
+        track["replay"]["U91"]["recent"].update(right=300, close=20, wrong=22, by={})
+        with tempfile.TemporaryDirectory() as out:
+            sp.build(out, stations, forecast, history, details, track)
+            with open(os.path.join(out, "fuel-price-forecast/accuracy/index.html"), encoding="utf-8") as fh: a = fh.read()
+        lead = re.search(r'<p class="lead">(.*?)</p>', a, re.S).group(1)
+        self.assertIn("right <b>88%</b> of the time", lead); self.assertNotIn("83%", lead)
+        self.assertIn("The past year went better than the replay as a whole. This page always leads with the past year", a)
+        self.assertNotIn("call by call:", a)                                         # no counts per call for the year: no table, no caption
+
+    def test_accuracy_page_without_a_past_year(self):
+        """With under 300 days in the last year of the replay, the whole replay leads (as on the dashboard) and isn't repeated below."""
+        stations, forecast, history, details, track = sample()
+        track["replay"]["U91"]["recent"]["n"] = 120
+        with tempfile.TemporaryDirectory() as out:
+            sp.build(out, stations, forecast, history, details, track)
+            with open(os.path.join(out, "fuel-price-forecast/accuracy/index.html"), encoding="utf-8") as fh: a = fh.read()
+            with open(os.path.join(out, "fuel-prices/unleaded-91/index.html"), encoding="utf-8") as fh: u = fh.read()
+        lead = re.search(r'<p class="lead">(.*?)</p>', a, re.S).group(1)
+        self.assertIn("Replayed on every day from 1 Jan 2021 to 22 Oct 2026, using only what was known on each day, Bowser’s fill-or-wait call for Sydney "
+                      "Unleaded 91 was right <b>83%</b> of the time, against 63% for always saying “wait”.", lead)
+        self.assertNotIn("past year", a); self.assertNotIn("The replay back to", a)
         self.assertIn("<td>Wait</td><td class=\"n\">1,186</td><td class=\"n\">94%</td>", a)
-        self.assertIn("The hardest year was 2026", a); self.assertIn("the going was harder", a)
+        self.assertIn("over every day since 2021, replayed (always “wait”: 63%)", html.unescape(a))
+        self.assertIn(html.escape("Bowser’s Sydney Unleaded 91 call, replayed over 2021–2026 prices: right on 83% of days"), u)
 
     def test_cycle_best_day_and_christmas(self):
         c = self.page("petrol-price-cycle")
@@ -319,14 +383,14 @@ class Built(unittest.TestCase):
 
 
     def test_tested_record_beside_every_call(self):
-        line = ("Bowser’s Sydney Unleaded 91 call, tested on the year to 22 Oct: on average, following it would have saved about $1.18 a 50 L tank "
-                "against filling up the day you check, and it was right on 72% of days (always “wait”: 48%).")
+        line = ("Bowser’s Sydney Unleaded 91 call, replayed over the year to 22 Oct: on average, following it would have saved about $1.18 a 50 L tank "
+                "against filling up the day you check, and it was right on 72% of days (always “wait”: 48%). Live since 22 Oct: 11 of 19 right.")
         for p in ("fuel-prices", "fuel-prices/unleaded-91", "fuel-prices/parramatta-2150", "fuel-price-forecast"):
             self.assertIn(html.escape(line), self.page(p), p)
         self.assertIn('href="../../fuel-price-forecast/accuracy/">How it’s scored</a>', self.page("fuel-prices/parramatta-2150"))
-        self.assertNotIn("call, tested on", self.page("station/7-eleven-parramatta-1"))   # its advice is a different, untested rule
-        self.assertNotIn("tested on the year", self.page("station/ampol-dubbo-7"))     # outside Sydney: no call, no record
-        self.assertNotIn("Diesel call, tested", self.page("fuel-prices/diesel"))         # no replay for diesel in the sample
+        self.assertNotIn("call, replayed", self.page("station/7-eleven-parramatta-1"))    # its advice is a different, untested rule
+        self.assertNotIn("replayed over the year", self.page("station/ampol-dubbo-7"))  # outside Sydney: no call, no record
+        self.assertNotIn("Diesel call, replayed", self.page("fuel-prices/diesel"))        # no replay for diesel in the sample
         a = self.page("fuel-price-forecast/accuracy")
         self.assertIn("Why accuracy figures differ between sites", a)
 
@@ -658,6 +722,20 @@ class Pieces(unittest.TestCase):
         self.assertIn("D.regions[s.rg]", mk)
         self.assertIn("gap = mk ? s.price - mk.med : null", item); self.assertIn("gap = mk ? r.price - mk.med : null", pop)
         for part in (item, pop): self.assertIn('${gap == null ? "" :', part)
+
+    def test_dashboard_verdict_card_week_and_outside_sydney(self):
+        # template.html (user feedback by email, 2026-12-17): the card's saving is the week's, like the verdict rule, "Why we
+        # think this", the forecast page and the track record, not the 14-day mean; and an area outside Sydney (the stations'
+        # `out`) gets "No forecast here" with its own region's median, never Sydney's call or median in its place
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html"), encoding="utf-8") as fh: t = fh.read()
+        ol = t[t.index("function outlook("):t.index("// ---- header")]
+        self.assertNotIn("d14", ol); self.assertIn("dollars(r.d7, L)", ol)
+        self.assertIn("out: hits.every(", t[t.index("function findSuburb("):t.index("let brandSel")])
+        loc = t[t.index("function outside("):t.index("function syncAsof(")]
+        self.assertIn("near.out", loc); self.assertIn("D.regions[near.rg]", loc); self.assertNotIn("medOf(", loc)
+        self.assertIn('<h3 id="verdict">No forecast here</h3>', loc)
+        hero = t[t.index("function renderHero("):t.index("function renderWhy(")]
+        self.assertLess(hero.index("localArea()"), hero.index("outlook(r)"))
 
     def test_regions_dead_pages_and_ai_files(self):
         stations, forecast, *_ = sample()
