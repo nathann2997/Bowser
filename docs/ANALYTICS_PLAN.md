@@ -72,6 +72,7 @@ Every event carries: the app version, the OTA `update` id, the channel (preview 
   - `web.map_cheapest_opened` (added 2026-11-12), when the map's "Cheapest in view" bar is selected. No properties: no station, price or location.
   - `web.app_link` with place (added 2026-12-11): a Google Play link was followed, `banner` (the banner at the top, from 2026-12-14; not on iPhone or iPad) or `footer`. `dashboard` was the line under the call that the banner replaced (2026-12-11 to 14);
   - `web.app_banner_close` (added 2026-12-14): the banner's × was tapped; it then stays closed in that browser. No properties.
+  - `web.radius_widened` with from, to and empty (added 2026-12-17): the bar over the station list ("Cheaper just outside 5 km", or "Cheapest within 10 km" when the list is empty, then `empty` is true) widened the radius from `from` km to `to` km. No station, price or location. Against list views (`web.view_changed`), it shows how often a cheaper price just past the radius changes where people look.
 - **Share page events:**
   - `$pageview` with page: share, found and fuel;
   - `share_page.open_app` (the "Have Bowser? Open it" link);
