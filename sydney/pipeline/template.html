@@ -1166,8 +1166,9 @@ function renderBTTable(){
   $("btNote").textContent = (isMkt(state.fuel) ? `${fuelName(state.fuel)} has no forecast of its own; these are ${fuelName(f).toLowerCase()}’s. ` : "") + `${fuelName(f)}: the average miss in cents a litre, forecasting each month from ${month(D.bt.test_from)} to ${month(D.bt.test_to)} with only the data before it. “No change” assumes today’s price holds. Direction is how often Bowser called the move right, for moves of 1c or more. Jump warnings score ${D.bt.auc[f].toFixed(2)} out of 1, where 0.5 is a coin toss.`;
 }
 // The daily call's track record (api/v1/track.json, track_api.py), worded as the app's Track record screen
-// (app/src/lib/track.ts: keep the two in step): the rule tested on the last year of the replay against the best rule
-// that ignores the forecast, then the live calls as counts. Unlike the app, live calls never take over the headline here. The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
+// (app/src/lib/track.ts: keep the two in step): the rule replayed on the last year of prices against the best rule
+// that ignores the forecast, then the live calls as counts. The replay is labelled as one on the card itself, since only
+// the live calls were made live (user feedback by email, 2026-12-17; the accuracy page quotes the same window first). Unlike the app, live calls never take over the headline here. The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
 // anywhere else, or if the file is missing, the card stays hidden.
 let TRACK = null;
 function renderTrack(){
@@ -1176,7 +1177,7 @@ function renderTrack(){
   const pct = t => Math.round(t.right/t.n*100), word = {up:"Fill", down:"Wait", flat:"No rush"};
   const r = all.recent && all.recent.n >= 300 && all.recent.to ? all.recent : all;
   // premium diesel shows diesel's record: say so on the card itself, not only in the folded "How it's tested"
-  $("trackEyebrow").textContent = (isMkt(state.fuel) ? "Diesel’s calls · " : "") + (r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}` : "Over the past year");
+  $("trackEyebrow").textContent = (isMkt(state.fuel) ? "Diesel’s calls · " : "") + (r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}, replayed` : "The past year, replayed");
   // Dollars saved a tank lead when track.json has them (`save`: against filling up the day you check) and they come to
   // 50c or more, as the app's worth()/compareText(): a hit rate flatters "always Wait", which is right half the time but
   // costs money on the jump weeks (Reddit feedback 2026-11-20). Else the hit rate leads, as before.
@@ -1194,7 +1195,7 @@ function renderTrack(){
       : `About the same as ${rule} (${b}%)${r.base.cls === "flat" ? ": prices rarely moved enough here to test the calls" : ""}.`;
   }
   $("trackLift").textContent = lift; $("trackLift").hidden = !lift;
-  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Tested on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Tested on the year to ${nice(r.to)}`}: each day’s “fill or wait” call, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
+  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Replayed on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Replayed on the year to ${nice(r.to)}`}: the “fill or wait” call Bowser would have made each day, using only the data from before it, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
   $("trackHow").hidden = false; $("accLine").hidden = true;
   const l = TRACK.live && TRACK.live[mkt(state.fuel)];
   $("trackLive").textContent = l && l.n && l.since
