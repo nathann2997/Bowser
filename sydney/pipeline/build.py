@@ -101,16 +101,20 @@ def rise_why(f, J, d7, shift):
     return (f"Sydney {f} likely to rise from {dow(J)}" + (f", about {int(d7 + 0.5)}c higher by {dow(7)}" if d7 >= 1 and J <= 7 else "")
             + ("; this station is usually slow to follow" if shift > 0 else "; this station is usually quick to rise" if shift < 0 else ""))
 def no_rise(f, d3, d7):
-    """A Sydney station's advice when no rise is due, in step with the card's verdict (verdict() in template.html, mirrored
-    in export_api.py and the app): "Wait" only on a "Wait if you can" day (d3 <= -1.5 or d7 <= -3); a No rush day whose
-    week dips 2c "may ease", as the card says; a Fill day on a slow creep with no jump in sight (d3 >= 1.5 or d7 >= 2) says
-    "Fill this week", not "No rush · No rise expected" (QA, 2026-12-18: 213 diesel rows said Wait under a No rush card).
-    The move rounded half up, as the card's toFixed(0)."""
+    """A Sydney station's advice when no rise is due, in the card's verdict order and words (verdict() in template.html,
+    mirrored in export_api.py and the app): "Fill up today" (d3 >= 1.5) -> Fill now; "Fill up this week" (d7 >= 2) ->
+    Fill this week, not "No rush · No rise expected"; "Wait if you can" (d3 <= -1.5 or d7 <= -3) -> Wait; a No rush day
+    whose week dips 2c "may ease", as the card says (QA, 2026-12-18: 213 diesel rows said Wait under a No rush card). With
+    no rise day the jump chance is under about 0.13, so verdict()'s p_jump7 tests can't fire and d3/d7 decide. The move
+    rounded half up, as the card's toFixed(0)."""
     n7 = int(abs(d7) + 0.5)
+    up = f"No jump expected; Sydney {f} about {n7}c higher by {dow(7)}" if d7 >= 1 else f"No jump expected; Sydney {f} edging up over the next few days"
+    if d3 >= 1.5:
+        return ["now", "Fill now", up]
+    if d7 >= 2:
+        return ["by", "Fill this week", up]
     if d3 <= -1.5 or d7 <= -3:
         return ["wait", "Wait", f"Sydney {f} expected about {n7}c lower by {dow(7)}" if d7 <= -1 else f"Sydney {f} expected to ease over the next few days"]
-    if d3 >= 1.5 or d7 >= 2:
-        return ["by", "Fill this week", f"No jump expected; Sydney {f} about {n7}c higher by {dow(7)}"]
     if d7 <= -2:
         return ["ok", "No rush", f"Sydney {f} may ease about {n7}c by {dow(7)}"]
     return ["ok", "No rush", "No rise expected in the next 2 weeks"]

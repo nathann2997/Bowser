@@ -66,10 +66,13 @@ class NoRiseAdvice(unittest.TestCase):
         self.assertEqual(self.adv("U91", -0.5, -3.0), ["wait", "Wait", "Sydney U91 expected about 3c lower by Fri 25 Dec"])
         self.assertEqual(self.adv("U91", -1.6, -0.4), ["wait", "Wait", "Sydney U91 expected to ease over the next few days"])
 
-    def test_slow_creep_is_fill_this_week(self):
-        # the card says "Fill up this week · About 2c higher by Fri 25 Dec"; the row said "No rush · No rise expected"
+    def test_fill_days_follow_the_card(self):
+        # "Fill up this week" (d7 >= 2): the row said "No rush · No rise expected"
         self.assertEqual(self.adv("DL", 0.8, 2.1), ["by", "Fill this week", "No jump expected; Sydney DL about 2c higher by Fri 25 Dec"])
-        self.assertEqual(self.adv("DL", 1.5, 1.2)[:2], ["by", "Fill this week"])
+        # "Fill up today" (d3 >= 1.5), checked before Wait as verdict() does, even when the week ends lower
+        self.assertEqual(self.adv("DL", 1.5, 1.2), ["now", "Fill now", "No jump expected; Sydney DL about 1c higher by Fri 25 Dec"])
+        self.assertEqual(self.adv("DL", 1.6, -3.2)[:2], ["now", "Fill now"])
+        self.assertEqual(self.adv("DL", 1.6, 0.4), ["now", "Fill now", "No jump expected; Sydney DL edging up over the next few days"])
 
     def test_calm(self):
         self.assertEqual(self.adv("U91", 0.2, 0.5), ["ok", "No rush", "No rise expected in the next 2 weeks"])
