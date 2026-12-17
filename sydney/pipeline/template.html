@@ -692,8 +692,10 @@ function outlook(r){
     ? `About ${r.d7.toFixed(0)}c higher by ${wk}${range}. Filling ${today ? "now" : "before then"} saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.`
     : r.p_jump7 >= 0.35 ? `A ${Math.round(r.p_jump7 * 100)}% chance of a 5c+ jump by ${wk}, so filling ${today ? "now" : "soon"} is the safer bet.`
     : "Prices should rise over the next few days.";
-  else if (r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}${range}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
+  else if (tone === "wait" && r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}${range}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
   else if (tone === "wait") detail = `Prices should ease over the next few days.${risk}`;
+  // No rush never quotes a saving, even when the week's mean dips 2c (d7 -2 to -3 without a Wait call): it would argue with its own headline
+  else if (r.d7 <= -2) detail = `Prices may ease about ${Math.abs(r.d7).toFixed(0)}c by ${wk}. Fill up whenever suits.${risk}`;
   else detail = `Little change expected by ${wk}. Fill up whenever suits.${risk}`;
   const deadline = tone !== "act" || J == null ? null : J <= 1 ? "Prices likely to rise from tomorrow" : `Prices likely to rise from ${dayLabel(riseDate)}`;
   return {tone, head:v.head, J, riseDate, deadline, detail};
@@ -778,7 +780,8 @@ const WIDER_GAP = 2;   // cents: about $1 on a 50 L tank, roughly what a few km 
 function widerOf(rows){
   const R = state.radius;
   if (!areaSet() || (rows.length && state.sort === "near")) return null;
-  const low = Math.min(...rows.filter(s => !isOld(s, s.age)).map(s => s.price));   // fresh prices only, as the map's Cheapest; none: Infinity
+  const fresh = rows.filter(s => !isOld(s, s.age));   // fresh prices only, as the map's Cheapest; a list of only old prices ("Include old prices") compares with those
+  const low = Math.min(...(fresh.length ? fresh : rows).map(s => s.price));   // an empty list: Infinity
   for (const to of RADII.filter(r => r > R)) {
     let best = null;
     for (const s of stationRows(state.fuel, () => true, to).rows)
@@ -1005,7 +1008,7 @@ function renderStations(){
   $("more").hidden = rows.length <= state.shown;
   $("more").textContent = `Show more (${rows.length - state.shown} left)`;
   const o = outlook(live[mkt(f)]);   // premium diesel: diesel's forecast, so the line says diesel
-  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${area ? ` within ${state.radius} km` : ""}${o.riseDate ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
+  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${area ? ` within ${state.radius} km` : ""}${o.riseDate && !localArea() ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
   stationNote();
   if (onMap) showMap();
 }
@@ -1061,7 +1064,7 @@ const NEAR_KM = 25;   // with no station this close, an area isn't in Sydney (se
  *  area saved before `out`, go by the nearest station (on 17 Dec 2026 that gave all 1146 suburbs their own answer). */
 function outside(a, near, nd){
   if (!a.gps) {
-    if (/\d/.test(qEl.value) && !/\d{4}/.test(qEl.value)) return false;
+    if (/^\s*\d{1,3}\s*$/.test(qEl.value)) return false;
     if (typeof a.out === "boolean") return a.out;
   }
   return !near || !!near.out || nd > NEAR_KM;
@@ -1069,8 +1072,9 @@ function outside(a, near, nd){
 /** null when there is no area or it is in Sydney; else {name, med}: its regional median for the fuel (local_median.py:
  *  none for a station in no region, or a fuel with under 8 prices there; never Sydney's). No "cheapest nearby" here: the
  *  list and the map's "Cheapest in view" say it, and in Map view a radius figure would contradict the bar under the card. */
+let heldArea = null;   // the last area found, kept while the box matches nothing on the way ("Canberra 26" before "Canberra 2600"), so the card switches once
 function localArea(){
-  const a = areaSet(); if (!a) return null;
+  const a = areaSet() || (state.area && state.area.missing ? heldArea : null); heldArea = a; if (!a) return null;
   let near = null, nd = Infinity;
   for (const s of D.stations) { const d = km(a.la, a.lo, s.la, s.lo); if (d < nd) { nd = d; near = s; } }
   if (!outside(a, near, nd)) return null;
@@ -1297,7 +1301,7 @@ function renderBTTable(){
 // The daily call's track record (api/v1/track.json, track_api.py), worded as the app's Track record screen
 // (app/src/lib/track.ts: keep the two in step): the rule replayed on the last year of prices against the best rule
 // that ignores the forecast, then the live calls as counts. The replay is labelled as one on the card itself, since only
-// the live calls were made live (user feedback by email, 2026-12-17; the accuracy page quotes the same window first). Unlike the app, live calls never take over the headline here. The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
+// the live calls were made live (user feedback by email, 2026-12-17; the accuracy page quotes the same window first). Live calls never take over the headline, here or in the app (app/src/lib/track.ts, since 2026-12-18). The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
 // anywhere else, or if the file is missing, the card stays hidden.
 let TRACK = null;
 function renderTrack(){
@@ -1324,7 +1328,7 @@ function renderTrack(){
       : `About the same as ${rule} (${b}%)${r.base.cls === "flat" ? ": prices rarely moved enough here to test the calls" : ""}.`;
   }
   $("trackLift").textContent = lift; $("trackLift").hidden = !lift;
-  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Replayed on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Replayed on the year to ${nice(r.to)}`}: the “fill or wait” call Bowser would have made each day, using only the data from before it, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
+  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Replayed over ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Replayed over the year to ${nice(r.to)}`}: the “fill or wait” call Bowser would have made each day, using only the data from before it, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
   $("trackHow").hidden = false; $("accLine").hidden = true;
   const l = TRACK.live && TRACK.live[mkt(state.fuel)];
   $("trackLive").textContent = l && l.n && l.since
