@@ -225,7 +225,7 @@ function gapNote(price: number, median: number | undefined, adv: WPrice): { note
 }
 
 /** "Fill by Fri 23 Oct" -> "Fill by Fri" (the date doesn't fit a widget row); other labels unchanged. */
-export const shortAdvice = (label: string) => label.replace(/^(Fill by \S+)\s+\d{1,2}\s+\S+$/, '$1').trim();
+export const shortAdvice = (label: string) => label.replace(/^(Fill by \S+)\s+\d{1,2}\s+\S+$/, '$1').replace(/^Fill this week$/, 'This week').trim();   // the act colour still says "fill"
 
 /** Colour for a forecast vs now: dear if it rises by 0.5c or more, cheap if it falls by 0.5c or more, else muted. */
 export const fcTone = (now: number, fc: number): NoteTone => (fc - now >= 0.5 ? 'dear' : now - fc >= 0.5 ? 'cheap' : 'flat');

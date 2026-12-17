@@ -117,7 +117,7 @@ def no_rise(f, d3, d7):
         return ["wait", "Wait", f"Sydney {f} expected about {n7}c lower by {dow(7)}" if d7 <= -1 else f"Sydney {f} expected to ease over the next few days"]
     if d7 <= -2:
         return ["ok", "No rush", f"Sydney {f} may ease about {n7}c by {dow(7)}"]
-    return ["ok", "No rush", "No rise expected in the next 2 weeks"]
+    return ["ok", "No rush", "No jump expected in the next 2 weeks"]   # "jump": the week can still edge up a cent or so
 def advise(f, price, age, key):
     # PDL (premium diesel) has no Sydney forecast of its own: it follows DL's market (fuels.py MARKET). Its typical
     # premium is its own (station_profile.py doesn't track PDL, so None: no "above its usual" call for it)
@@ -138,8 +138,9 @@ def advise(f, price, age, key):
             return ["now", "Fill now", f"{abs(xs):.0f}c below its usual, and prices are set to rise"]
         if by <= 1: return ["now", "Fill now", why]
         return ["by", f"Fill by {dow(by)}", why]
-    if xs is not None and xs >= 8:
-        return ["wait", "Wait", f"{xs:.0f}c above its usual vs the median; likely to ease"]
+    if xs is not None and xs >= 8:   # under a Fill card "Skip for now", as on a rise day; "Wait" would argue with it
+        return (["hi", "Skip for now", f"Already {xs:.0f}c above its usual vs the median"] if r["d3"] >= 1.5 or d[7] >= 2
+                else ["wait", "Wait", f"{xs:.0f}c above its usual vs the median; likely to ease"])
     return no_rise(f, float(r["d3"]), float(d[7]))
 # A station outside Sydney: the forecast is fitted on Sydney prices and says nothing about it, so it gets no
 # "when to fill" advice, only its price (code "na"); an old price still says so. Prices outside Sydney change less often

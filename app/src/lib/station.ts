@@ -221,7 +221,7 @@ export function tankText(f: StationForecast, asof: string, tankL: number, tone: 
       return `If prices do jump, filling ${when} saves about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
     return `Filling ${when} saves about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
   }
-  if (low <= -1) return `Waiting until ${dayLabel(addDays(asof, lowH))} could save about ${dollars(tankSaving(-low, tankL))} on a ${tankL} L tank.`;
+  if (low <= -1 && tone !== 'act') return `Waiting until ${dayLabel(addDays(asof, lowH))} could save about ${dollars(tankSaving(-low, tankL))} on a ${tankL} L tank.`;
   if (peak >= 1) return `Expected to drift up about ${peak.toFixed(0)}c, about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
   return `Expected to stay within a cent or two, so it makes little difference to a ${tankL} L tank.`;
 }

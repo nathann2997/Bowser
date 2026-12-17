@@ -75,8 +75,8 @@ class NoRiseAdvice(unittest.TestCase):
         self.assertEqual(self.adv("DL", 1.6, 0.4), ["now", "Fill now", "No jump expected; Sydney DL edging up over the next few days"])
 
     def test_calm(self):
-        self.assertEqual(self.adv("U91", 0.2, 0.5), ["ok", "No rush", "No rise expected in the next 2 weeks"])
-        self.assertEqual(self.adv("U91", 0.2, -1.9), ["ok", "No rush", "No rise expected in the next 2 weeks"])
+        self.assertEqual(self.adv("U91", 0.2, 0.5), ["ok", "No rush", "No jump expected in the next 2 weeks"])
+        self.assertEqual(self.adv("U91", 0.2, -1.9), ["ok", "No rush", "No jump expected in the next 2 weeks"])
 
     def test_rounding_half_up(self):
         self.assertIn("about 3c", self.adv("DL", -1.0, -2.5)[2])   # as toFixed(0) on the card, not Python's half-to-even "2c"
