@@ -138,6 +138,11 @@ details.disc[open]>summary::after{content:"\2212"}
 .hero .deadline{font-weight:700}
 .hero .detail{opacity:.92}
 .hero .mknote{color:inherit;opacity:.92}   /* premium diesel: whose outlook this is (on the tone colours, not muted) */
+/* An area outside Sydney: "No forecast here" and the local median, with Sydney's call folded under it */
+.hero .sydcall{border-top:1px solid var(--t-soft);padding-top:10px;margin-top:4px}
+.hero .sydcall summary{cursor:pointer;font-weight:700;width:max-content;max-width:100%}
+.hero .sydcall p{margin-top:6px;opacity:.92}
+@media (pointer:coarse){.hero .sydcall summary{padding:6px 0}}
 /* The tank size sits inside the savings sentence ("saves about $4 on a [50 L] tank"): it only sets the dollar figures, so it shouldn't look like a filter */
 .tank-pick{appearance:none;-webkit-appearance:none;font:inherit;font-weight:700;color:inherit;background:transparent;border:0;border-bottom:1.5px dotted currentColor;border-radius:0;padding:0 13px 0 1px;margin:0;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
@@ -631,7 +636,8 @@ function sinceText(age){
 const ageText = (s, age) => held(s, age) ? sinceText(age) : updatedText(age);
 const mapsUrl = (la, lo) => `https://www.google.com/maps/search/?api=1&query=${+la},${+lo}`;
 
-// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts)
+// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts, except that the saving here
+// is the week's since 2026-12-17: see outlook())
 function verdict(r){
   if (r.d3 >= 1.5 || r.p_jump7 >= 0.5) return {cls:"up", head:"Fill up today"};
   if (r.d7 >= 2 || r.p_jump7 >= 0.35) return {cls:"up", head:"Fill up this week"};
@@ -655,18 +661,26 @@ function riseDay(r){   // market() in build.py
 /** The tank size, as a picker inside the savings sentence */
 const tankPick = () => `<select class="tank-pick" data-tank aria-label="Tank size for the savings">${TANKS.map(t => `<option value="${t}"${t === state.tank ? " selected" : ""}>${t} L</option>`).join("")}</select>`;
 const dollars = (cents, L) => { const v = Math.abs(cents)*L/100; return v >= 10 ? `$${v.toFixed(0)}` : `$${v.toFixed(2)}`; };
+/** The detail sentence. The saving is the week's (user feedback by email, 2026-12-17): it quoted the 14-day mean (8c,
+ *  $4.20 on 17 Dec) while the verdict rule, "Why we think this", the forecast page and the track record all work on 7 days
+ *  (3c), so the headline looked inflated. The likely range sits beside it, in prices as on the search pages (outlook() in
+ *  seo_pages.py), not as a dollar range: its low end is often below today's price, and "saves -$1.75" reads as nonsense. */
 function outlook(r){
   const v = verdict(r), tone = TONE[v.cls], J = riseDay(r), L = state.tank;
-  const riseDate = J == null ? null : day(CTX.asof, J), end = dayLabel(day(CTX.asof, 14));
+  const riseDate = J == null ? null : day(CTX.asof, J), wk = dayLabel(day(CTX.asof, 7));
   const risk = riseDate ? ` Some chance of a jump from ${dayLabel(riseDate)}.` : "";
+  const range = Number.isFinite(r.lo7) && Number.isFinite(r.hi7) ? ` (likely ${(r.now + r.lo7).toFixed(0)}c to ${(r.now + r.hi7).toFixed(0)}c)` : "";
   let detail;
-  if (tone === "act") detail = r.d14 >= 3
-    ? `About ${r.d14.toFixed(0)}c higher by ${end}. Filling ${J == null ? "soon" : "before then"} saves about ${dollars(r.d14, L)} on a ${tankPick()} tank.`
-    : `Fill up before then. Over two weeks the average move is about ${r.d14 >= 0 ? "+" : ""}${r.d14.toFixed(0)}c.`;
-  else if (r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${dayLabel(day(CTX.asof, 7))}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
+  // A dollar figure from a 1c move (the track record's mark for a Fill that came good); a Fill on the jump chance alone
+  // says the chance, which is its reason, rather than a saving of a few cents. "Now" only under "Fill up today".
+  const today = v.head === "Fill up today";
+  if (tone === "act") detail = r.d7 >= 1
+    ? `About ${r.d7.toFixed(0)}c higher by ${wk}${range}. Filling ${today ? "now" : "before then"} saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.`
+    : r.p_jump7 >= 0.35 ? `A ${Math.round(r.p_jump7 * 100)}% chance of a 5c+ jump by ${wk}, so filling ${today ? "now" : "soon"} is the safer bet.`
+    : "Prices should rise over the next few days.";
+  else if (r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}${range}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
   else if (tone === "wait") detail = `Prices should ease over the next few days.${risk}`;
-  else if (r.d14 >= 3) detail = `About ${r.d14.toFixed(0)}c higher by ${end}. Filling soon saves about ${dollars(r.d14, L)} on a ${tankPick()} tank.${risk}`;
-  else detail = `Steady for the next two weeks. Fill up whenever suits.${risk}`;
+  else detail = `Little change expected by ${wk}. Fill up whenever suits.${risk}`;
   const deadline = tone !== "act" || J == null ? null : J <= 1 ? "Prices likely to rise from tomorrow" : `Prices likely to rise from ${dayLabel(riseDate)}`;
   return {tone, head:v.head, J, riseDate, deadline, detail};
 }
@@ -708,6 +722,9 @@ const SUBS = {}; D.stations.forEach(s => { if (!s.pc) return; const k = s.s+"|"+
 const SUBLIST = Object.values(SUBS).map(x => ({s:x.s, pc:x.pc, la:x.la.reduce((a,b)=>a+b,0)/x.la.length, lo:x.lo.reduce((a,b)=>a+b,0)/x.lo.length})).sort((a,b)=>a.s.localeCompare(b.s));
 $("subList").innerHTML = SUBLIST.map(x=>`<option value="${esc(x.s)} ${esc(x.pc)}"></option>`).join("");
 const km = (a,b,c,d) => { const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x)); };
+// "Deakin 2600" -> true when every station in that suburb is outside Sydney: findSuburb()'s `out`, for the verdict card (outside())
+const OUT_BY = new Map();
+D.stations.forEach(s => { if (s.pc) { const k = `${s.s} ${s.pc}`; OUT_BY.set(k, (OUT_BY.get(k) ?? true) && !!s.out); } });
 function findSuburb(q){
   q = q.trim().toLowerCase(); if (!q) return null;
   const m = q.match(/(\d{4})/); const name = q.replace(/\d{4}/,"").trim();
@@ -716,7 +733,8 @@ function findSuburb(q){
   if (!hits.length && name) hits = SUBLIST.filter(x => x.s.toLowerCase().includes(name));
   if (!hits.length) return null;
   const la = hits.reduce((a,h)=>a+h.la,0)/hits.length, lo = hits.reduce((a,h)=>a+h.lo,0)/hits.length;
-  return {label: hits.length===1 ? `${hits[0].s} ${hits[0].pc}` : hits.map(h=>h.s).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(", "), la, lo};
+  return {label: hits.length===1 ? `${hits[0].s} ${hits[0].pc}` : hits.map(h=>h.s).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(", "), la, lo,
+    out: hits.every(h => OUT_BY.get(`${h.s} ${h.pc}`) === true)};   // every suburb matched is outside Sydney: the verdict card (outside())
 }
 let brandSel = null;   // null = all brands
 const areaSet = () => state.area && !state.area.missing ? state.area : null;
@@ -972,18 +990,71 @@ function mktNote(){
   return `${fuelName(f)} has no Sydney forecast of its own. It moves with ${m}, so this outlook is ${m}’s.`
     + (own != null ? ` ${fuelName(f)} in Sydney today: ${own.toFixed(1)}c median${Math.abs(gap) >= 0.5 ? `, about ${Math.abs(gap).toFixed(0)}c ${gap > 0 ? "above" : "below"} ${m}` : ""}.` : "");
 }
+// Outside Sydney (user feedback by email, 2026-12-17): with a Canberra area the card still said "Fill up today" from the
+// Sydney median, which a Canberra driver could take as their own call. An area outside Sydney now gets a "no forecast
+// here" card with its local median, and Sydney's call folded under it. Where an area is comes from the stations' `out`
+// (build.py, from is_syd() in update.py: the rule behind the station rows and the search pages), never a rule of its own
+// here. It is redrawn the same way for a typed suburb, "Use my location" and an area restored from storage, and nothing
+// about it is sent anywhere.
+const NEAR_KM = 25;   // with no station this close, an area isn't in Sydney (seo_pages.py LOCAL_KM: "nearby" outside Sydney)
+/** A typed suburb goes by the suburbs it matched (findSuburb()'s `out`, saved with the area): Sydney if any of them is, so
+ *  a few letters ("K" matches Kellyville to Kempsey) keep Sydney's card until the typing narrows. A postcode part-typed
+ *  counts as Sydney too ("26" matches FuelCheck's "Postcode 2640" and "Postcode 2650" suburbs). "Use my location", and an
+ *  area saved before `out`, go by the nearest station (on 17 Dec 2026 that gave all 1146 suburbs their own answer). */
+function outside(a, near, nd){
+  if (!a.gps) {
+    if (/\d/.test(qEl.value) && !/\d{4}/.test(qEl.value)) return false;
+    if (typeof a.out === "boolean") return a.out;
+  }
+  return !near || !!near.out || nd > NEAR_KM;
+}
+/** null when there is no area or it is in Sydney; else {name, med}: its regional median for the fuel (local_median.py:
+ *  none for a station in no region, or a fuel with under 8 prices there; never Sydney's). No "cheapest nearby" here: the
+ *  list and the map's "Cheapest in view" say it, and in Map view a radius figure would contradict the bar under the card. */
+function localArea(){
+  const a = areaSet(); if (!a) return null;
+  let near = null, nd = Infinity;
+  for (const s of D.stations) { const d = km(a.la, a.lo, s.la, s.lo); if (d < nd) { nd = d; near = s; } }
+  if (!outside(a, near, nd)) return null;
+  const rg = near && near.out && nd <= NEAR_KM && near.rg && D.regions ? D.regions[near.rg] : null, m = rg && rg.f && rg.f[state.fuel];
+  return m ? {name: String(rg.name), med: +m[0]} : {name: null, med: null};
+}
+function localHero(lm){
+  const mf = mkt(state.fuel), r = live[mf], o = outlook(r), wk = dayLabel(day(CTX.asof, 7));
+  const move = r.d7 >= 1 ? `about ${r.d7.toFixed(0)}c higher by ${wk}` : r.d7 <= -1 ? `about ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}` : `little changed by ${wk}`;
+  return `<div class="hero-txt">${lm.med != null ? `<div class="median">${esc(lm.name)} ${shortFuel(state.fuel)} median ${lm.med.toFixed(1)}c/L</div>` : ""}
+    <h3 id="verdict">No forecast here</h3>
+    <p class="detail">Bowser’s fill-or-wait call covers Sydney only, so compare prices nearby.</p>
+    <details class="sydcall"><summary>Sydney’s call today</summary><p>${o.head}: the Sydney ${mf === "DL" ? "diesel" : mf} median is ${r.now.toFixed(1)}c, ${move}.</p></details></div>`;
+}
+/** The header's "Sydney · Prices as of": just "Prices as of" while the card is about somewhere else (the late-data text is left alone) */
+function syncAsof(local){ const el = $("asofLine"); if (!el.classList.contains("late")) el.textContent = `${local ? "" : "Sydney · "}Prices as of ${nice(CTX.asof)}`; }
+// The card is redrawn on every keystroke in the suburb box, radius and members change: only when its words change, so a
+// screen reader hears it (aria-live) when the call or the place changes, not each letter; an open Sydney fold stays open
+let heroHTML = "";
+function setHero(cls, html){
+  const hero = $("hero"); hero.className = cls;
+  if (html === heroHTML) return false;
+  const open = !!hero.querySelector(".sydcall")?.open;
+  hero.innerHTML = heroHTML = html;
+  const d = hero.querySelector(".sydcall"); if (d) d.open = open;
+  return true;
+}
 function renderHero(){
+  const lm = localArea();
+  $("whyBody").closest("details").hidden = !!lm;   // the reasons for Sydney's call: with it folded away, they go too
+  syncAsof(!!lm);
+  if (lm) { setHero("hero t-calm local", localHero(lm)); return; }
   const f = mkt(state.fuel), r = live[f], o = outlook(r);
-  const hero = $("hero"); hero.className = `hero t-${o.tone}`;
   const hz = [1,3,7,14].map(h => `<div><span class="eyebrow">${h} day${h > 1 ? "s" : ""}</span><span class="v">${(r.now + r["d"+h]).toFixed(1)}</span><span class="d">${fmt(r["d"+h])}c</span></div>`).join("");
-  hero.innerHTML = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(f)} median ${r.now.toFixed(1)}c/L</div>
+  const html = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(f)} median ${r.now.toFixed(1)}c/L</div>
     ${isMkt(state.fuel) ? `<p class="small mknote">${mktNote()}</p>` : ""}
     <h3 id="verdict">${o.head}</h3>
     ${o.deadline ? `<p class="deadline">${o.deadline}</p>` : ""}
     <p class="detail">${o.detail}</p></div>
     <div class="hero-fc"><div class="spark" id="spark" role="img" aria-label="Expected Sydney median over 14 days: ${r.now.toFixed(1)}c today to about ${(r.now + r.d14).toFixed(1)}c${o.riseDate ? `, likely rising from ${dayLabel(o.riseDate)}` : ""}"></div>
     <div class="hz">${hz}</div></div>`;
-  sparkline();
+  if (setHero(`hero t-${o.tone}`, html)) sparkline();
 }
 function renderWhy(){
   const f = mkt(state.fuel), r = live[f];   // premium diesel: diesel's reasons (the hero says whose)
