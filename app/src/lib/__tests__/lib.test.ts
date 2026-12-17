@@ -147,7 +147,10 @@ describe('outlook (build.py market() parity)', () => {
     const o = outlook(row({ p_jump7: 0.6, d1: -0.3, d3: -0.1, d7: 2.5, d14: 13.3, verdict: { cls: 'up', head: 'Fill up today' } }), '2026-10-21', 50);
     expect(o.tone).toBe('act');
     expect(o.deadline).toBe('Prices likely to rise from Sat 24 Oct');
-    expect(o.detail).toContain('$6.65 on a 50 L tank');
+    // the week's move (2.5c by Wed 28 Oct), not the 14-day mean (13.3c, $6.65): user feedback by email, 2026-12-17
+    expect(o.detail).toContain('higher by Wed 28 Oct');
+    expect(o.detail).toContain('Filling now saves about $1.25 on a 50 L tank');
+    expect(o.move7).toBe(2.5);
     const w = outlook(row({ p_jump7: 0.01, d1: -0.5, d3: -1, d7: -3, d14: -4, verdict: { cls: 'down', head: 'Wait if you can' } }), '2026-10-21', 60);
     expect(w.tone).toBe('wait');
     expect(w.deadline).toBeNull();

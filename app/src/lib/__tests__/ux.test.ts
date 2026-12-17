@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { alertPlan, alertWorthy, setAlerts, syncAlerts } from '../alerts';
 import { cycleSummary } from '../copy';
 import { outlook } from '../outlook';
+import { setSettings } from '../settings';
 import type { Forecast, LiveRow } from '../types';
 import { buildModel, cheapestPick, compactForecast, compactStations, smallBottomLine, type WStation, type WidgetSnapshot } from '../../widget/logic';
 import fixture from './forecast.fixture.json';
@@ -106,7 +107,8 @@ describe('rise alerts', () => {
   it('names your cheapest station, the rise size and the tank saving (v2)', () => {
     const pick = { id: '17', name: 'Metro Ashfield', price: 228.9, yours: true };
     const p = alertPlan(RISING, ASOF, new Date(2026, 9, 21, 6, 0), true, { pick, tankL: 50, dataAt: new Date(2026, 9, 21, 5, 10).getTime() })!;
-    expect(p.body).toBe('Sydney Unleaded 91 is likely to rise about 13c from Sat 24 Oct. Your cheapest: Metro Ashfield 228.9 (your price). Filling first saves about $6.50 on 50 L.');
+    // the week's move, as Today's card (2026-12-17): 2.5c by Wed 28 Oct, not the 14-day 13c
+    expect(p.body).toBe('Sydney Unleaded 91 is likely to rise from Sat 24 Oct, about 3c higher by Wed 28 Oct. Your cheapest: Metro Ashfield 228.9 (your price). Filling first saves about $1.25 on 50 L.');
     expect(p.stationId).toBe('17');
     // prices from last night, shown at 7:30: say when
     const old = alertPlan(RISING, ASOF, new Date(2026, 9, 21, 6, 0), true, { pick: { ...pick, yours: false }, tankL: 50, dataAt: new Date(2026, 9, 20, 21, 5).getTime() })!;
@@ -119,7 +121,7 @@ describe('rise alerts', () => {
     expect(alertPlan(calm, ASOF, new Date(2026, 9, 21, 6, 0), true, { pick, tankL: 50 })!.body).not.toContain('saves');
   });
   it('the tank saving is Today\'s, old prices say when, and a day-old pick is dropped', () => {
-    const odd = row({ ...RISING, d14: 12.6 });
+    const odd = row({ ...RISING, d7: 2.7 });
     const at6 = new Date(2026, 9, 21, 6, 0);
     const save = alertPlan(odd, ASOF, at6, true, { tankL: 50 })!.body.match(/about (\$[\d.]+) on/)![1];
     expect(outlook(odd, ASOF, 50).detail).toContain(`about ${save} on a 50 L tank`);
@@ -140,6 +142,25 @@ describe('rise alerts', () => {
     await syncAlerts([FLAT], ASOF, { now: day(21, 23), inApp: true, refreshOnly: true });   // yesterday's cached forecast
     expect(JSON.parse(mockStore.get('alerts.state')!).at).toBe(new Date(2026, 9, 22, 7, 30).getTime());
     expect(mockNotes.scheduled).toHaveLength(1);
+  });
+  it('with the area outside Sydney, the alert says it is Sydney’s and names no local station (2026-12-17)', async () => {
+    await setAlerts(true);
+    const deakin = { label: 'Deakin 2600', la: -35.319, lo: 149.104 };
+    setSettings({ home: deakin }, { silent: true });
+    const stations: WStation[] = [
+      { id: '1', n: 'SHELL DEAKIN', b: 'Shell', la: deakin.la + 0.003, lo: deakin.lo, m: 0, out: 1, p: { U91: [199.9, 0, 'na', 'Price only', null] } },
+      { id: '9', n: 'BP PARRAMATTA', b: 'BP', la: -33.815, lo: 151.003, m: 0, p: { U91: [190.9, 0, 'now', 'Fill now', null] } },
+    ];
+    try {
+      await syncAlerts([RISING], ASOF, { now: day(21), stations, stationsAsof: ASOF });
+      const note = mockNotes.scheduled[0] as unknown as { content: { title: string; body: string; data: { stationId: string | null } } };
+      expect(note.content.title).toBe('Sydney Unleaded 91 likely to rise from Sat 24 Oct');
+      expect(note.content.body).not.toContain('SHELL');
+      expect(note.content.body).toContain('covers Sydney only');
+      expect(note.content.data.stationId).toBeNull();
+    } finally {
+      setSettings({ home: null }, { silent: true });
+    }
   });
   it('picks the cheapest fresh pinned station, else the cheapest near home, at your price', () => {
     const st = (id: string, price: number, age: number, extra: Partial<WStation> = {}): WStation =>

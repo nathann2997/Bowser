@@ -14,6 +14,7 @@ import { loadSettings, setSettings } from './settings';
 import Storage from './storage';
 import type { Fuel, LiveRow } from './types';
 import { liveFor } from './diesel';
+import { localArea, SYDNEY_ONLY } from './local';
 import { cheapestPick, type AlertStation, type WStation } from '@/widget/logic';
 
 const CHANNEL = 'rise';
@@ -28,8 +29,9 @@ export const COOLDOWN_MS = 5 * 24 * 60 * 60 * 1000;
 
 export type AlertPlan = { at: Date; title: string; body: string; stationId: string | null };
 /** What the alert can name beyond Sydney: your cheapest station (cheapestPick), your tank, and when the prices are from */
-// at: a pending alert's time. fuel: the user's fuel, when the forecast row is another's (premium diesel: diesel's)
-export type AlertExtra = { pick?: AlertStation | null; tankL?: number; dataAt?: number; at?: Date; fuel?: Fuel };
+// at: a pending alert's time. fuel: the user's fuel, when the forecast row is another's (premium diesel: diesel's).
+// outside: your area is outside Sydney (lib/local.ts)
+export type AlertExtra = { pick?: AlertStation | null; tankL?: number; dataAt?: number; at?: Date; fuel?: Fuel; outside?: boolean };
 /** Prices older than this when the alert shows say when they're from ("at 9 pm yesterday") */
 const OLD_PRICES_MS = 3 * 60 * 60 * 1000;
 /** Prices older than this aren't named at all */
@@ -64,10 +66,16 @@ export function alertPlan(r: LiveRow | undefined, asof: string, now: Date, soon 
     : new Date(morning.getTime() + 24 * 60 * 60 * 1000));
   const when = dayLabel(rise);
   const act = toneOf(r.verdict.cls) === 'act';
-  const fuel = fuelName(r.fuel), up = r.d14 >= 3 ? Math.round(r.d14) : null;   // the size Today's outlook() states
-  const what = act
-    ? `Sydney ${fuel} is likely to rise${up ? ` about ${up}c` : ''} from ${when}.`
-    : `Sydney ${fuel} could start rising from ${when}${up ? `, about ${up}c over two weeks` : ''}.`;
+  // The week's move, as Today's outlook() states it (7 days since 2026-12-17), and only when the rise comes within that
+  // week: "likely to rise from Sun 27 Dec, about 2c higher by Thu 24 Dec" would read backwards
+  const fuel = fuelName(r.fuel), up = r.d7 >= 1 && riseDay(r)! <= 7 ? r.d7.toFixed(0) : null;
+  const size = up ? `, about ${up}c higher by ${dayLabel(addDays(asof, 7))}` : '';
+  const what = act ? `Sydney ${fuel} is likely to rise from ${when}${size}.` : `Sydney ${fuel} could start rising from ${when}${size}.`;
+  // An area outside Sydney (user feedback by email, 2026-12-17): the alert still comes, since it was asked for, but as
+  // Sydney's news, not a call to fill up there: Sydney in the title, and no local station or tank saving beside a
+  // Sydney rise (the saving is Sydney's median move). The tap opens Today, which says "No forecast here".
+  if (extra.outside)
+    return { at, title: `Sydney ${fuel} ${act ? 'likely to rise from' : 'may rise'} ${when}`, body: `${what} ${SYDNEY_ONLY}`, stationId: null };
   const { tankL, dataAt } = extra;
   const age = dataAt ? at.getTime() - dataAt : 0;
   const pick = age > STALE_PICK_MS ? null : extra.pick;   // over a day old (an offline phone's cache): don't name a price
@@ -75,7 +83,7 @@ export function alertPlan(r: LiveRow | undefined, asof: string, now: Date, soon 
   const where = pick
     ? ` Your cheapest${extra.fuel && extra.fuel !== r.fuel ? ` ${fuelName(extra.fuel).toLowerCase()}` : ''}${from}: ${pick.name} ${pick.price.toFixed(1)}${pick.yours ? ' (your price)' : ''}.`
     : ' Open Bowser for the cheapest near you.';
-  const save = act && up && tankL ? ` Filling first saves about ${dollars(r.d14, tankL)} on ${tankL} L.` : '';   // as outlook()
+  const save = act && up && tankL ? ` Filling first saves about ${dollars(r.d7, tankL)} on ${tankL} L.` : '';   // as outlook()
   return { at, title: act ? `Fill up before ${when}` : `${fuel} may rise ${when}`, body: what + where + save, stationId: pick?.id ?? null };
 }
 
@@ -144,7 +152,8 @@ export async function syncAlerts(
     // a stations file older than the forecast (its fetch failed, the cache was kept): don't name its prices
     const pick = opts.stationsAsof && opts.stationsAsof < asof ? null : cheapestPick(opts.stations, prefs, readPinsFromStorage());
     const pendingAt = st && st.at > t ? new Date(st.at) : undefined;
-    const plan = alertPlan(r, asof, now, !opts.inApp, { pick, tankL: s.tankL, dataAt: opts.dataAt, at: pendingAt, fuel: s.fuel });
+    const outside = localArea(s.home, opts.stations, s.fuel, undefined) != null;   // the saved area, as the pick uses
+    const plan = alertPlan(r, asof, now, !opts.inApp, { pick, tankL: s.tankL, dataAt: opts.dataAt, at: pendingAt, fuel: s.fuel, outside });
     if (!plan) return opts.refreshOnly ? undefined : void (await cancelPending(t));
     if (opts.inApp && !(st && st.at > t)) {
       // The app is showing the warning right now: count it as seen
