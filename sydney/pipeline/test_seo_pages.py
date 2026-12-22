@@ -847,6 +847,18 @@ class Speed(unittest.TestCase):
         self.assertIsNone(got["10"])                                   # no usable postcode
         self.assertEqual(sp.clean_suburbs([st(1, "12 Some Road")]), {"1": None})   # no known names at all
 
+    def test_nearby_suburbs_from_the_grid_match_every_suburb(self):
+        stations, forecast, *_ = sample()
+        # plus a dense patch of one-station suburbs at the far south of NSW, where a map cell is narrowest (about 5.3 km)
+        stations = dict(stations, stations=stations["stations"] + [station(100 + i, f"Servo {i}", "BP", f"Town {chr(65 + i % 26)}{chr(65 + i // 26)}", 2600 + i % 300,
+                        -37.45 + (i % 20) * 0.031, 149.2 + (i // 20) * 0.047, {"U91": (200.0, 0)}, out=1) for i in range(400)])
+        S = sp.Site(None, stations, forecast)
+        self.assertGreater(len(S.subs), 300)
+        for key, at in S.sub_at.items():
+            for r in (5, 15, 40):
+                brute = sorted((sp.km(at, S.sub_at[k]), k) for k in S.subs if sp.km(at, S.sub_at[k]) <= r)
+                self.assertEqual(S.near_subs(at, r), brute, (key, r))
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def source(name):
