@@ -894,6 +894,13 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         for r in rows: self.assertNotIn("<div", r); self.assertIn('class="st-main"', r)
 
+    def test_nothing_runs_past_a_320_px_screen(self):
+        # WCAG reflow is judged at 320 CSS px: the charts' canvases (300 px until Chart.js draws them) and the map's longest
+        # key ran past it, so the whole page scrolled sideways (checked in a browser at 320 px)
+        t = source("template.html")
+        self.assertIn(".chartbox canvas{display:block;max-width:100%}", t)
+        self.assertIn("@media (max-width:359px){.lg{white-space:normal}}", t)
+
 
 if __name__ == "__main__":
     unittest.main()
