@@ -368,3 +368,61 @@ In rough order of value:
   - **Weakest group:** suburb pages. 5 of 502 have ever been shown, and none of the 202 Sydney ones. Look again after the update. That's a separate question, and also inert until Google re-crawls.
   - **Owner:** submit all three child sitemaps (`sitemap-pages.xml`, `sitemap-suburbs.xml`, `sitemap-stations.xml`) in Search Console. It's a nudge, not a fix. `gsc` access stays read-only.
   - **Revisit:** a week after the December update finishes.
+- **2026-12-22: weekly audit, 15–21 Dec. The December update has finished, with no recovery yet, and Google seems to be crawling little** (Search Console API and URL inspection, Google's Search Status Dashboard, PostHog, live fetches, a web search).
+  - **December core update:** Google's dashboard says it was released on 2 Dec. That was only confirmed on 16 Dec, and **it corrects 15 Dec** ("had not started as of about 11 Dec"). The rollout was complete as of 18 Dec (10:09 UTC). The December spam update ran on 8–9 Dec.
+    - On 16 Dec Google pre-announced a **January 2027 core update**. In Google's words it "focuses on improving how our systems evaluate content, including freshness, especially when people ask longer, more complex questions". That's the next likely re-assessment of the site.
+  - **Search, 15–21 Dec:** 12 impressions and 0 clicks; the week before had 15. 19–21 Dec, the days after the update, show 4, 4 and 2. The last click was on 29 Nov.
+    - **Where they landed:** 11 on the homepage at positions 40–94, and 1 on its http address (a redirect) at position 3 for "reddit frugal" on 20 Dec.
+    - **Navigational searches:** the homepage's queries now include "fuelcheck login" and "fuelcheck nsw gov au admin account login". These are people looking for the NSW Government's FuelCheck, and they're unlikely to convert.
+    - **Bathurst:** "cheapest fuel in bathurst" (21 Dec) and "fuel spy bathurst" (13 Dec) showed the homepage at positions 70–81. `/fuel-prices/bathurst/` exists, but it is crawled, not indexed (last crawled 17 Nov).
+    - **7 Dec, during the rollout:** six inner pages had one impression each at positions 1–10. That's too few to read.
+    - **Interim reading:** the checkpoint is a week after the update (about 25 Dec), and the last days of data can still fill in.
+  - **Crawling:** none of the 16 URLs inspected on 22 Dec has been re-crawled after 9 Dec. That's a hand-picked sample, not a rate; Crawl stats (owner, below) is the measure.
+    - **Indexed (4):**
+      - the homepage (crawled 9 Dec);
+      - `/brands/eg-ampol/`;
+      - the 7-Eleven Sutherland station page;
+      - the Boambee Bay station page.
+      - The last three were all crawled 17 Nov. Boambee Bay isn't the Coffs Harbour station from 15 Dec.
+    - **Crawled, not indexed (8):**
+      - the forecast (26 Nov);
+      - `/fuel-price-forecast/accuracy/` (26 Nov);
+      - the hub (21 Nov);
+      - `/brands/` (17 Nov);
+      - Bathurst (17 Nov);
+      - the Christmas page and the app comparison (8 Dec 00:19 UTC, the owner's indexing request);
+      - About (8 Dec 01:11 UTC).
+    - **Unknown to Google (3):** Katoomba, `/brands/7-eleven/`, and the weekly outlook `/fuel-price-forecast/2026-12-07/`.
+    - `http://checkbowser.app/` is a redirect, as it should be.
+    - **Reading:** a core update re-ranks what Google holds. The 1,769 crawled-but-not-indexed pages (Pages report, data to about 12 Dec) are unlikely to return until Google re-crawls them.
+  - **Sitemaps:** Search Console still lists only `sitemap.xml`, last read 1 Dec. The three child sitemaps asked for on 17 Dec haven't been submitted.
+    - Google has never read the three child sitemaps (16 Dec). So none of the live 2,935 URLs (83 pages, 501 suburbs, 2,351 stations) has reached it through the sitemap since the split on 26 Nov. Internal links are the only route left.
+  - **Weekly outlooks:** each week's page is `noindex` and out of the sitemap until it is scored (`week_page`, `index=bool(w.get("done"))`). So the 21 Dec page's `noindex` is by design.
+  - **Technical, fine apart from the homepage doctype:** robots, canonicals and 200s on the key pages; the three child sitemaps serve as XML. One 503 on `/fuel-price-forecast/weekly/` was followed by three 200s (probably a hosting blip).
+  - **Visits (PostHog, engaged visitors only since 8 Dec):**
+    - No session from a search engine in 8–22 Dec.
+    - 11 sessions in 15–21 Dec (on 17 Dec: 3 Direct, 1 Organic Social; the other days all Direct).
+    - 8 new app users (first opens of the production app) in 15–21 Dec, against 6 the week before.
+  - **Links:** a web search on 22 Dec found no third-party page that names checkbowser.app or "Check Bowser", as on 15 Dec. That's not proof there are none; the Links report is the source.
+  - **15 Dec recommendations:**
+
+    | # | Recommendation | Status, 22 Dec |
+    |---|---|---|
+    | 1 | Send the outreach | None sent as of 16 Dec; owner to say what has gone out since |
+    | 2 | Cap the sitemap | Withdrawn 17 Dec |
+    | 3 | "Check Bowser" in every title | Not done: inner titles end "\| Bowser" |
+    | 4 | Link the Christmas page from the homepage | Not done; dropped, since Christmas is in three days and Google crawls little |
+    | 5 | A named person on About | Still the owner's decision |
+    | 6 | `/petrol-price-history/` as the January link asset | Due now: 15 Dec said "after the update", and links are one of the two levers before January. It can be built in a PR when the owner says go. |
+    | – | Submit the three child sitemaps (17 Dec) | Not done |
+    | – | Homepage doctype (a 15 Dec "small thing") | Still missing |
+
+  - **Decision:** no structural changes. The suburb-page question stays parked, because a `noindex` takes effect only when Google re-crawls. What can help before January:
+    - a crawl (submitting the sitemaps is a nudge, not a fix);
+    - links (the outreach, then the history page).
+  - **Owner, in order:**
+    1. Submit the three child sitemaps.
+    2. Settings → Crawl stats: total crawl requests per day since 1 Dec. The API doesn't give it, and it says whether Googlebot visits at all.
+    3. Pages report: the indexed count now, against 695 around 12 Dec.
+    4. Links → top linking sites.
+    5. Which outreach has gone out.

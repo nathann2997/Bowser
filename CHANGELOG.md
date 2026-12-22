@@ -2,6 +2,21 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — SEO weekly audit, 15–21 Dec (docs only)
+
+Google's December core update ran from 2 to 18 Dec, and the site hasn't recovered yet. Details are in `docs/SEO.md` (2026-12-22).
+- 15–21 Dec: 12 impressions and 0 clicks. 11 were on the homepage and 1 on its http address. The last click was 29 Nov.
+- None of the 16 URLs inspected on 22 Dec has been re-crawled after 9 Dec.
+- Google still lists only `sitemap.xml`, last read 1 Dec. The three child sitemaps aren't submitted.
+- Google has pre-announced a January 2027 core update. That's the next likely re-assessment of the site.
+- No structural changes. The owner submits the three child sitemaps, then reads Crawl stats, the Pages indexed count and the Links report, and says which outreach has gone out.
+- **15 Dec recommendations:**
+  - 3 (titles) is not done.
+  - The homepage doctype is still missing.
+  - 4 (Christmas link) is dropped.
+  - 6 (`/petrol-price-history/`) is due now.
+- This corrects 15 Dec: the December update had started on 2 Dec.
+
 ## 2026-12-17 — SEO: the regional station pages stay in search (docs only)
 
 The owner handed the hold decision to the SEO lead. Search Console data by page type (`docs/SEO.md`, 2026-12-17) settled it:
