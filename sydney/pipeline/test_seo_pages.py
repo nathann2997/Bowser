@@ -840,6 +840,19 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(source("template.html").startswith("<!doctype html>\n<html lang=\"en-AU\""))
         self.assertTrue(source("share.html").startswith("<!doctype html>\n"))
 
+    def test_reduced_motion_keeps_the_fallback_and_skips_smooth_scrolls(self):
+        t = source("template.html")
+        # The 8 s "unboot" (no motion: it only shows the page when the script never runs) survives the reduced-motion rule
+        # that turns every animation off; without it a reduced-motion visitor whose browser can't run the script saw an
+        # empty page below the header for good
+        i = t.index("@media (prefers-reduced-motion:reduce)"); rm = t[i:t.index("</style>", i)]
+        self.assertIn("animation:none!important", rm)
+        self.assertIn(".boot .wrap>:not(header):not(.appban){animation:unboot 0s 8s forwards!important}", rm)
+        self.assertIn(".boot .wrap>:not(header):not(.appban){visibility:hidden;animation:unboot 0s 8s forwards}", t)
+        # a script's scrollIntoView({behavior: "smooth"}) isn't covered by the CSS scroll-behavior rule
+        self.assertNotIn('behavior:"smooth"', t)
+        self.assertIn('matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"', t)
+
 
 if __name__ == "__main__":
     unittest.main()
