@@ -79,14 +79,36 @@ export function shapeOk(name: string, j: Record<string, unknown>): boolean {
   }
 }
 
+/**
+ * A request still unanswered after this long is given up, so the query fails (and retries, then shows "Check your
+ * connection") instead of spinning for ever: React Native's Android HTTP client has no connect or read timeout of its
+ * own (OkHttpClientProvider sets both to 0), so a stalled connection never errors. Covers the body, since fetch
+ * resolves once the whole file is in: stations.json is about 1.3 MB, 180 KB gzipped. The widget's fetch has its own
+ * 15 s (widget/data.ts).
+ */
+export const FETCH_TIMEOUT_MS = 30_000;
+
 async function getJson<T extends { schema: number }>(name: string): Promise<T> {
-  const r = await apiFetch(`${name}.json`, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
-  if (tooBig(r)) throw new Error(`${name}.json: too large`);
-  const j = (await r.json()) as T;
-  if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
-  if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
-  return j;
+  const ctl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctl.abort();
+  }, FETCH_TIMEOUT_MS);
+  try {
+    const r = await apiFetch(`${name}.json`, { headers: { Accept: 'application/json' }, signal: ctl.signal });
+    if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
+    if (tooBig(r)) throw new Error(`${name}.json: too large`);
+    const j = (await r.json()) as T;
+    if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
+    if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
+    return j;
+  } catch (e) {
+    if (timedOut) throw new Error(`${name}.json: no answer in ${FETCH_TIMEOUT_MS / 1000} s`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Data changes once a day; the CDN caches for 10 minutes. Refetch on focus at most every 15 minutes.
