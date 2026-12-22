@@ -1,7 +1,8 @@
 """Model experiments on GitHub Actions (model-experiment.yml), on a read-only copy of the `data` branch; it changes
 nothing that is published. First run: 2026's sustained wholesale swings (finding 3, 2026-11-21, run 44744791846; its
-variants are in git history at ac573d2). Then: which learner, LightGBM or another (docs/MODEL_FAMILY_2026-11.md, run
-45540309359). Current run: does the best learner differ by fuel (same doc, "By fuel")?
+variants are in git history at ac573d2). Then: which learner, LightGBM or another, and does the best learner differ by
+fuel (docs/MODEL_FAMILY_2026-11.md, runs 45540309359 and 45548659385: LightGBM stays). Both are done, so the variants
+listed by default are the baseline alone (VARIANTS below); the learner set is kept as LEARNERS.
 
 usage: python experiment.py BASE VARIANT OUTDIR   one variant's walk-forward, scored -> OUTDIR/VARIANT.json, and its
                                                   predictions -> OUTDIR/VARIANT_base/store/backtest_{preds,cls}.parquet
@@ -66,14 +67,18 @@ since live TGP arrives in weekly batches while the backtest sees it a day after.
 """
 import json, os, sys, time
 
-# The learner comparison's set (2026-11-25, run 45540309359). A push to a `model/` branch reruns whatever is listed
-# here, so swap it for the next experiment's variants (finding 3's set: git show ac573d2:sydney/pipeline/experiment.py).
 # name: (extra features, recency half-life in years or None, huber alpha, TGP lag in days, seed or None, learner).
-# Every learner gets model.py's features, folds, petrol/diesel split and targets; only the estimator changes. Capacity is
-# matched, not parameter names: 400 rounds at 0.03, about 15 leaves, 80% row and column sampling, L2 2 on leaf values.
-VARIANTS = {
+# The baseline every decision rule reads: production's model (its run also checks the harness reproduces the stored
+# backtest) and its seed copy, the noise floor a gain has to beat.
+BASELINE = {
     "base": (False, None, 3.0, 1, None, "lgbm"),          # model.py's production model ("+cycle memory"), unchanged
     "base_seed2": (False, None, 3.0, 1, 2, "lgbm"),       # the same with another random seed: LightGBM's noise floor
+}
+# The learner comparison's set (2026-11-25, run 45540309359; with BASELINE, then the ensemble and selectors below), kept
+# so it can be rerun. Every learner gets model.py's features, folds, petrol/diesel split and targets; only the estimator
+# changes. Capacity is matched, not parameter names: 400 rounds at 0.03, about 15 leaves, 80% row and column sampling,
+# L2 2 on leaf values.
+LEARNERS = {
     "xgb": (False, None, 3.0, 1, None, "xgb"),            # XGBoost grown like LightGBM: leaf-wise, 15 leaves, the same loss
     "xgb_seed2": (False, None, 3.0, 1, 2, "xgb"),         # XGBoost's own noise floor
     "xgb_depth": (False, None, 3.0, 1, None, "xgb_depth"),  # XGBoost's usual growth: level-wise to depth 4 (<= 16 leaves)
@@ -88,8 +93,17 @@ VARIANTS = {
     "catboost_pf": (False, None, 3.0, 1, None, "cat"),    # CatBoost's design targets small tables: ~3k rows a fuel
     "linear_pf": (False, None, 3.0, 1, None, "linear"),   # a fuel's own linear model: fewer interactions to need
 }   # `linear` ignores the alpha column: HuberRegressor's epsilon 1.35 is on its own scale of the residuals
-ENSEMBLES = {"avg3": ["base", "xgb", "catboost"]}         # plain average of saved predictions and jump chances
-SELECTORS = {"pick_by_fuel": "2025-01-01", "pick_by_fuel_oracle": None}   # choose on folds before this date (None: all)
+LEARNER_ENSEMBLES = {"avg3": ["base", "xgb", "catboost"]}         # plain average of saved predictions and jump chances
+LEARNER_SELECTORS = {"pick_by_fuel": "2025-01-01", "pick_by_fuel_oracle": None}   # choose on folds before this date (None: all)
+
+# What a push to a `model/` branch runs: model-experiment.yml's matrix is `--list` (VARIANTS), and its combine job builds
+# `--ensembles` (ENSEMBLES, then SELECTORS). By default the baseline alone: two walk-forwards, not the learner
+# comparison's fifteen (each up to 2 hours of Actions time). Add the next experiment's variants here, beside the
+# baseline. To rerun the learner comparison:
+#   VARIANTS = {**BASELINE, **LEARNERS}; ENSEMBLES, SELECTORS = LEARNER_ENSEMBLES, LEARNER_SELECTORS
+# Finding 3's variants (trend features, recency weights, the TGP guard, `*_lag7`): git show ac573d2:sydney/pipeline/experiment.py
+VARIANTS = dict(BASELINE)
+ENSEMBLES, SELECTORS = {}, {}   # an ensemble's members and a selector's candidates must be in VARIANTS
 PER_FUEL = {n for n in VARIANTS if n.endswith("_pf") or n.endswith("_pf_seed2")}
 SEED_OF = {"base": ("base", "base_seed2"), "lgbm_linear": ("base", "base_seed2"), "xgb": ("xgb", "xgb_seed2"),   # whose
            "xgb_depth": ("xgb", "xgb_seed2"), "catboost": ("catboost", "catboost_seed2"),                         # seed gap
