@@ -262,3 +262,190 @@ In rough order of value:
   - **Branded search:** no impression for "checkbowser" in any spelling since 1 Nov; the only branded query is "bowser watch" (67). "checkbowser" was not visible text anywhere (fixed on 8 Dec, see CHANGELOG). A non-Google web search read it as "check browser" and returned the "bowser" programming library; Google likely does the same. Owner to check: Search Console → Manual actions, and a private-window search for `checkbowser.app` and `"checkbowser"`.
   - **Visits:** 1–13 real visitors a day from 27 Nov (PostHog, ids with 2 or more pages or an action, plus phones), about none from Google. About 600 crawler hits a day on station pages don't name themselves. The trackers now wait for a person (PR of 8 Dec).
   - **December core update:** announced 24 Nov, not started by early December ("not imminent"). The next real reading is a week after it finishes. Until then: no structural changes, request indexing for the Christmas and comparison pages, and get links.
+
+- **2026-12-15 (audit for stakeholders: "why is search still poor?"; Search Console API and URL inspection, PostHog sessions, PageSpeed, live fetches).**
+  - **Search, 17 Nov–14 Dec:** 1,097 impressions and 4 clicks in all.
+    - 1,013 of the impressions came on 18–24 Nov, about 145 a day.
+    - Since 25 Nov: about 4 a day; since 1 Dec: 2 a day.
+    - The last click was on 29 Nov.
+    - From 30 Nov, nearly every impression is on the homepage: 21 queries, 1–2 impressions each, at positions 43–98 (for example "fuel price sydney" at 98). (16 Dec: six other pages had one impression each.)
+    - No branded query is listed: not "checkbowser", not "check bowser"; "bowser watch" is the only listed query with "bowser" in it. Search Console lists only queries searched often enough. Its 390 listed queries hold about 620 of the 1,097 impressions, so rare name searches may be among the rest; the owner found the site by searching "checkbowser" on 8 Dec.
+  - **Index (8 URLs inspected):**
+    - **Indexed:** only the homepage (crawled 9 Dec).
+    - **Crawled, currently not indexed:**
+      - the forecast (last crawled 26 Nov);
+      - the price cycle (27 Nov);
+      - the hub (21 Nov);
+      - a Coffs Harbour station (17 Nov);
+      - the Christmas page and the app comparison, both crawled at 2026-12-08 00:19:50 UTC, the same second. That was the owner's indexing request (confirmed 16 Dec): Google fetched both and still declined.
+    - **Unknown to Google:** `/fuel-prices/katoomba-2780/`, a page the Reddit drafts link to.
+  - **Sitemap:** last read on 1 Dec, with 0 errors. It now lists 2,535 URLs (82 pages, 443 suburbs, 2,010 stations), against 1,236 on 8 Dec. 1,152 station pages outside Sydney passed `THIN_DAYS` and joined by design, about three days earlier than "about 18 Dec" in HANDOFF.
+  - **Technical, all fine:**
+    - robots allows everything;
+    - http, www and the old github.io address 301 to `https://checkbowser.app/`;
+    - canonicals point to themselves;
+    - PageSpeed mobile on the homepage: performance 98, SEO 100, LCP 2.0 s (no field data yet);
+    - each page has 30–50 internal links;
+    - structured data covers WebSite, Organization, WebApplication, and MobileApplication with the Play `sameAs`.
+  - **Small things:**
+    - the homepage still has no doctype;
+    - inner page titles end in "| Bowser", while the homepage's ends in "| Check Bowser";
+    - the homepage doesn't link to the Christmas page;
+    - About names no person (PetrolPulse shows a founder and an ABN; Finder shows authors).
+  - **Links:** a US-based search tool found no third-party page that mentions checkbowser.app or "Check Bowser"; "checkbowser" still reads as "check browser". Search Console's Links report isn't in the API, so the owner reads it. Reddit links are nofollow: they bring visitors, not authority.
+  - **Visits (PostHog `sessions`, entry host checkbowser.app):**
+    - Google-referred sessions, by week from 16 Nov: 2, 24, 16, 0, 0. Every one was a single-page visit.
+    - Baidu sent 17 in the week of 30 Nov, and every one bounced.
+    - The "Unknown" channel (1,946 that week) is bots.
+    - PostHog and Search Console counts differ. Tracking changed on 8 Dec to count people only, so the weeks aren't comparable. **Search Console is the source for search.**
+  - **December core update:** announced 24 Nov. It had not started as of about 11 Dec, per secondary sources; Google's Search Status Dashboard is the authority. A spam update ran on 8–9 Dec, with no visible effect here (the site was already near zero).
+  - **Reading:** this isn't a technical problem, and for the pages Google has crawled it isn't discovery (16 Dec: the sitemap is unread, so new pages are slow to be found). Google has judged the whole site: a 4-week-old domain, launched in the middle of a core update, with thousands of template pages and no links. Requesting indexing doesn't change that judgement, as the 8 Dec re-crawls suggest. The 24→25 Nov drop, and the same status on every key page, carry this reading on their own.
+  - **Recommended** (the stakeholder report has the detail; numbered as in the report):
+    1. Send the outreach that is already drafted, now, while a Sydney jump is likely:
+       - the news pitch;
+       - the API.NSW showcase;
+       - the app roundups;
+       - regional papers, with each town's price gap.
+    2. ~~Cap the sitemap back to the 30 Nov footprint (`noindex` station pages outside Sydney) until a week after the December update finishes.~~ Decided against on 17 Dec (see that entry): keep them, and get the sitemap read.
+    3. Put "Check Bowser" in every title.
+    4. During December, link the Christmas page from the homepage.
+    5. A named person on About (owner's decision).
+    6. After the update: build `/petrol-price-history/` as the January link asset.
+    - **Checkpoint:** a week after the update finishes.
+- **2026-12-16 (Pages and Sitemaps reports from the owner's screenshots; URL inspection of a random sample; Search Console API).**
+  - **Pages report** (data to about 12 Dec):
+    - **695 indexed. 1,819 not indexed:**
+      - 1,769 "crawled, currently not indexed";
+      - 46 "excluded by noindex";
+      - 3 redirects;
+      - 1 not found;
+      - 0 "discovered, currently not indexed".
+    - **Read off the chart:**
+      - About 2,400 indexed and 1,200 not indexed from 17 Nov.
+      - About 24 Nov, as the core update finished, indexed fell to about 700 and not indexed rose to about 2,900.
+      - About 8 Dec, about 1,100 not-indexed URLs dropped out of the count. Indexed held at about 700.
+      - Two Google markers sit at about 17 Nov and 24 Nov.
+    - **This corrects the 15 Dec "only the homepage is indexed".** That was true of the 8 key URLs inspected, not of the site.
+  - **Shown in results** (API, by page, 30 Nov–15 Dec): the homepage 38 times, and six station and suburb pages once each (positions 1–10). The 15 Dec line "from 30 Nov, every impression is on the homepage" was slightly wrong.
+  - **Sitemap:**
+    - Google last read `sitemap.xml` on 1 Dec.
+    - It reports "Sitemap index processed successfully" but 0 discovered pages, and no child sitemap under "Sitemaps read". None of the three group sitemaps has been read since the switch to an index (26 Nov).
+    - The live files are fine: three children, each 200 and `application/xml`.
+    - The sitemap now lists 2,926 URLs: 82 pages, 502 suburbs, 2,342 stations (1,485 outside Sydney, up about 330 since 15 Dec). Google hasn't seen that growth.
+  - **Random sample of 24 sitemap URLs** (6 each from pages, suburbs, Sydney stations and regional stations; seed 16):
+    - 1 indexed (`/brands/eg-ampol/`);
+    - 16 crawled, not indexed, every one last crawled 17–27 Nov;
+    - 7 unknown to Google (`/brands/7-eleven/`, `/brands/lowes/`, Hornsby, Tumbarumba, Bow Bowing, Belconnen, Bolwarra Heights).
+  - **Also inspected:**
+    - `/api/v1/*.json`: unknown, so not indexed;
+    - `/brands/` and the 7-Eleven Randwick station: crawled, not indexed, though both drew impressions in launch week. Google indexed them, then dropped them.
+  - **What the sample and the report together say:**
+    - Google hasn't re-crawled inner pages since late November. That is why only 46 show as noindex.
+    - The 695 indexed pages sit mostly outside this sample (1 of 17 known, against 28% site-wide). Don't treat the sample as a rate. The owner's export of "View data about indexed pages" will show which they are.
+    - Discovery isn't the cause for pages Google has crawled, but new pages aren't being found: the sitemap is unread and 7 of 24 were unknown.
+- **2026-12-17: decided, the regional station pages stay in search (no hold).** The owner delegated the call.
+  - **Source:** Search Console API by date and page, 15 Nov–16 Dec. Pages are classed by type, with station pages split by the `out` flag and suburb pages by Sydney postcode.
+  - **Launch week, 17–24 Nov** (pages with impressions / impressions / average position / share in the top 10):
+
+    | Type | In sitemap | Pages | Impr. | Avg pos | Top 10 |
+    |---|---|---|---|---|---|
+    | Sydney station | 856 | 171 | 387 | 28.8 | 30% |
+    | Regional station | 1,485 | 175 | 374 | 31.2 | 28% |
+    | Brand | 34 | 17 | 157 | 45.9 | 13% |
+    | Core | 25 | 13 | 100 | 41.7 | 33% |
+    | Region | 23 | 9 | 49 | 24.6 | 35% |
+    | Homepage | 1 | 2 | 36 | 27.2 | 19% |
+    | Regional suburb | 300 | 4 | 12 | 50.9 | 17% |
+    | Sydney suburb | 202 | 0 | 0 | – | – |
+
+  - **What the table shows:**
+    - Station pages drew 63% of launch-week impressions; regional stations alone drew 31%, at the same average position as Sydney's. Per page, regional stations drew about half as much.
+    - From 25 Nov, every type is close to zero.
+  - **Why no hold:**
+    - Geography isn't a quality line: regional station pages are a proven long-tail type, and they pass the 30-day rule.
+    - Google hasn't re-crawled inner pages since 17–27 Nov or read the sitemap since 1 Dec. A noindex would change nothing before the December update, and would cost about a third of the shown search footprint once Google came back.
+    - This supersedes recommendation 2 of 15 Dec (cap the sitemap).
+  - **Weakest group:** suburb pages. 5 of 502 have ever been shown, and none of the 202 Sydney ones. Look again after the update. That's a separate question, and also inert until Google re-crawls.
+  - **Owner:** submit all three child sitemaps (`sitemap-pages.xml`, `sitemap-suburbs.xml`, `sitemap-stations.xml`) in Search Console. It's a nudge, not a fix. `gsc` access stays read-only.
+  - **Revisit:** a week after the December update finishes.
+- **2026-12-22: weekly audit, 15–21 Dec. The December update has finished with no recovery yet, and Google makes about 4 crawl requests a day** (Search Console API and URL inspection, Google's Search Status Dashboard, PostHog, live fetches, a web search; then the owner's Crawl stats export, Pages and Links reports and the sitemap submission, the same day: see "Owner's readings" below).
+  - **December core update:** Google's dashboard says it was released on 2 Dec. That was only confirmed on 16 Dec, and **it corrects 15 Dec** ("had not started as of about 11 Dec"). The rollout was complete as of 18 Dec (10:09 UTC). The December spam update ran on 8–9 Dec.
+    - On 16 Dec Google pre-announced a **January 2027 core update**. In Google's words it "focuses on improving how our systems evaluate content, including freshness, especially when people ask longer, more complex questions". That's the next likely re-assessment of the site.
+  - **Search, 15–21 Dec:** 12 impressions and 0 clicks; the week before had 15. 19–21 Dec, the days after the update, show 4, 4 and 2. The last click was on 29 Nov.
+    - **Where they landed:** 11 on the homepage at positions 40–94, and 1 on its http address (a redirect) at position 3 for "reddit frugal" on 20 Dec.
+    - **Navigational searches:** the homepage's queries now include "fuelcheck login" and "fuelcheck nsw gov au admin account login". These are people looking for the NSW Government's FuelCheck, and they're unlikely to convert.
+    - **Bathurst:** "cheapest fuel in bathurst" (21 Dec) and "fuel spy bathurst" (13 Dec) showed the homepage at positions 70–81. `/fuel-prices/bathurst/` exists, but it is crawled, not indexed (last crawled 17 Nov).
+    - **7 Dec, during the rollout:** six inner pages had one impression each at positions 1–10. That's too few to read.
+    - **Interim reading:** the search-data checkpoint is a week after the update (about 25 Dec), and the last days of data can still fill in. Crawl stats and the Pages report are re-read about 29 Dec (Decision, below).
+  - **Crawling:** none of the 16 URLs inspected on 22 Dec has been re-crawled after 9 Dec. That's a hand-picked sample, not a rate; Crawl stats, read later the same day, is the measure (below).
+    - **Indexed (4):**
+      - the homepage (crawled 9 Dec);
+      - `/brands/eg-ampol/`;
+      - the 7-Eleven Sutherland station page;
+      - the Boambee Bay station page.
+      - The last three were all crawled 17 Nov. Boambee Bay isn't the Coffs Harbour station from 15 Dec.
+    - **Crawled, not indexed (8):**
+      - the forecast (26 Nov);
+      - `/fuel-price-forecast/accuracy/` (26 Nov);
+      - the hub (21 Nov);
+      - `/brands/` (17 Nov);
+      - Bathurst (17 Nov);
+      - the Christmas page and the app comparison (8 Dec 00:19 UTC, the owner's indexing request);
+      - About (8 Dec 01:11 UTC).
+    - **Unknown to Google (3):** Katoomba, `/brands/7-eleven/`, and the weekly outlook `/fuel-price-forecast/2026-12-07/`.
+    - `http://checkbowser.app/` is a redirect, as it should be.
+    - **Reading:** a core update re-ranks what Google holds. The 1,769 crawled-but-not-indexed pages (Pages report, data to about 12 Dec) are unlikely to return until Google re-crawls them.
+  - **Sitemaps (morning):** Search Console listed only `sitemap.xml`, last read 1 Dec. Google had never read the three child sitemaps (16 Dec), so none of the live 2,935 URLs (83 pages, 501 suburbs, 2,351 stations) had reached it through the sitemap since the split on 26 Nov. The owner submitted them later that day (below).
+  - **Weekly outlooks:** each week's page is `noindex` and out of the sitemap until it is scored (`week_page`, `index=bool(w.get("done"))`). So the 21 Dec page's `noindex` is by design.
+  - **Technical, fine apart from the homepage doctype:** robots, canonicals and 200s on the key pages; the three child sitemaps serve as XML. One 503 on `/fuel-price-forecast/weekly/` was followed by three 200s (probably a hosting blip).
+  - **Visits (PostHog, engaged visitors only since 8 Dec):**
+    - No session from a search engine in 8–22 Dec.
+    - 11 sessions in 15–21 Dec (on 17 Dec: 3 Direct, 1 Organic Social; the other days all Direct).
+    - 8 new app users (first opens of the production app) in 15–21 Dec, against 6 the week before.
+  - **Links:** a web search on 22 Dec found no third-party page that names checkbowser.app or "Check Bowser", as on 15 Dec. The Links report, read later that day, bears that out (below): 17 links, 16 of them most likely the owner's own Reddit posts.
+  - **15 Dec recommendations:**
+
+    | # | Recommendation | Status, 22 Dec |
+    |---|---|---|
+    | 1 | Send the outreach | Sent by 22 Dec (owner); no replies yet. One follow-up in the week of 5 Jan |
+    | 2 | Cap the sitemap | Withdrawn 17 Dec |
+    | 3 | "Check Bowser" in every title | Not done: inner titles end "\| Bowser" |
+    | 4 | Link the Christmas page from the homepage | Not done; dropped, since Christmas is in three days and Google makes about 4 crawl requests a day |
+    | 5 | A named person on About | Still the owner's decision |
+    | 6 | `/petrol-price-history/` as the January link asset | Due now: 15 Dec said "after the update", and links are the lever left before January (the sitemaps are done). It can be built in a PR when the owner says go. |
+    | – | Submit the three child sitemaps (17 Dec) | Done 22 Dec (owner); Google downloaded all three within a second |
+    | – | Homepage doctype (a 15 Dec "small thing") | Still missing |
+
+  - **Owner's readings, 22 Dec** (Crawl stats export, Pages and Links report screenshots; sitemaps submitted, read back through the API):
+    - **Crawl stats, total requests per day** (Search Console's days; hosts: checkbowser.app 4,439, www 10):
+
+      | Days | Requests | Per day |
+      |---|---|---|
+      | 16 Nov | 3,038 | 3,038 |
+      | 17–20 Nov | 1,156 | 405, 291, 233, 227 |
+      | 21–22 Nov | 109 | 65, 44 |
+      | 23–30 Nov | 60 | 6, 11, 11, 20, 1, 3, 0, 8 |
+      | 1–7 Dec | 41 | 2, 18, 2, 3, 5, 5, 6 |
+      | 8–14 Dec | 30 | 10, 3, 2, 2, 3, 1, 9 |
+      | 15–20 Dec | 15 | 1, 1, 0, 3, 3, 7 |
+
+      - 16 Nov is the first day on the new domain, by Search Console's date (this doc dates the launch 17 Nov, Sydney).
+      - 4,449 requests in all, 4,194 (94%) of them in 16–20 Nov. 1–20 Dec: 86, about 4 a day. Average response 46–155 ms a day.
+      - Over the whole period (dominated by launch week, so not a picture of now): 98% OK (200), 1.3% not found, 0.8% 301, 0.07% server error; 97% HTML; purpose 62% discovery, 38% refresh; Googlebot smartphone 61%, "other agent type" 36%.
+      - **Reading:** the server isn't the limit (fast, almost all OK); Google's demand is. The export doesn't split December by file type or purpose. At about 4 requests a day, re-fetching the 1,773 declined pages would take more than a year, so recovery won't come page by page. Links are the main lever we control.
+    - **Pages report** (read 22 Dec): 691 indexed (695 on 16 Dec). Not indexed 1,823: 1,773 "Crawled – currently not indexed" (1,769 on 16 Dec); 46 noindex; 3 redirects; 1 not found; 0 "Discovered – currently not indexed". About the same: indexed has held near 700 since 24 Nov, with no visible effect of the update yet. The next refresh should show any late effect. A new chart marker ① sits at about 11 Dec; what it says is unknown.
+    - **Sitemaps:** the owner submitted all three child sitemaps at 01:07–01:08 UTC on 22 Dec. Google downloaded each within a second of its submission and listed 83, 501 and 2,351 URLs, 0 errors. That tells Google the URLs exist; it isn't a crawl (the API's "indexed 0" is a field Google no longer fills in; see 26 Nov). The index file still shows 1 Dec, as expected.
+      - **Expect next:** "Discovered – currently not indexed" should rise over a week or two, as Google lists URLs it now knows but hasn't fetched. If it grows while Crawl stats stays near 4 a day, crawl demand is the limit.
+    - **Links report:** 17 external links, all to the homepage, from 2 sites: reddit.com 16, ozbargain.com.au 1. Top linking text: "checkbowser app", "https checkbowser app". Internal links: 2,265 to the homepage.
+      - The Reddit links are most likely the owner's own posts, which 15 Dec already noted as nofollow. So this bears out 15 Dec: no news, roundup or government link yet.
+      - OzBargain links are user posts too and usually carry nofollow or ugc, so they pass little ranking credit.
+      - Owner to check which OzBargain page it is (Links → Top linking sites → More). If nobody on the team posted it, it's the first unprompted mention.
+    - **Outreach:** sent by 22 Dec (owner), no replies yet. The Links report lags by weeks, so it can't show coverage yet.
+  - **Decision:** no structural changes now. The 17 Dec "no hold" stands: a `noindex` still takes effect only when Google re-crawls. The measured crawl rate is new evidence, so set a trigger:
+    - **About 29 Dec:** read Crawl stats and the Pages report again. If crawl requests are 4 a day or fewer and "Discovered – currently not indexed" has passed 300, take the suburb sitemap out of the index file, so the sitemaps point Google at station pages first. Suburb pages stay up, linked and indexable. (501 suburb pages are listed now; 5 of the 502 listed on 17 Dec had ever been shown.)
+    - What can help before January: links (the outreach, then the history page). The sitemaps were a nudge, and they're done.
+  - **Next:**
+    1. About 29 Dec: the trigger above.
+    2. Week of 5 Jan: one polite follow-up to each outlet that hasn't replied (newsrooms are thin until then). Sooner only if a forecast Sydney price jump lands, with "it happened as forecast".
+    3. The owner checks which OzBargain page links to the site.
+    4. Owner's call: build `/petrol-price-history/` now, so the January follow-ups have something new.

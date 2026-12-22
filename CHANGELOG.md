@@ -2,6 +2,35 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — SEO weekly audit, 15–21 Dec, and the owner's Search Console readings (docs only)
+
+Google's December core update ran from 2 to 18 Dec, and the site hasn't recovered yet. Details are in `docs/SEO.md` (2026-12-22).
+- 15–21 Dec: 12 impressions and 0 clicks. 11 were on the homepage and 1 on its http address. The last click was 29 Nov.
+- None of the 16 URLs inspected on 22 Dec has been re-crawled after 9 Dec.
+- Google has pre-announced a January 2027 core update. That's the next likely re-assessment of the site.
+- **Owner's readings, same day:**
+  - **Crawl stats:** 4,449 Google crawl requests in all, 94% of them in 16–20 Nov; 86 in 1–20 Dec, about 4 a day.
+  - **Pages report:** 691 indexed (695 on 16 Dec), 1,773 crawled not indexed: about the same, with no visible effect of the update yet.
+  - **Links report:** 17 links, all to the homepage: reddit.com 16 (most likely the owner's own posts) and ozbargain.com.au 1. No news, roundup or government link yet, as 15 Dec found.
+  - **Sitemaps:** the three child sitemaps were submitted, and Google downloaded each within a second (2,935 URLs listed). That tells Google the URLs exist; it isn't a crawl.
+  - **Outreach:** sent, with no replies yet.
+- No structural changes. The next check is about 29 Dec: if crawl requests are 4 a day or fewer and "Discovered – currently not indexed" has passed 300, take the suburb sitemap out of the index file (the pages stay up and indexable). Outreach follow-ups go out in the week of 5 Jan.
+- **15 Dec recommendations:**
+  - 3 (titles) is not done.
+  - The homepage doctype is still missing.
+  - 4 (Christmas link) is dropped.
+  - 6 (`/petrol-price-history/`) is due now.
+- This corrects 15 Dec: the December update had started on 2 Dec.
+
+## 2026-12-17 — SEO: the regional station pages stay in search (docs only)
+
+The owner handed the hold decision to the SEO lead. Search Console data by page type (`docs/SEO.md`, 2026-12-17) settled it:
+- Station pages drew 63% of launch-week impressions.
+- Regional ones drew 31%, at the same average position as Sydney's (31 against 29).
+- Google hasn't re-crawled inner pages since late November, so a noindex would change nothing before the December update and would cost that search later.
+
+So there's no hold and no live change. The audit's recommendation 2 is withdrawn, and the stakeholder report is updated. The owner submits the three child sitemaps in Search Console. Suburb pages are the weakest group (5 of 502 ever shown), to look at after the update.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.
@@ -13,6 +42,19 @@ User feedback by email, 2026-12-17, from a visitor who came through Reddit: five
 - **QA fixes before pushing (two audits, web then app):** the web card switches once while typing "Canberra 2600" (it flipped back to Sydney's call three times on the way); the list count no longer adds Sydney's rise date outside Sydney; a No rush day no longer quotes a waiting saving (older than this round); "cheaper just outside" compares with old prices when only old rows are listed (web and app). **Station rows follow the card's verdict when no rise is due** (`build.py` `no_rise()`, tested): on 18 Dec diesel's card said "No rush · Prices may ease about 3c" while 213 of 263 Sydney diesel rows said "Wait"; now "Wait" only on a "Wait if you can" day, a 2–3c dip "may ease", and a slow creep under "Fill up this week" says "Fill this week" instead of "No rush · No rise expected". The widget and station page say "No jump expected in 14 days" rather than "No rise". Outside Sydney a rise alert isn't swallowed when the app is open (Today folds Sydney's call away, so it wasn't seen). The track record says "Sydney's" calls on the web card and, outside Sydney, on the app's tile. The Track screen's big hit rate wraps at large text.
 - **Decisions (UX/data, per the delegation rules; the owner can veto):** the default radius stays 5 km until two weeks of widen data, then web and app move together; no "cheapest nearby" on the outside-Sydney card (it would contradict the map's Cheapest bar); rise alerts keep sending outside Sydney, relabelled; live calls never lead the record on any surface.
 - **Tests:** `test_seo_pages.py`, `test_build.py`; app `track.test.ts`, `wider.test.ts`, `today-card.test.ts`, `ux.test.ts`, `widget-render.test.ts` (565 app tests, 86 pipeline tests locally). The dashboard was checked in headless Chrome at phone and desktop widths with the 17 Dec data; new app layouts were simulated in Yoga with `Errata.All`. Still needs a real phone: TalkBack, the widget, the alert text, large text.
+
+## 2026-12-16 — SEO audit follow-up: owner answers (docs only)
+
+- The owner confirmed the 8 Dec indexing request, so `docs/SEO.md` and `docs/HANDOFF.md` now say it plainly.
+- **Pages and Sitemaps reports, read from the owner's screenshots:**
+  - 695 indexed (about 2,400 before 24 Nov) and 1,769 crawled, not indexed. This corrects the 15 Dec "only the homepage is indexed", which held only for the 8 pages inspected.
+  - Google last read the sitemap index on 1 Dec and has read none of its three files.
+  - The sitemap now lists 2,926 URLs (1,485 regional station pages).
+  - Details are in `docs/SEO.md` (2026-12-16). The stakeholder report is corrected to match.
+- No outreach had gone out. A send-ready pack exists outside this repo, because it holds contacts and the pitch log:
+  - the news pitch, refreshed to 16 Dec (day 92, about 81%), with honest wording on the pending "fill up" calls;
+  - six app roundups and the API.NSW form;
+  - ten local papers, prices only.
 
 ## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
 
@@ -26,6 +68,24 @@ The owner asked for an ASO review of the app, its content and its Play listing, 
 - **Title decided (owner, 2026-12-16):** `Bowser: Fuel Prices & Forecast`. BRAND.md records it as the one exception to "no descriptor after the name"; the launcher label and the app stay `Bowser`.
 - **Not done:** Play's in-app review card (`expo-store-review` is native, so it waits for the next `version` bump; trigger rules in `docs/ASO.md` §5); the listing itself (Play Console, owner).
 - **Tests:** `share.test.ts` checks the savings share ends with the site's address.
+
+## 2026-12-15 — SEO audit: why search is still poor, and what moves it (branch `docs/seo-audit-2026-12-15`; docs only)
+
+Stakeholders asked why search and rankings are still poor. A fresh read of Search Console (performance and URL inspection), PostHog sessions, PageSpeed and the live pages is in `docs/SEO.md` (Search Console readings, 2026-12-15). The stakeholder report is a private artifact page.
+- **Findings:**
+  - 4 clicks since launch, and about 2 impressions a day in December.
+  - Of 8 key pages inspected, only the homepage is indexed. The forecast, price cycle, hub, Christmas, app comparison and a station page are "crawled, currently not indexed", and the two re-crawled on 8 Dec after the owner's indexing request were still declined. (16 Dec: site-wide, the Pages report shows 695 indexed; see below.)
+  - No branded query listed (Search Console hides rare queries), and no third-party mention found.
+  - Technical checks all pass: redirects, canonicals, robots, PageSpeed 98 and SEO 100, structured data.
+- **New:** the sitemap doubled from 1,236 to 2,535 URLs this week, as 1,152 station pages outside Sydney passed the 30-day rule. That raised the template-page count just before the December core update re-judges the site.
+- **Recommendations** (no live change made):
+  - send the drafted outreach now;
+  - hold regional station pages out of the sitemap until a week after the update (owner's OK);
+  - "Check Bowser" in every title;
+  - link the Christmas page from the homepage in December;
+  - a named person on About (owner);
+  - `/petrol-price-history/` for January.
+- `docs/HANDOFF.md` carries the owner decisions.
 
 ## 2026-12-15 — Design briefs: Android rules for the app, web rules for the site (branch `docs/impeccable-briefs`)
 
