@@ -21,3 +21,6 @@ sydney/store/
 sydney/archive/
 # installed tools (tools/ci is locked by its package-lock.json)
 node_modules/
+# local AI tooling: graphify's knowledge graph (regenerate with /graphify; it goes stale fast) and personal Claude settings
+graphify-out/
+.claude/settings.local.json
