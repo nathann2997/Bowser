@@ -217,12 +217,18 @@ def clean_suburbs(stations):
     odd = lambda s: bool(re.search(r"\d", s)) or s.strip().lower() in ("", "nsw", "act")
     known = sorted({re.sub(r"\s+", " ", s["s"]).strip() for s in stations if isinstance(s.get("s"), str) and not odd(s["s"])},
                    key=len, reverse=True)
+    # One pattern for every known name, compiled once: a pattern per name and odd station (over 1,000 names) overflowed
+    # re's cache and recompiled every time, about 2 s a Site. The leftmost match is the longest name the text ends with,
+    # and at one position the names are tried in `known` order, so it is the name the old loop over `known` found first;
+    # each name is its own group, so the name comes back as `known` spells it, not as the text does.
+    ends = re.compile(r"(?:^|\s)(?:" + "|".join(f"({re.escape(k)})" for k in known) + r")$", re.I) if known else None
     out = {}
     for s in stations:
         raw = re.sub(r"\s+", " ", str(s.get("s") or "")).strip(); pc = s.get("pc")
         if not isinstance(pc, int) or not 1000 <= pc <= 9999: out[s.get("id")] = None; continue
         if odd(raw):
-            raw = next((k for k in known if re.search(r"(^|\s)" + re.escape(k) + r"$", raw, flags=re.I)), "")
+            m = ends.search(raw) if ends else None
+            raw = known[m.lastindex - 1] if m else ""
         out[s.get("id")] = (raw, pc) if raw else None
     return out
 

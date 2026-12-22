@@ -826,6 +826,28 @@ class Pieces(unittest.TestCase):
             self.assertEqual(os.listdir(out), [])
 
 
+class Speed(unittest.TestCase):
+    """The build's two hot spots, rewritten for speed (2026-12-22): the same answers as the plain loops they replaced."""
+
+    def test_an_address_in_the_suburb_field_becomes_the_longest_known_suburb(self):
+        st = lambda i, sub, pc=2150: {"id": str(i), "s": sub, "pc": pc}
+        rows = [st(1, "Park"), st(2, "Harris Park"), st(3, "HARRIS PARK"), st(4, "12 Station Street  harris park"),
+                st(5, "Nsw 2372 Tenterfield", 2372), st(6, "Tenterfield", 2372), st(7, "1190 Miami Street Glenwood"), st(8, "Postcode 2143", 2143),
+                st(9, "99 Parkview"), st(10, "Harris Park", 99)]
+        known = sorted({r["s"] for r in rows if not re.search(r"\d", r["s"])}, key=len, reverse=True)
+        def plain(raw):   # the loop it replaced: the first name in `known` (longest first) that the text ends with
+            raw = re.sub(r"\s+", " ", raw).strip()
+            return next((k for k in known if re.search(r"(^|\s)" + re.escape(k) + r"$", raw, flags=re.I)), "")
+        got = sp.clean_suburbs(rows)
+        self.assertEqual(got["4"], (plain("12 Station Street  harris park"), 2150))
+        self.assertIn(got["4"][0], ("Harris Park", "HARRIS PARK"))   # the longest name (not "Park"), spelt as `known` has it
+        self.assertEqual(got["5"], ("Tenterfield", 2372))
+        self.assertIsNone(got["7"]); self.assertIsNone(got["8"])      # no known suburb ends it
+        self.assertIsNone(got["9"])                                    # "Parkview" doesn't end with a whole name
+        self.assertIsNone(got["10"])                                   # no usable postcode
+        self.assertEqual(sp.clean_suburbs([st(1, "12 Some Road")]), {"1": None})   # no known names at all
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 def source(name):
     with open(os.path.join(HERE, name), encoding="utf-8") as fh: return fh.read()
