@@ -26,6 +26,9 @@ os.makedirs(INBOX, exist_ok=True)
 SYD = ZoneInfo("Australia/Sydney")
 TODAY = dt.datetime.now(SYD).strftime("%Y%m%d")       # runners are UTC; the snapshot is filed under the Sydney date
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
+# EIA refuses that browser string (HTTP 403 on every EIA download since the 19 Dec 2026 08:04 Sydney run, which froze
+# Brent at the 17 Dec close) but serves a plain, honest one, so EIA gets this; the other sites keep UA
+EIA_UA = {"User-Agent": "Bowser/1.0 (+https://checkbowser.app)"}
 from fuels import FUELS, STATION_FUELS
 is_syd = lambda pc: (2000 <= pc <= 2234) or (2555 <= pc <= 2574) or (2740 <= pc <= 2786)
 log, failed = [], []
@@ -120,7 +123,7 @@ def rba_usd(t):
 
 def pull_macro():
     import pandas as pd
-    b = pd.read_excel(io.BytesIO(get(EIA_BRENT, headers=UA).content), sheet_name="Data 1", header=2)
+    b = pd.read_excel(io.BytesIO(get(EIA_BRENT, headers=EIA_UA).content), sheet_name="Data 1", header=2)
     brent = pd.Series(pd.to_numeric(b.iloc[:, 1], errors="coerce").values, index=pd.to_datetime(b.iloc[:, 0], errors="coerce")).dropna()
     parts = []
     for url in RBA_FX:
@@ -133,7 +136,7 @@ def pull_macro():
     # Best effort: without it model.py's diesel crack features go blank and diesel falls back to the other features
     ulsd, note = None, ""
     try:
-        u = pd.read_excel(io.BytesIO(get(EIA_ULSD, headers=UA).content), sheet_name="Data 1", header=2)
+        u = pd.read_excel(io.BytesIO(get(EIA_ULSD, headers=EIA_UA).content), sheet_name="Data 1", header=2)
         ulsd = pd.Series(pd.to_numeric(u.iloc[:, 1], errors="coerce").values, index=pd.to_datetime(u.iloc[:, 0], errors="coerce")).dropna()
         ulsd = ulsd[~ulsd.index.duplicated(keep="last")]
         if not 0.5 < ulsd.iloc[-1] < 15: raise RuntimeError(f"implausible {ulsd.iloc[-1]}")
@@ -221,7 +224,7 @@ def recent(day):
 
 def pull_eia_daily():
     import eia_daily
-    r = get(EIA_PAGE, headers=UA); r.raise_for_status()
+    r = get(EIA_PAGE, headers=EIA_UA); r.raise_for_status()
     day, v = eia_daily.parse_eia_daily(r.text)
     if not recent(day): raise RuntimeError(f"EIA daily page shows {day}: not a recent weekday")
     with open(f"{INBOX}/eia_daily_page.csv", "w") as fh:
