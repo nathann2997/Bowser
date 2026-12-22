@@ -845,10 +845,10 @@ function stationItem(s, med, tone, where = "list"){
   const quiet = echoesSydney(s.adv[0], tone);
   const chips = (quiet ? "" : `<span class="badge t-${ADVICE_TONE[s.adv[0]] || "calm"}">${esc(s.adv[1])}</span>`) + (stale ? `<span class="small up">${updatedText(s.age)}</span>` : held(s, s.age) ? `<span class="small">${sinceText(s.age)}</span>` : "");
   return `<details class="st${pinned ? " is-pinned" : ""}" id="st-${where}-${+s.i}" data-i="${+s.i}"><summary aria-label="${esc(rowLabel(name, pinned, s))}">
-    <div class="st-main"><div class="st-name"><span>${esc(name)}</span>${PIN_SVG}</div>
-      <div class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}</div>
-      ${chips ? `<div class="st-chips">${chips}</div>` : ""}</div>
-    <div class="st-price"><div class="bignum">${s.price.toFixed(1)}</div>${gap == null ? "" : `<div class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}">${gapTxt}</div>`}</div>
+    <span class="st-main"><span class="st-name"><span>${esc(name)}</span>${PIN_SVG}</span>
+      <span class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}</span>
+      ${chips ? `<span class="st-chips">${chips}</span>` : ""}</span>
+    <span class="st-price"><span class="bignum">${s.price.toFixed(1)}</span>${gap == null ? "" : `<span class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}">${gapTxt}</span>`}</span>
   </summary><div class="st-more"><p>${esc(s.adv[2])}</p><div class="small">${[ageText(s, s.age) + (stale ? " · check before driving" : ""), `${esc(s.s)} ${esc(s.pc)}`].filter(Boolean).join(" · ")}</div>
     <div class="st-actions">${pinBtn(s.i, name, pinned)}
       ${MAP_OK ? `<button type="button" class="link" data-showmap="${+s.i}">Show on map</button>` : ""}
@@ -929,7 +929,7 @@ function renderPins(){
     const i = KEY_I.get(k);
     if (i == null) {   // gone from today's data (closed, renamed or not reporting): still listed so it can be unpinned
       const nm = stationName(k.split("|")[0]);
-      return `<details class="st missing is-pinned"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">Not in today’s prices</div></div></summary><div class="st-more"><div class="st-actions"><button type="button" class="chip" data-unpin="${n}" aria-label="Unpin ${esc(nm)}">Unpin</button></div></div></details>`;
+      return `<details class="st missing is-pinned"><summary><span class="st-main"><span class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</span><span class="small st-sub">Not in today’s prices</span></span></summary><div class="st-more"><div class="st-actions"><button type="button" class="chip" data-unpin="${n}" aria-label="Unpin ${esc(nm)}">Unpin</button></div></div></details>`;
     }
     const s = D.stations[i], p = s.p[f], nm = stationName(s.n);
     if (!p || p[0] == null) {
@@ -937,7 +937,7 @@ function renderPins(){
       const o = otherDiesel(s, f);
       const why = o ? `Sells ${o === "PDL" ? "premium diesel, not regular" : "regular diesel, not premium"}` : `No ${esc(shortFuel(f))} here`;
       const sw = o ? `<button type="button" class="chip" data-setfuel="${o}">Show ${o === "PDL" ? "premium" : "regular"} diesel</button>` : "";
-      return `<details class="st missing is-pinned" data-i="${i}"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">${why}</div></div></summary><div class="st-more"><div class="st-actions">${sw}${pinBtn(i, nm, true)}</div></div></details>`;
+      return `<details class="st missing is-pinned" data-i="${i}"><summary><span class="st-main"><span class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</span><span class="small st-sub">${why}</span></span></summary><div class="st-more"><div class="st-actions">${sw}${pinBtn(i, nm, true)}</div></div></details>`;
     }
     return stationItem({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null}, med, tone, "pin");
   });

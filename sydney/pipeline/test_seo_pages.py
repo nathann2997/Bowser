@@ -887,6 +887,13 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn('behavior:"smooth"', t)
         self.assertIn('matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"', t)
 
+    def test_station_rows_keep_to_what_a_summary_may_hold(self):
+        # <summary> holds phrasing content (and headings), so a station row's name, details and price are spans laid out
+        # by flex, not divs: the same boxes, valid markup (the list row, a pinned station missing today or without the fuel)
+        rows = re.findall(r'<details class="st[^"]*"[^>]*><summary[^>]*>(.*?)</summary>', source("template.html"), re.S)
+        self.assertEqual(len(rows), 3)
+        for r in rows: self.assertNotIn("<div", r); self.assertIn('class="st-main"', r)
+
 
 if __name__ == "__main__":
     unittest.main()
