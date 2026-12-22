@@ -86,5 +86,65 @@ class NoRiseAdvice(unittest.TestCase):
         self.assertIn('return no_rise(f, float(r["d3"]), float(d[7]))', src[src.index("def advise("):])
 
 
+class RiseDay(unittest.TestCase):
+    """market()'s rise day J, ported to riseDay() in template.html and app/src/lib/outlook.ts. These are the cases
+    app/src/lib/__tests__/lib.test.ts pins for riseDay ("build.py market() parity"), so the three can't drift apart."""
+    def J(self, p_jump7, d1, d3, d7, d14):
+        with open(os.path.join(HERE, "build.py"), encoding="utf-8") as fh: tree = ast.parse(fh.read())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "market")
+        import numpy as np
+        ns = {"np": np, "LIVE": {"U91": dict(p_jump7=p_jump7, d1=d1, d3=d3, d7=d7, d14=d14)}}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), "build.py", "exec"), ns)
+        return ns["market"]("U91")[2]
+
+    def test_the_app_s_cases(self):
+        self.assertEqual(self.J(0.6, 0, 0, 2.5, 13), 3)        # daily hazard 12.3%: cumulative risk passes 25% on day 3
+        self.assertEqual(self.J(0.01, 0, 0, 3, 10), 9)         # low jump risk: the path reaches +5c on day 9
+        self.assertIsNone(self.J(0.01, 0, -1, -2, -3))
+
+    def test_whichever_comes_first(self):
+        self.assertEqual(self.J(0.6, 6, 6, 6, 6), 1)           # the path is 5c+ up tomorrow, before the hazard's day 3
+        self.assertEqual(self.J(0.14, 0, 0, 0, 0), 14)         # a date from about 0.134 up
+        self.assertIsNone(self.J(0.13, 0, 0, 0, 0))
+        self.assertIsNone(self.J(0.12, 0, 0, 0, 0))            # jump_floor's cap: the floor alone never sets a date
+
+
+class VerdictRule(unittest.TestCase):
+    """verdict() lives in template.html and export_api.py ("change both together"), with copies in experiment.py and
+    shadow_score.py. All four give the same call on every threshold edge."""
+    GRID = [(d3, d7, pj) for d3 in (-1.6, -1.5, -1.4, 0, 1.4, 1.5, 1.6) for d7 in (-3.1, -3, -2.9, 0, 1.9, 2, 2.1)
+            for pj in (0, 0.34, 0.35, 0.49, 0.5)]
+
+    def py(self, file):
+        with open(os.path.join(HERE, file), encoding="utf-8") as fh: tree = ast.parse(fh.read())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "verdict")
+        ns = {}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), file, "exec"), ns)
+        return ns["verdict"]
+
+    def js(self):
+        """template.html's verdict() read as data: each `if (cond) return {cls, head}` line, then the last return"""
+        import re
+        with open(os.path.join(HERE, "template.html"), encoding="utf-8") as fh: src = fh.read()
+        body = re.search(r"function verdict\(r\)\{(.*?)\n\}", src, re.S).group(1)
+        rules = [(re.sub(r"r\.(\w+)", r'r["\1"]', c).replace("||", " or ").replace("&&", " and "), cls, head)
+                 for c, cls, head in re.findall(r'if \((.*?)\) return \{cls:"(\w+)", head:"([^"]+)"\};', body)]
+        last = re.search(r'\n\s*return \{cls:"(\w+)", head:"([^"]+)"\};\s*$', body)
+        self.assertTrue(rules and last, "verdict() in template.html changed shape: update this test with it")
+        def verdict(r):
+            for cond, cls, head in rules:
+                if eval(cond, {}, {"r": r}): return {"cls": cls, "head": head}
+            return {"cls": last.group(1), "head": last.group(2)}
+        return verdict
+
+    def test_all_copies_agree(self):
+        web, api, exp, shadow = self.js(), self.py("export_api.py"), self.py("experiment.py"), self.py("shadow_score.py")
+        for d3, d7, pj in self.GRID:
+            r = {"d3": d3, "d7": d7, "p_jump7": pj}
+            self.assertEqual(api(r), web(r), r)
+            self.assertEqual(exp(r), web(r), r)
+            self.assertEqual(shadow(d3, d7, pj), web(r)["cls"], r)
+
+
 if __name__ == "__main__":
     unittest.main()
