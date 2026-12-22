@@ -61,6 +61,16 @@ describe('rise alerts', () => {
     expect(at(alertPlan(RISING, ASOF, new Date(2026, 9, 21, 21, 0)))).toEqual([22, 7, 30]);
     expect(alertPlan(RISING, ASOF, new Date(2026, 9, 21, 9))!.title).toBe('Fill up before Sat 24 Oct');
   });
+  it('waits for 7:30 the next morning across a daylight saving change and a month or year end', () => {
+    // Sydney's clocks go back on Sun 4 Apr 2027 and forward on Sun 4 Oct 2026: 24 h after Saturday's 7:30 was 6:30
+    // (quiet hours) or 8:30. Run with TZ=Australia/Sydney to see the change; in UTC (CI) it holds either way.
+    for (const night of [new Date(2027, 3, 3, 21, 0), new Date(2026, 9, 3, 21, 0), new Date(2026, 9, 31, 21, 0), new Date(2026, 11, 31, 21, 0)]) {
+      const p = alertPlan(RISING, ASOF, night)!;
+      const next = new Date(night.getFullYear(), night.getMonth(), night.getDate() + 1);
+      expect([p.at.getFullYear(), p.at.getMonth(), p.at.getDate(), p.at.getHours(), p.at.getMinutes()])
+        .toEqual([next.getFullYear(), next.getMonth(), next.getDate(), 7, 30]);
+    }
+  });
 
   beforeEach(() => {
     mockStore.clear();
