@@ -684,16 +684,48 @@ class Site:
         return (f"The {where} median for {NAME[f]} is {c1(r['now'])}c/L and Bowser expects it {move} in a week "
                 f"(likely range {lo:.0f}c to {hi:.0f}c).")
 
-    def tested(self, f):
-        """The replayed record for fuel f as the app shows it (app/src/lib/track.ts tested()): the last year of the replay
-        when it holds 300+ days, else the whole replay. (period, % right, % right for the best fixed rule and its call,
-        c/L saved a call against filling up the day you check, or None), or None."""
+    # Every page quotes the call's record in one order (user feedback by email, 2026-12-17: the accuracy page opened on the
+    # six-year 82% while the dashboard said 68%, which read as cherry-picking): the replay window the dashboard card and the
+    # app lead with, against always giving the same call; then the live calls; the replay since 2021 only after both,
+    # labelled. Every replayed figure says it is a replay: only the live calls were made at the time.
+    def replay(self, f):
+        """(lead, whole): the replayed record for fuel f, or (None, None). lead is the window quoted first, as the app's
+        tested() (app/src/lib/track.ts) and the dashboard card (template.html renderTrack): the last year of the replay when
+        it holds 300+ days, else the whole replay. whole is the replay since 2021 (the same dict when it leads)."""
         r = (self.track.get("replay") or {}).get(f) if isinstance(self.track.get("replay"), dict) else None
         ok = lambda d: (isinstance(d, dict) and all(num(d.get(k)) and math.isfinite(d[k]) for k in ("n", "right")) and 0 <= d["right"] <= d["n"]
                         and d["n"] > 0)
-        if not ok(r) or not (isodate(r.get("from")) and isodate(r.get("to"))): return None
+        if not ok(r) or not (isodate(r.get("from")) and isodate(r.get("to"))): return None, None
         rc = r.get("recent")
-        lead = rc if ok(rc) and rc["n"] >= 300 and isodate(rc.get("to")) else r
+        return (rc if ok(rc) and rc["n"] >= 300 and isodate(rc.get("to")) else r), r
+
+    def live_rec(self, f):
+        """The live calls for fuel f (track.json live): the tally once one is scored, else None."""
+        lv = (self.track.get("live") or {}).get(f) if isinstance(self.track.get("live"), dict) else None
+        ok = (isinstance(lv, dict) and all(num(lv.get(k)) and math.isfinite(lv[k]) and lv[k] >= 0 for k in ("n", "right", "close", "wrong"))
+              and lv["n"] > 0 and isodate(lv.get("since")))
+        return lv if ok else None
+
+    @staticmethod
+    def vs_habit(t):
+        """', against 50% for always saying “wait”' for a replay tally with a base rule, else ''."""
+        b = t.get("base") if isinstance(t.get("base"), dict) else {}
+        word = {"up": "fill now", "down": "wait", "flat": "no rush"}.get(b.get("cls"))
+        return f", against {pct0(b['right'] / t['n'])} for always saying “{word}”" if word and num(b.get("right")) and 0 <= b["right"] <= t["n"] else ""
+
+    @staticmethod
+    def span(t, whole):
+        """A replay window as it reads after "Replayed": "over the year to 19 Nov 2026", or for the whole replay
+        "on every day from 1 Jan 2021 to 19 Nov 2026"."""
+        return (f"over the year to {short_date(t['to'])} {t['to'][:4]}" if t is not whole else
+                f"on every day from {short_date(whole['from'])} {whole['from'][:4]} to {short_date(whole['to'])} {whole['to'][:4]}")
+
+    def tested(self, f):
+        """The replayed record for fuel f as the app shows it (replay(): its last year when it holds 300+ days, else all of
+        it). (period, % right, % right for the best fixed rule and its call, c/L saved a call against filling up the day
+        you check, or None), or None."""
+        lead, r = self.replay(f)
+        if lead is None: return None
         try:
             period = (f"the year to {short_date(lead['to'])}" if lead is not r else
                       f"{r['from'][:4]}–{r['to'][:4]} prices")
@@ -705,7 +737,8 @@ class Site:
                 sv if num(sv) and math.isfinite(sv) else None)
 
     def proof(self, f, up):
-        """One line of evidence beside a call: what following it saved and how often it was right, tested; '' without a record."""
+        """One line of evidence beside a call: what following it saved and how often it was right, replayed, then the live
+        calls; '' without a replay."""
         x = self.tested(f)
         if not x: return ""
         period, pct, base, word, save = x
@@ -713,8 +746,10 @@ class Site:
         tank = TANK * save / 100 if save is not None else 0
         money = (f"on average, following it would have {'saved' if tank > 0 else 'cost'} about ${abs(tank):.2f} a {TANK} L tank against filling up the day you check, and it was "
                  if abs(tank) >= 0.5 else "")
-        txt = (f"Bowser’s Sydney {NAME[f]} call, tested on {period}: " + money
-               + f"right on {pct0(pct)} of days" + (f" (always “{word}”: {pct0(base)})" if base is not None else "") + ".")
+        lv = self.live_rec(f)
+        txt = (f"Bowser’s Sydney {NAME[f]} call, replayed over {period}: " + money
+               + f"right on {pct0(pct)} of days" + (f" (always “{word}”: {pct0(base)})" if base is not None else "") + "."
+               + (f" Live since {short_date(lv['since'])}: {lv['right']} of {lv['n']} right." if lv else ""))
         return esc(txt) + (f' <a href="{up}fuel-price-forecast/accuracy/">How it’s scored</a>' if self.has_acc else "")
 
     def verdict_card(self, f, up=None):
@@ -1590,16 +1625,13 @@ class Site:
             if num(S.get("shop_around")):
                 body.append(f'<p class="small">Picking the station often saves more than picking the day: the cheapest tenth of Sydney stations are typically {S["shop_around"]:.0f}c under the median, '
                             f'about ${TANK * S["shop_around"] / 100:.2f} on a {TANK} L tank. <a href="{up}fuel-prices/">Find them by suburb</a>.</p>')
-        tr = (self.track.get("replay") or {}).get("U91") or {}; lv = (self.track.get("live") or {}).get("U91") or {}
-        ok = lambda d, *ks: isinstance(d, dict) and all(num(d.get(k)) for k in ("n", "right", "close", "wrong")) and all(isinstance(d.get(k), str) for k in ks)
-        if not ok(tr, "from", "to") or not (isodate(tr["from"]) and isodate(tr["to"])): tr = {}
-        if not ok(lv, "since") or not isodate(lv["since"]): lv = {}
+        yr, tr = self.replay("U91"); lv = self.live_rec("U91")   # the record in the order every page quotes it (replay())
         body.append("<h2>How accurate is the forecast?</h2>")
-        if tr.get("n"):
-            body.append(f"<p>Replayed over every day from {esc(short_date(tr['from']))} {tr['from'][:4]} to {esc(short_date(tr['to']))} {tr['to'][:4]}, using only the data available "
-                        f"on each day, Bowser’s fill-or-wait call for Unleaded 91 was right <b>{tr['right'] / tr['n']:.0%}</b> of the time ({tr['right']:,} of {tr['n']:,} calls), "
-                        f"close on {tr['close'] / tr['n']:.0%} and wrong on {tr['wrong'] / tr['n']:.0%}."
-                        + (f" Since the calls went live on {esc(short_date(lv['since']))}, {lv['right']} of {lv['n']} scored calls were right and {lv['wrong']} wrong." if lv.get("n") else "") + "</p>")
+        if yr:
+            body.append(f"<p>Replayed {esc(self.span(yr, tr))}, using only the data available on each day, Bowser’s fill-or-wait call for Unleaded 91 was right "
+                        f"<b>{pct0(yr['right'] / yr['n'])}</b> of the time ({yr['right']:,} of {yr['n']:,} days){esc(self.vs_habit(yr))}."
+                        + (f" Since the calls went live on {esc(short_date(lv['since']))}, {lv['right']} of {lv['n']} scored calls were right, {lv['close']} close and {lv['wrong']} wrong." if lv else "")
+                        + (f" Replayed on every day since {tr['from'][:4]}, it was right {pct0(tr['right'] / tr['n'])}{esc(self.vs_habit(tr))}." if yr is not tr else "") + "</p>")
         body += ["<p>The forecast is tested the hard way: each month since January 2021 was forecast using only the data before it, including the 2022 and 2026 oil shocks. "
                  + (f'See <a href="{up}fuel-price-forecast/accuracy/">the full track record</a>, year by year and against the simplest guess, or the call-by-call record on the '
                     f'<a href="{up}" data-cta="forecast-track">dashboard</a>.</p>' if self.has_acc else
@@ -1650,11 +1682,13 @@ class Site:
             qa.append(("When will petrol go down in Sydney?", down))
         cs = self.cycle_status()
         if cs: qa.append(("Is the Sydney petrol price cycle still running?", cs))
-        if tr.get("n"):
-            base = tr.get("base") if isinstance(tr.get("base"), dict) else {}
+        if yr:
             qa.append(("How accurate is Bowser’s fuel price forecast?",
-                       f"Replayed on every day from {tr['from'][:4]} to {tr['to'][:4]} using only the data available at the time, the fill-or-wait call for Unleaded 91 was right {tr['right'] / tr['n']:.0%} of the time"
-                       + (f", against {base['right'] / tr['n']:.0%} for always giving the same call" if num(base.get("right")) else "") + ". Every live call is scored a week later, in public."))
+                       f"Replayed {self.span(yr, tr)} using only the data available at the time, the fill-or-wait call for Unleaded 91 was right {pct0(yr['right'] / yr['n'])} of the time"
+                       + self.vs_habit(yr) + "."
+                       + (f" Live since {short_date(lv['since'])} {lv['since'][:4]}: {lv['right']} of {lv['n']} calls right, {lv['close']} close and {lv['wrong']} wrong." if lv else "")
+                       + (f" Replayed on every day since {tr['from'][:4]}, it was right {pct0(tr['right'] / tr['n'])}." if yr is not tr else "")
+                       + " Every live call is scored a week later, in public."))
         fq, fq_ld = self.faq(qa); body += [fq, self.sources_p()]
         # "this week" and "tomorrow" are what people type (autocomplete, Nov 2026); "should you fill up today" stays the dashboard's
         t = "Will petrol go up this week? Sydney fuel price forecast | Bowser"
@@ -1968,7 +2002,7 @@ class Site:
                 '<div class="scroll"><table><thead><tr><th>Week of</th><th class="n">Price then</th><th class="n">Expected in 7 days</th><th class="n">Actual</th><th>Call</th><th>Result</th></tr></thead><tbody>'
                 + "".join(row(w) for w in reversed(ws)) + "</tbody></table></div>",
                 f'<p>See <a href="{up}fuel-price-forecast/">this week’s forecast</a>'
-                + (f' and <a href="{up}fuel-price-forecast/accuracy/">the full track record</a>, replayed back to 2021' if self.has_acc else "") + ".</p>", self.sources_p()]
+                + (f' and <a href="{up}fuel-price-forecast/accuracy/">the full track record</a>: the live calls and the replay back to 2021' if self.has_acc else "") + ".</p>", self.sources_p()]
         d = "Every weekly Sydney fuel price outlook Bowser has saved, and how each turned out: the forecast against the price, and the fill-or-wait call."
         done = [w for w in ws if w.get("done")]
         lastmod = max((w.get("scored") or w["asof"]) for w in ws)
@@ -1983,52 +2017,80 @@ class Site:
                 "publisher": {"@type": "Organization", "name": "Bowser", "url": self.site + "/"}}
 
     def accuracy(self):
-        """The forecast's track record: the replayed and live fill-or-wait calls (track.json) and the price forecast's error
-        against assuming no change (forecast.json bt, the walk-forward backtest). Nobody else publishes theirs."""
+        """The forecast's track record, in the order every page quotes it (replay()): the fill-or-wait call replayed over the
+        past year against always giving the same call, the live calls, then the replay since 2021, labelled (track.json);
+        then the price forecast's error against assuming no change (forecast.json bt, the walk-forward backtest). Nobody
+        else publishes theirs."""
         up = "../../"; path = "fuel-price-forecast/accuracy/"
-        tr = (self.track.get("replay") or {}).get("U91") or {}; lv = (self.track.get("live") or {}).get("U91") or {}
+        top, tr = self.replay("U91"); lv = self.live_rec("U91"); tr = tr or {}
         sm = self.bt.get("summary") if isinstance(self.bt.get("summary"), dict) else {}; prod = self.bt.get("prod")
         ent = lambda f, h: e if isinstance(e := sm.get(f"{f}|{h}"), dict) else {}
         err = lambda f, h: (ent(f, h).get(prod) if isinstance(prod, str) else None, ent(f, h).get("naive"))
         counts = lambda d: isinstance(d, dict) and all(num(d.get(k)) for k in ("n", "right", "close", "wrong")) and d["n"] > 0
-        if not (counts(tr) and isodate(tr.get("from")) and isodate(tr.get("to"))): tr = {}
         CALL = {"up": "fill now", "down": "wait", "flat": "no rush"}
-        pct = lambda a, n: f"{a / n:.0%}" if n else "–"
+        pct = lambda a, n: pct0(a / n) if n else "–"   # as the dashboard card's Math.round, so the two never differ by a point
         m7, n7 = err("U91", 7)
+
+        def saved(t):
+            """What following the call saved (or cost) against filling up that day; '' under 50c a tank, as proof()."""
+            s = t.get("save")
+            if not (num(s) and math.isfinite(s) and abs(TANK * s / 100) >= 0.5): return ""
+            return (f" Following it would have {'saved' if s > 0 else 'cost'} about {abs(s):.1f}c a litre each time you checked, "
+                    f"${TANK * abs(s) / 100:.2f} on a {TANK} L tank, against filling up that day.")
+
+        def table(t, cell, unit="Days"):
+            """Right, close and wrong for each call and for all calls; '' without the counts per call."""
+            by = t.get("by") if isinstance(t.get("by"), dict) else {}
+            rows = [(CALL[c].capitalize(), b) for c in ("up", "down", "flat") if counts(b := by.get(c))]
+            if not rows or not counts(t): return ""
+            row = lambda name, b: (f'<tr><td>{name}</td><td class="n">{b["n"]:,}</td>' + "".join(f'<td class="n">{cell(b[k], b["n"])}</td>' for k in ("right", "close", "wrong")) + "</tr>")
+            return (f'<div class="scroll"><table><thead><tr><th>Call</th><th class="n">{unit}</th><th class="n">Right</th><th class="n">Close</th><th class="n">Wrong</th></tr></thead><tbody>'
+                    + "".join(row(esc(nm), b) for nm, b in rows) + row("<b>All calls</b>", t) + "</tbody></table></div>")
+
+        live_s = (f"Live calls, made each morning since {esc(short_date(lv['since']))} {lv['since'][:4]} and never revised: <b>{lv['right']} of {lv['n']}</b> scored so far were right, "
+                  f"{lv['close']} close and {lv['wrong']} wrong.") if lv else ""
         lead = []
-        if tr.get("n"):
-            base = tr.get("base") if isinstance(tr.get("base"), dict) else {}
-            lead.append(f"Replayed on {tr['n']:,} days from {esc(short_date(tr['from']))} {tr['from'][:4]} to {esc(short_date(tr['to']))} {tr['to'][:4]}, using only what was known on each day, "
-                        f"Bowser’s fill-or-wait call for Sydney Unleaded 91 was right <b>{pct(tr['right'], tr['n'])}</b> of the time."
-                        + (f" The best rule that ignores the forecast, always saying “{CALL.get(base.get('cls'), base.get('cls'))}”, was right on {pct(base['right'], tr['n'])}." if num(base.get("right")) else "")
-                        + (f" On average, following the call would have saved about {tr['save']:.1f}c a litre each time you checked, ${TANK * tr['save'] / 100:.2f} on a {TANK} L tank, against filling up that day." if num(tr.get("save")) and math.isfinite(tr["save"]) and tr["save"] > 0 else ""))
-        if num(m7) and num(n7):
-            lead.append(f"Its 7-day price forecast was off by <b>{m7:.1f}c</b> a litre on average, against {n7:.1f}c for assuming today’s price holds.")
+        if top:
+            lead.append(f"Replayed {esc(self.span(top, tr))}, using only what was known on each day, Bowser’s fill-or-wait call for Sydney Unleaded 91 was right "
+                        f"<b>{pct(top['right'], top['n'])}</b> of the time{esc(self.vs_habit(top))}." + saved(top))
+        if live_s: lead.append(live_s)
+        if not lead and num(m7) and num(n7):
+            lead.append(f"Tested on every day since January 2021, its 7-day price forecast was off by <b>{m7:.1f}c</b> a litre on average, against {n7:.1f}c for assuming today’s price holds.")
         body = ["<h1>How accurate is Bowser’s fuel price forecast?</h1>",
                 f'<p class="lead">{" ".join(lead) or "Every call Bowser makes is scored a week later, in public."}</p>',
-                f'<p class="small">Updated {esc(self.day)}. Figures are for Sydney medians; Bowser’s forecast covers Sydney only.</p>']
-        if tr.get("n"):
-            by = tr.get("by") or {}
+                f'<p class="small">Updated {esc(self.day)}. '
+                + ("Replayed figures are a backtest: what Bowser would have said on each past day, using only the data from before it. Live calls are the ones it actually made. " if top else "")
+                + "Figures are for Sydney medians; Bowser’s forecast covers Sydney only.</p>"]
+        if top:
             body += ["<h2>The fill-or-wait call</h2>",
                      "<p>Each day Bowser says fill now, wait, or no rush. A week later the call is scored against what the Sydney median actually did over that week: "
                      "<b>fill now</b> is right if prices rose by 1c or more, <b>wait</b> is right if they fell by 1c or more, and <b>no rush</b> is right if they moved less than 3c. "
-                     "Anything in between counts as close, and a no-rush call is wrong only if prices moved 5c or more.</p>",
-                     '<div class="scroll"><table><thead><tr><th>Call</th><th class="n">Days</th><th class="n">Right</th><th class="n">Close</th><th class="n">Wrong</th></tr></thead><tbody>'
-                     + "".join(f'<tr><td>{esc(CALL[c].capitalize())}</td><td class="n">{b["n"]:,}</td><td class="n">{pct(b["right"], b["n"])}</td><td class="n">{pct(b["close"], b["n"])}</td><td class="n">{pct(b["wrong"], b["n"])}</td></tr>'
-                               for c in ("up", "down", "flat") if counts(b := by.get(c)))
-                     + f'<tr><td><b>All calls</b></td><td class="n">{tr["n"]:,}</td><td class="n">{pct(tr["right"], tr["n"])}</td><td class="n">{pct(tr["close"], tr["n"])}</td><td class="n">{pct(tr["wrong"], tr["n"])}</td></tr>'
-                     + "</tbody></table></div>"]
-            rc = tr.get("recent") or {}
-            if counts(rc) and isodate(rc.get("from")) and isodate(rc.get("to")):
-                rb = rc.get("base") if isinstance(rc.get("base"), dict) else {}
-                harder = rc["right"] / rc["n"] < tr["right"] / tr["n"] - 0.03
-                body.append(f"<p>Over the last 12 months of the replay ({esc(short_date(rc['from']))} {rc['from'][:4]} to {esc(short_date(rc['to']))} {rc['to'][:4]}) "
-                            + ("the going was harder: " if harder else "the call held up: ") + f"right on <b>{pct(rc['right'], rc['n'])}</b> of {rc['n']} days"
-                            + (f", against {pct(rb['right'], rc['n'])} for always saying “{CALL.get(rb.get('cls'), rb.get('cls'))}”" if num(rb.get("right")) else "") + ".</p>")
-            if counts(lv) and isodate(lv.get("since")):
-                body.append(f"<p>Live calls, made each morning since {esc(short_date(lv['since']))} and never revised: {lv['right']} of {lv['n']} scored so far were right, {lv['close']} close and {lv['wrong']} wrong. "
-                            f'Every one is listed on the <a href="{up}" data-cta="accuracy-track">dashboard</a>.</p>')
-        if tr.get("n"):
+                     "Anything in between counts as close, and a no-rush call is wrong only if prices moved 5c or more.</p>"]
+            if tb := table(top, pct): body += [f"<p>Replayed {esc(self.span(top, tr))}, call by call:</p>", tb]
+        if lv:
+            by = lv.get("by") if isinstance(lv.get("by"), dict) else {}
+            most = max(("up", "down", "flat"), key=lambda c: by[c]["n"] if counts(by.get(c)) else 0)
+            k = by[most]["n"] if counts(by.get(most)) else 0
+            body += ["<h2>Live calls</h2>",
+                     "<p>Each morning’s first call is kept as it was made, then scored by the same rule once the week after it is over. "
+                     f"Since {esc(short_date(lv['since']))} {lv['since'][:4]}, {lv['right']} of {lv['n']} scored calls were right, {lv['close']} close and {lv['wrong']} wrong"
+                     + (f", and {lv['pending']} more await a result." if num(lv.get("pending")) and lv["pending"] > 0 else ".")
+                     # a young live record that is nearly all one call has barely tested the others: say so (43 of the first 49 were waits)
+                     + (f" {k} of the {lv['n']} were {CALL[most]} calls, so the live record says little yet about the other calls." if lv["n"] >= 10 and k >= 0.8 * lv["n"] and k < lv["n"] else
+                        f" All {k} were {CALL[most]} calls, so the live record says nothing yet about the other calls." if k == lv["n"] else "")
+                     + f' Every one is listed on the <a href="{up}" data-cta="accuracy-track">dashboard</a>.</p>',
+                     table(lv, lambda a, n: f"{a:,}", "Calls")]
+        if top and top is not tr and counts(tr):
+            gap = top["right"] / top["n"] - tr["right"] / tr["n"]
+            body += [f"<h2>The replay back to {tr['from'][:4]}</h2>",
+                     f"<p>The same call, replayed {esc(self.span(tr, tr))} ({tr['n']:,} days, a backtest using only what was known on each day), was right "
+                     f"<b>{pct(tr['right'], tr['n'])}</b> of the time{esc(self.vs_habit(tr))}." + saved(tr)
+                     + (" The past year was harder than the replay as a whole." if gap < -0.03 else " The past year went better than the replay as a whole." if gap > 0.03 else
+                        " The past year was in line with the replay as a whole.")
+                     # a fixed rule, said whichever way the year went, so the lead is never picked for looking better
+                     + " This page always leads with the past year, because it is the nearest match to today’s prices and to the live calls.</p>",
+                     table(tr, pct)]
+        if top:
             body += ["<h2>Why accuracy figures differ between sites</h2>",
                      "<p>A hit rate depends on the scoring rule as much as on the forecast. Bowser counts a wait as right only if the Sydney median then averaged at least 1c lower "
                      "over the following week, and a fill only if it averaged at least 1c higher; a no-rush call is right if prices moved less than 3c and wrong at 5c or more. It scores every day, including days without a strong call, and live calls keep the "
@@ -2070,8 +2132,15 @@ class Site:
                  "<li><b>The same rule live:</b> live calls are scored exactly as the replay is, and the morning call is kept, so a call is never changed with hindsight.</li></ul>",
                  f'<p>See <a href="{up}fuel-price-forecast/">today’s forecast</a> and <a href="{up}petrol-price-cycle/">where Sydney is in the price cycle</a>.</p>', self.sources_p()]
         t = "How accurate is Bowser’s fuel price forecast? | Bowser"
-        d = clip("Bowser’s Sydney fuel price forecast, tested on every day since 2021: how often the fill-or-wait call was right, the average error against assuming no change, "
-                 f"year by year and for every fuel. Updated {self.sday}.")
+        if top:   # the lead's figures, in its order (search results show this, and the JSON-LD repeats it)
+            bb = top.get("base") if isinstance(top.get("base"), dict) else {}
+            d = clip(f"Bowser’s Sydney fill-or-wait call: right {pct(top['right'], top['n'])} of the time over "
+                     + ("the past year" if top is not tr else f"every day since {tr['from'][:4]}") + ", replayed"
+                     + (f" (always “{CALL[bb['cls']]}”: {pct(bb['right'], top['n'])})" if bb.get("cls") in CALL and num(bb.get("right")) else "")
+                     + (f", and {lv['right']} of {lv['n']} live calls right" if lv else "") + f". Updated {self.sday}.")
+        else:
+            d = clip("Bowser’s Sydney fuel price forecast, tested on every day since 2021: how often the fill-or-wait call was right, the average error against assuming no change, "
+                     f"year by year and for every fuel. Updated {self.sday}.")
         self.page(path, "accuracy", "/fuel-price-forecast/accuracy/", t, d, "\n".join(x for x in body if x),
                   crumbs=[("Forecast", "fuel-price-forecast/"), ("Accuracy", path)], ld=[self._art(path, "How accurate is Bowser’s fuel price forecast?", d)], priority=0.7)
 
@@ -2587,7 +2656,7 @@ class Site:
                   f"- [Bowser and NSW FuelCheck]({u}/nsw-fuelcheck/): what FuelCheck is and what Bowser adds to it.",
                   f"- [Bowser for Android on Google Play]({PLAY_URL}): the same call and prices as this site, with an alert before Sydney prices jump and home-screen widgets. Free, no account, no ads.",
                   f"- [Fuel price apps for NSW compared]({u}/fuel-price-apps-nsw/): NSW FuelCheck, PetrolSpy, Fuel Map, My 7-Eleven, PetrolPulse, Fuel Daddy and Bowser: where their prices come from and which ones forecast.",
-                  *([f"- [How accurate the forecast is]({u}/fuel-price-forecast/accuracy/): the fill-or-wait call replayed on every day since 2021, live calls, and the error against assuming no change."] if self.has_acc else []),
+                  *([f"- [How accurate the forecast is]({u}/fuel-price-forecast/accuracy/): the fill-or-wait call replayed over the past year, the live calls since October 2026, the replay back to 2021, and the error against assuming no change."] if self.has_acc else []),
                   *([f"- [Weekly outlooks]({u}/fuel-price-forecast/weekly/): each week's saved forecast for every fuel (normally Monday's), and how it turned out a week and two weeks later."] if any(w.get("done") for w in self.weeks) else []),
                   *([f"- [Best day to buy petrol in Sydney]({u}/best-day-to-buy-petrol/): the price on each weekday since 2019 (cheapest and dearest {max(self.stats['dow']) - min(self.stats['dow']):.1f}c apart) and what matters instead."] if self.has_best else []),
                   *([f"- [Petrol prices at Christmas]({u}/petrol-prices-christmas/): what the Sydney price did over each Christmas since {self.xmas[0]['year']}, and this year's outlook."] if self.xmas else []),

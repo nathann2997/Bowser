@@ -138,6 +138,11 @@ details.disc[open]>summary::after{content:"\2212"}
 .hero .deadline{font-weight:700}
 .hero .detail{opacity:.92}
 .hero .mknote{color:inherit;opacity:.92}   /* premium diesel: whose outlook this is (on the tone colours, not muted) */
+/* An area outside Sydney: "No forecast here" and the local median, with Sydney's call folded under it */
+.hero .sydcall{border-top:1px solid var(--t-soft);padding-top:10px;margin-top:4px}
+.hero .sydcall summary{cursor:pointer;font-weight:700;width:max-content;max-width:100%}
+.hero .sydcall p{margin-top:6px;opacity:.92}
+@media (pointer:coarse){.hero .sydcall summary{padding:6px 0}}
 /* The tank size sits inside the savings sentence ("saves about $4 on a [50 L] tank"): it only sets the dollar figures, so it shouldn't look like a filter */
 .tank-pick{appearance:none;-webkit-appearance:none;font:inherit;font-weight:700;color:inherit;background:transparent;border:0;border-bottom:1.5px dotted currentColor;border-radius:0;padding:0 13px 0 1px;margin:0;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
@@ -200,6 +205,19 @@ details.disc[open]>summary::after{content:"\2212"}
 .st-more{padding:4px 16px 14px;display:flex;flex-direction:column;gap:6px;background:var(--sunk)}
 .st-more p{color:var(--fg2);font-size:14px}
 .empty{padding:16px}
+/* "Cheaper just outside 5 km" over the list (and in an empty one): one button that widens the radius, drawn like the
+   map's Cheapest bar (.bestbar), so the price the map named looks the same here. Dashed: it's outside the list. */
+.wider{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px 7px 7px;border:1px dashed var(--calm-strong);border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer;font:inherit;text-align:left}
+.wider:hover{border-color:var(--cheap)}
+.wider>b{flex:none;padding:5px 9px;border-radius:8px;background:var(--cheap);color:var(--on-tier);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.wider .wl{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.wider .eyebrow{font-size:12px}
+.wider .wname{display:flex;font-size:14px;font-weight:700;white-space:nowrap;min-width:0}
+.wider .wname span:first-child{overflow:hidden;text-overflow:ellipsis}   /* the name gives way first; the distance always shows */
+.wider .wname span+span{flex:none;color:var(--fg2)}
+.wider .wgo{color:var(--link);font-size:13px;font-weight:700}
+.wider .wgo::after{content:"\00a0\203A"}
+.empty .wider{margin-top:12px}
 .hint{display:flex;flex-direction:column;gap:4px}
 .hint p:first-child{color:var(--fg)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -387,6 +405,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:va
       </div>
       <div class="sr" id="pinStatus" role="status"></div>
       <div class="section" id="listView">
+        <div id="stWider" hidden></div>
         <div class="card list" id="stList" aria-live="polite"></div>
         <button class="btn" type="button" id="more" hidden>Show more</button>
       </div>
@@ -631,7 +650,8 @@ function sinceText(age){
 const ageText = (s, age) => held(s, age) ? sinceText(age) : updatedText(age);
 const mapsUrl = (la, lo) => `https://www.google.com/maps/search/?api=1&query=${+la},${+lo}`;
 
-// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts)
+// ---- the decision (verdict rule mirrored in export_api.py; outlook as app/src/lib/outlook.ts, both on the week's figure
+// since 2026-12-18: see outlook(); the station reasons in build.py rise_why() say the same week)
 function verdict(r){
   if (r.d3 >= 1.5 || r.p_jump7 >= 0.5) return {cls:"up", head:"Fill up today"};
   if (r.d7 >= 2 || r.p_jump7 >= 0.35) return {cls:"up", head:"Fill up this week"};
@@ -655,18 +675,28 @@ function riseDay(r){   // market() in build.py
 /** The tank size, as a picker inside the savings sentence */
 const tankPick = () => `<select class="tank-pick" data-tank aria-label="Tank size for the savings">${TANKS.map(t => `<option value="${t}"${t === state.tank ? " selected" : ""}>${t} L</option>`).join("")}</select>`;
 const dollars = (cents, L) => { const v = Math.abs(cents)*L/100; return v >= 10 ? `$${v.toFixed(0)}` : `$${v.toFixed(2)}`; };
+/** The detail sentence. The saving is the week's (user feedback by email, 2026-12-17): it quoted the 14-day mean (8c,
+ *  $4.20 on 17 Dec) while the verdict rule, "Why we think this", the forecast page and the track record all work on 7 days
+ *  (3c), so the headline looked inflated. The likely range sits beside it, in prices as on the search pages (outlook() in
+ *  seo_pages.py), not as a dollar range: its low end is often below today's price, and "saves -$1.75" reads as nonsense. */
 function outlook(r){
   const v = verdict(r), tone = TONE[v.cls], J = riseDay(r), L = state.tank;
-  const riseDate = J == null ? null : day(CTX.asof, J), end = dayLabel(day(CTX.asof, 14));
+  const riseDate = J == null ? null : day(CTX.asof, J), wk = dayLabel(day(CTX.asof, 7));
   const risk = riseDate ? ` Some chance of a jump from ${dayLabel(riseDate)}.` : "";
+  const range = Number.isFinite(r.lo7) && Number.isFinite(r.hi7) ? ` (likely ${(r.now + r.lo7).toFixed(0)}c to ${(r.now + r.hi7).toFixed(0)}c)` : "";
   let detail;
-  if (tone === "act") detail = r.d14 >= 3
-    ? `About ${r.d14.toFixed(0)}c higher by ${end}. Filling ${J == null ? "soon" : "before then"} saves about ${dollars(r.d14, L)} on a ${tankPick()} tank.`
-    : `Fill up before then. Over two weeks the average move is about ${r.d14 >= 0 ? "+" : ""}${r.d14.toFixed(0)}c.`;
-  else if (r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${dayLabel(day(CTX.asof, 7))}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
+  // A dollar figure from a 1c move (the track record's mark for a Fill that came good); a Fill on the jump chance alone
+  // says the chance, which is its reason, rather than a saving of a few cents. "Now" only under "Fill up today".
+  const today = v.head === "Fill up today";
+  if (tone === "act") detail = r.d7 >= 1
+    ? `About ${r.d7.toFixed(0)}c higher by ${wk}${range}. Filling ${today ? "now" : "before then"} saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.`
+    : r.p_jump7 >= 0.35 ? `A ${Math.round(r.p_jump7 * 100)}% chance of a 5c+ jump by ${wk}, so filling ${today ? "now" : "soon"} is the safer bet.`
+    : "Prices should rise over the next few days.";
+  else if (tone === "wait" && r.d7 <= -2) detail = `About ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}${range}. Waiting saves about ${dollars(r.d7, L)} on a ${tankPick()} tank.${risk}`;
   else if (tone === "wait") detail = `Prices should ease over the next few days.${risk}`;
-  else if (r.d14 >= 3) detail = `About ${r.d14.toFixed(0)}c higher by ${end}. Filling soon saves about ${dollars(r.d14, L)} on a ${tankPick()} tank.${risk}`;
-  else detail = `Steady for the next two weeks. Fill up whenever suits.${risk}`;
+  // No rush never quotes a saving, even when the week's mean dips 2c (d7 -2 to -3 without a Wait call): it would argue with its own headline
+  else if (r.d7 <= -2) detail = `Prices may ease about ${Math.abs(r.d7).toFixed(0)}c by ${wk}. Fill up whenever suits.${risk}`;
+  else detail = `Little change expected by ${wk}. Fill up whenever suits.${risk}`;
   const deadline = tone !== "act" || J == null ? null : J <= 1 ? "Prices likely to rise from tomorrow" : `Prices likely to rise from ${dayLabel(riseDate)}`;
   return {tone, head:v.head, J, riseDate, deadline, detail};
 }
@@ -708,6 +738,9 @@ const SUBS = {}; D.stations.forEach(s => { if (!s.pc) return; const k = s.s+"|"+
 const SUBLIST = Object.values(SUBS).map(x => ({s:x.s, pc:x.pc, la:x.la.reduce((a,b)=>a+b,0)/x.la.length, lo:x.lo.reduce((a,b)=>a+b,0)/x.lo.length})).sort((a,b)=>a.s.localeCompare(b.s));
 $("subList").innerHTML = SUBLIST.map(x=>`<option value="${esc(x.s)} ${esc(x.pc)}"></option>`).join("");
 const km = (a,b,c,d) => { const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x)); };
+// "Deakin 2600" -> true when every station in that suburb is outside Sydney: findSuburb()'s `out`, for the verdict card (outside())
+const OUT_BY = new Map();
+D.stations.forEach(s => { if (s.pc) { const k = `${s.s} ${s.pc}`; OUT_BY.set(k, (OUT_BY.get(k) ?? true) && !!s.out); } });
 function findSuburb(q){
   q = q.trim().toLowerCase(); if (!q) return null;
   const m = q.match(/(\d{4})/); const name = q.replace(/\d{4}/,"").trim();
@@ -716,12 +749,14 @@ function findSuburb(q){
   if (!hits.length && name) hits = SUBLIST.filter(x => x.s.toLowerCase().includes(name));
   if (!hits.length) return null;
   const la = hits.reduce((a,h)=>a+h.la,0)/hits.length, lo = hits.reduce((a,h)=>a+h.lo,0)/hits.length;
-  return {label: hits.length===1 ? `${hits[0].s} ${hits[0].pc}` : hits.map(h=>h.s).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(", "), la, lo};
+  return {label: hits.length===1 ? `${hits[0].s} ${hits[0].pc}` : hits.map(h=>h.s).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(", "), la, lo,
+    out: hits.every(h => OUT_BY.get(`${h.s} ${h.pc}`) === true)};   // every suburb matched is outside Sydney: the verdict card (outside())
 }
 let brandSel = null;   // null = all brands
 const areaSet = () => state.area && !state.area.missing ? state.area : null;
-/** Rows for the fuel, area and filters, sorted; `old` counts old prices (isOld), hidden unless asked for */
-function stationRows(f = state.fuel, keep = () => true){
+/** Rows for the fuel, area and filters, sorted; `old` counts old prices (isOld), hidden unless asked for. `radius` is
+ *  the list's own unless widerOf() asks how far out a cheaper price is. */
+function stationRows(f = state.fuel, keep = () => true, radius = state.radius){
   const a = areaSet();
   let rows = [];
   D.stations.forEach((s, i) => {
@@ -730,11 +765,40 @@ function stationRows(f = state.fuel, keep = () => true){
     if (!a && s.out) return;   // no area set: the list is "Cheapest in Sydney", so stations elsewhere in NSW wait for an area
     rows.push({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null});
   });
-  if (a) rows = rows.filter(s => s.d <= state.radius);
+  if (a) rows = rows.filter(s => s.d <= radius);
   const old = rows.filter(s => isOld(s, s.age)).length;
   if (!state.old) rows = rows.filter(s => !isOld(s, s.age));
   rows.sort(state.sort === "near" && a ? (x,y) => x.d - y.d || x.price - y.price : (x,y) => x.price - y.price || (x.d??0) - (y.d??0));
   return {rows, old};
+}
+/** "Cheaper just outside 5 km" (user feedback by email, 2026-12-17: the map, which takes everything in view, named a
+ *  cheaper station than the 5 km list). The cheapest fresh price between the radius and the next step, under the list's
+ *  own fuel and filters, when it beats every price in the list by WIDER_GAP or more: the station the list leads with
+ *  once widened. An empty list looks out to the first step with any fresh price. Null at 20 km, with no area, and when
+ *  sorted by Nearest (that asks for distance, not price). */
+const WIDER_GAP = 2;   // cents: about $1 on a 50 L tank, roughly what a few km more driving costs; less is noise
+function widerOf(rows){
+  const R = state.radius;
+  if (!areaSet() || (rows.length && state.sort === "near")) return null;
+  const fresh = rows.filter(s => !isOld(s, s.age));   // fresh prices only, as the map's Cheapest; a list of only old prices ("Include old prices") compares with those
+  const low = Math.min(...(fresh.length ? fresh : rows).map(s => s.price));   // an empty list: Infinity
+  for (const to of RADII.filter(r => r > R)) {
+    let best = null;
+    for (const s of stationRows(state.fuel, () => true, to).rows)
+      if (s.d > R && !isOld(s, s.age) && (!best || s.price < best.price || (s.price === best.price && s.d < best.d))) best = s;
+    if (best && best.price <= low - WIDER_GAP) return {s: best, to};
+    if (rows.length) return null;
+  }
+  return null;
+}
+/** The hint: one button (the whole bar is the target), its name led by what it does */
+function widerNode(w, empty){
+  const s = w.s, name = stationName(s.n), to = +w.to, lead = empty ? `Cheapest within ${to} km` : `Cheaper just outside ${+state.radius} km`;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "wider"; b.dataset.widen = to;
+  b.innerHTML = `<b>${s.price.toFixed(1)}</b><span class="wl"><span class="eyebrow">${lead}</span><span class="wname"><span>${esc(name)}</span><span>&nbsp;· ${s.d.toFixed(1)} km</span></span><span class="wgo">Widen to ${to} km</span></span>`;
+  b.setAttribute("aria-label", `Widen to ${to} km. ${lead}: ${name}, ${s.price.toFixed(1)} cents, ${s.d.toFixed(1)} kilometres away`);
+  return b;
 }
 const priced = (s, f) => !!(s.p[f] && s.p[f][0] != null);
 /** The other diesel a station sells when it doesn't sell diesel type f (DL or PDL), or null */
@@ -813,6 +877,14 @@ function segment(el, opts, get, set){
   sync(); return sync;
 }
 segment($("radius"), RADII.map(r => [r, `${r} km`]), () => state.radius, k => { state.radius = +k; store.set("radius", state.radius); state.shown = PAGE; renderToday(); });
+// "Widen to 10 km" (widerOf): the radius control's own button, so it's saved and shown as chosen; focus goes there, as
+// the hint is redrawn (gone, or one step further out). The radius isn't personal: no station, price or place is sent.
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-widen]"), r = b && $("radius").querySelector(`[data-k="${+b.dataset.widen}"]`); if (!r) return;
+  const from = state.radius, empty = !!b.closest(".empty");
+  r.click(); r.focus({preventScroll: true});
+  track("web.radius_widened", {from, to: state.radius, empty});
+});
 const syncSort = segment($("sort"), [["price","Cheapest"],["near","Nearest"]], () => state.sort, k => { state.sort = k; state.shown = PAGE; brandSummary(); renderStations(); });
 $("members").addEventListener("click", () => { state.members = !state.members; store.set("members", state.members); state.shown = PAGE; brandSummary(); renderToday(); });
 $("old").addEventListener("click", () => { state.old = !state.old; state.shown = PAGE; brandSummary(); renderStations(); });
@@ -916,6 +988,10 @@ function renderStations(){
   oldEl.setAttribute("aria-pressed", String(state.old));
   const tone = outlook(live[mkt(f)]).tone;
   const list = $("stList");
+  // A cheaper price just past the radius goes over the list, where the eye lands on the answer, not under ten rows
+  const w = onMap || missing ? null : widerOf(rows), wEl = $("stWider");
+  wEl.hidden = !(w && rows.length);
+  wEl.replaceChildren(...(w && rows.length ? [widerNode(w, false)] : []));
   if (rows.length) {
     const shown = rows.slice(0, state.shown), note = marketNote(shown, med);
     list.innerHTML = shown.map(s => stationItem(s, med, tone, "list")).join("")
@@ -923,13 +999,16 @@ function renderStations(){
   } else {
     // Built as text, not HTML: the message can hold what was typed in the suburb box
     const e = document.createElement("div"); e.className = "empty";
-    e.textContent = missing ? `No suburb matches “${qEl.value}”. Try a postcode.` : area ? `No recent prices within ${state.radius} km. Try a wider radius.` : "No stations match these filters.";
+    // No hint means no fresh price out to 20 km either (widerOf looks that far for an empty list): a wider radius won't help
+    const more = w ? "" : brandSel || !state.members ? " Try fewer filters." : "";
+    e.textContent = missing ? `No suburb matches “${qEl.value}”. Try a postcode.` : area ? `No recent prices within ${state.radius} km.${more}` : "No stations match these filters.";
+    if (w) e.append(widerNode(w, true));
     list.replaceChildren(e);
   }
   $("more").hidden = rows.length <= state.shown;
   $("more").textContent = `Show more (${rows.length - state.shown} left)`;
   const o = outlook(live[mkt(f)]);   // premium diesel: diesel's forecast, so the line says diesel
-  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${o.riseDate ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
+  $("stCount").textContent = onMap ? "" : `${rows.length} station${rows.length===1?"":"s"}${area ? ` within ${state.radius} km` : ""}${o.riseDate && !localArea() ? ` · Sydney ${mkt(f) === "DL" ? "diesel" : f} likely to rise from ${dayLabel(o.riseDate)}` : ""}`;
   stationNote();
   if (onMap) showMap();
 }
@@ -972,18 +1051,72 @@ function mktNote(){
   return `${fuelName(f)} has no Sydney forecast of its own. It moves with ${m}, so this outlook is ${m}’s.`
     + (own != null ? ` ${fuelName(f)} in Sydney today: ${own.toFixed(1)}c median${Math.abs(gap) >= 0.5 ? `, about ${Math.abs(gap).toFixed(0)}c ${gap > 0 ? "above" : "below"} ${m}` : ""}.` : "");
 }
+// Outside Sydney (user feedback by email, 2026-12-17): with a Canberra area the card still said "Fill up today" from the
+// Sydney median, which a Canberra driver could take as their own call. An area outside Sydney now gets a "no forecast
+// here" card with its local median, and Sydney's call folded under it. Where an area is comes from the stations' `out`
+// (build.py, from is_syd() in update.py: the rule behind the station rows and the search pages), never a rule of its own
+// here. It is redrawn the same way for a typed suburb, "Use my location" and an area restored from storage, and nothing
+// about it is sent anywhere.
+const NEAR_KM = 25;   // with no station this close, an area isn't in Sydney (seo_pages.py LOCAL_KM: "nearby" outside Sydney)
+/** A typed suburb goes by the suburbs it matched (findSuburb()'s `out`, saved with the area): Sydney if any of them is, so
+ *  a few letters ("K" matches Kellyville to Kempsey) keep Sydney's card until the typing narrows. A postcode part-typed
+ *  counts as Sydney too ("26" matches FuelCheck's "Postcode 2640" and "Postcode 2650" suburbs). "Use my location", and an
+ *  area saved before `out`, go by the nearest station (on 17 Dec 2026 that gave all 1146 suburbs their own answer). */
+function outside(a, near, nd){
+  if (!a.gps) {
+    if (/^\s*\d{1,3}\s*$/.test(qEl.value)) return false;
+    if (typeof a.out === "boolean") return a.out;
+  }
+  return !near || !!near.out || nd > NEAR_KM;
+}
+/** null when there is no area or it is in Sydney; else {name, med}: its regional median for the fuel (local_median.py:
+ *  none for a station in no region, or a fuel with under 8 prices there; never Sydney's). No "cheapest nearby" here: the
+ *  list and the map's "Cheapest in view" say it, and in Map view a radius figure would contradict the bar under the card. */
+let heldArea = null;   // the last area found, kept while the box matches nothing on the way ("Canberra 26" before "Canberra 2600"), so the card switches once
+function localArea(){
+  const a = areaSet() || (state.area && state.area.missing ? heldArea : null); heldArea = a; if (!a) return null;
+  let near = null, nd = Infinity;
+  for (const s of D.stations) { const d = km(a.la, a.lo, s.la, s.lo); if (d < nd) { nd = d; near = s; } }
+  if (!outside(a, near, nd)) return null;
+  const rg = near && near.out && nd <= NEAR_KM && near.rg && D.regions ? D.regions[near.rg] : null, m = rg && rg.f && rg.f[state.fuel];
+  return m ? {name: String(rg.name), med: +m[0]} : {name: null, med: null};
+}
+function localHero(lm){
+  const mf = mkt(state.fuel), r = live[mf], o = outlook(r), wk = dayLabel(day(CTX.asof, 7));
+  const move = r.d7 >= 1 ? `about ${r.d7.toFixed(0)}c higher by ${wk}` : r.d7 <= -1 ? `about ${Math.abs(r.d7).toFixed(0)}c lower by ${wk}` : `little changed by ${wk}`;
+  return `<div class="hero-txt">${lm.med != null ? `<div class="median">${esc(lm.name)} ${shortFuel(state.fuel)} median ${lm.med.toFixed(1)}c/L</div>` : ""}
+    <h3 id="verdict">No forecast here</h3>
+    <p class="detail">Bowser’s fill-or-wait call covers Sydney only, so compare prices nearby.</p>
+    <details class="sydcall"><summary>Sydney’s call today</summary><p>${o.head}: the Sydney ${mf === "DL" ? "diesel" : mf} median is ${r.now.toFixed(1)}c, ${move}.</p></details></div>`;
+}
+/** The header's "Sydney · Prices as of": just "Prices as of" while the card is about somewhere else (the late-data text is left alone) */
+function syncAsof(local){ const el = $("asofLine"); if (!el.classList.contains("late")) el.textContent = `${local ? "" : "Sydney · "}Prices as of ${nice(CTX.asof)}`; }
+// The card is redrawn on every keystroke in the suburb box, radius and members change: only when its words change, so a
+// screen reader hears it (aria-live) when the call or the place changes, not each letter; an open Sydney fold stays open
+let heroHTML = "";
+function setHero(cls, html){
+  const hero = $("hero"); hero.className = cls;
+  if (html === heroHTML) return false;
+  const open = !!hero.querySelector(".sydcall")?.open;
+  hero.innerHTML = heroHTML = html;
+  const d = hero.querySelector(".sydcall"); if (d) d.open = open;
+  return true;
+}
 function renderHero(){
+  const lm = localArea();
+  $("whyBody").closest("details").hidden = !!lm;   // the reasons for Sydney's call: with it folded away, they go too
+  syncAsof(!!lm);
+  if (lm) { setHero("hero t-calm local", localHero(lm)); return; }
   const f = mkt(state.fuel), r = live[f], o = outlook(r);
-  const hero = $("hero"); hero.className = `hero t-${o.tone}`;
   const hz = [1,3,7,14].map(h => `<div><span class="eyebrow">${h} day${h > 1 ? "s" : ""}</span><span class="v">${(r.now + r["d"+h]).toFixed(1)}</span><span class="d">${fmt(r["d"+h])}c</span></div>`).join("");
-  hero.innerHTML = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(f)} median ${r.now.toFixed(1)}c/L</div>
+  const html = `<div class="hero-txt"><div class="median">Sydney ${shortFuel(f)} median ${r.now.toFixed(1)}c/L</div>
     ${isMkt(state.fuel) ? `<p class="small mknote">${mktNote()}</p>` : ""}
     <h3 id="verdict">${o.head}</h3>
     ${o.deadline ? `<p class="deadline">${o.deadline}</p>` : ""}
     <p class="detail">${o.detail}</p></div>
     <div class="hero-fc"><div class="spark" id="spark" role="img" aria-label="Expected Sydney median over 14 days: ${r.now.toFixed(1)}c today to about ${(r.now + r.d14).toFixed(1)}c${o.riseDate ? `, likely rising from ${dayLabel(o.riseDate)}` : ""}"></div>
     <div class="hz">${hz}</div></div>`;
-  sparkline();
+  if (setHero(`hero t-${o.tone}`, html)) sparkline();
 }
 function renderWhy(){
   const f = mkt(state.fuel), r = live[f];   // premium diesel: diesel's reasons (the hero says whose)
@@ -1166,8 +1299,9 @@ function renderBTTable(){
   $("btNote").textContent = (isMkt(state.fuel) ? `${fuelName(state.fuel)} has no forecast of its own; these are ${fuelName(f).toLowerCase()}’s. ` : "") + `${fuelName(f)}: the average miss in cents a litre, forecasting each month from ${month(D.bt.test_from)} to ${month(D.bt.test_to)} with only the data before it. “No change” assumes today’s price holds. Direction is how often Bowser called the move right, for moves of 1c or more. Jump warnings score ${D.bt.auc[f].toFixed(2)} out of 1, where 0.5 is a coin toss.`;
 }
 // The daily call's track record (api/v1/track.json, track_api.py), worded as the app's Track record screen
-// (app/src/lib/track.ts: keep the two in step): the rule tested on the last year of the replay against the best rule
-// that ignores the forecast, then the live calls as counts. Unlike the app, live calls never take over the headline here. The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
+// (app/src/lib/track.ts: keep the two in step): the rule replayed on the last year of prices against the best rule
+// that ignores the forecast, then the live calls as counts. The replay is labelled as one on the card itself, since only
+// the live calls were made live (user feedback by email, 2026-12-17; the accuracy page quotes the same window first). Live calls never take over the headline, here or in the app (app/src/lib/track.ts, since 2026-12-18). The web card is shorter than the app's on purpose (the method and live counts sit in a fold). Only on the published site, where the API sits beside the page;
 // anywhere else, or if the file is missing, the card stays hidden.
 let TRACK = null;
 function renderTrack(){
@@ -1176,14 +1310,14 @@ function renderTrack(){
   const pct = t => Math.round(t.right/t.n*100), word = {up:"Fill", down:"Wait", flat:"No rush"};
   const r = all.recent && all.recent.n >= 300 && all.recent.to ? all.recent : all;
   // premium diesel shows diesel's record: say so on the card itself, not only in the folded "How it's tested"
-  $("trackEyebrow").textContent = (isMkt(state.fuel) ? "Diesel’s calls · " : "") + (r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}` : "Over the past year");
+  $("trackEyebrow").textContent = (isMkt(state.fuel) ? "Diesel’s calls · " : "") + (r === all ? `${all.from.slice(0,4)}–${all.to.slice(0,4)}, replayed` : "The past year, replayed");
   // Dollars saved a tank lead when track.json has them (`save`: against filling up the day you check) and they come to
   // 50c or more, as the app's worth()/compareText(): a hit rate flatters "always Wait", which is right half the time but
   // costs money on the jump weeks (Reddit feedback 2026-11-20). Else the hit rate leads, as before.
   const L = state.tank, money = r.save != null && Math.abs(r.save)*L/100 >= 0.5;
   $("trackPct").textContent = money ? dollars(r.save, L) : pct(r) + "%";
   $("trackPct").style.color = money ? `var(${r.save > 0 ? "--cheap" : "--dear"})` : "";
-  $("trackWhat").textContent = money ? `${r.save > 0 ? "saved" : "lost"} on a ${L} L tank, on average, by following the “fill or wait” calls` : "of “fill or wait” calls right";
+  $("trackWhat").textContent = money ? `${r.save > 0 ? "saved" : "lost"} on a ${L} L tank, on average, by following Sydney’s “fill or wait” calls` : "of Sydney’s “fill or wait” calls right";
   // The card says the result in one line; how it was checked sits under "How it's tested" (web only: user feedback 2026-11-20)
   let lift = "";
   if (r.base) {
@@ -1194,7 +1328,7 @@ function renderTrack(){
       : `About the same as ${rule} (${b}%)${r.base.cls === "flat" ? ": prices rarely moved enough here to test the calls" : ""}.`;
   }
   $("trackLift").textContent = lift; $("trackLift").hidden = !lift;
-  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Tested on ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Tested on the year to ${nice(r.to)}`}: each day’s “fill or wait” call, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
+  $("trackHow").textContent = (isMkt(state.fuel) ? `Diesel’s calls: ${fuelName(state.fuel).toLowerCase()} has none of its own. ` : "") + `${r === all ? `Replayed over ${all.from.slice(0,4)}–${all.to.slice(0,4)} prices` : `Replayed over the year to ${nice(r.to)}`}: the “fill or wait” call Bowser would have made each day, using only the data from before it, checked against the average Sydney price over the week after.${money ? " The dollars are against filling up the day you check: a Wait saves (or costs) the week’s move, a Fill or No rush means filling that day." : ""}`;
   $("trackHow").hidden = false; $("accLine").hidden = true;
   const l = TRACK.live && TRACK.live[mkt(state.fuel)];
   $("trackLive").textContent = l && l.n && l.since

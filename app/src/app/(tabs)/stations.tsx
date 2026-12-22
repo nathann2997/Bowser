@@ -8,6 +8,7 @@ import { FilterIcon, ListIcon, MapIcon } from '@/components/icons';
 import { SourceLine } from '@/components/source-line';
 import { MissingPinItem, rowKey, StationItem } from '@/components/station-row';
 import { StationMap } from '@/components/station-map';
+import { widen, WiderBar } from '@/components/wider-bar';
 import { Button, Card, changeFuel, Chip, Disclosure, FuelBar, Loading, Screen, Sheet, StaleBanner, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useArea, useAreaLive } from '@/hooks/use-area';
@@ -23,6 +24,7 @@ import { toneOf } from '@/lib/outlook';
 import { usePins } from '@/lib/pins';
 import { resetFilters, setSettings, useSettings } from '@/lib/settings';
 import { liveFor, otherDiesel, sydneyMedian } from '@/lib/diesel';
+import { widerOf } from '@/lib/wider';
 
 const PAGE = 30;
 
@@ -69,6 +71,15 @@ export default function Stations() {
   const rows = s.pinnedOnly ? [] : filtered;
   const total = pinned.filter((p) => p.row).length + rows.length;   // greyed pins with no price don't count
   const nFilters = filterCount(s);
+  // "Cheaper just outside 5 km" (lib/wider.ts): the map names the cheapest in view, which reaches past the radius; the
+  // list says when a wider radius would lead with a cheaper price, or, when empty, which radius has one
+  const wider = useMemo(
+    () => (data && view === 'list' ? widerOf(data.stations, s.fuel, home, s, { discounts: s.discounts, exclude: new Set(pins) }) : null),
+    [data, view, s, home, pins],
+  );
+  // An empty list: the scope, and fewer filters only when no wider radius has a price either (then widening won't help)
+  const hidden = staleN && !s.showStale ? ` ${staleN} with older prices hidden.` : '';
+  const fewer = !wider && nFilters ? ' Try fewer filters.' : '';
 
   const r = liveFor(fq.data?.live, s.fuel);   // premium diesel: diesel's (its station advice follows diesel's forecast)
   const sydney = r ? toneOf(r.verdict.cls) : undefined;   // rows leave out advice that only repeats it
@@ -279,13 +290,18 @@ export default function Stations() {
               <T>
                 {s.pinnedOnly && !pins.length
                   ? 'No pinned stations yet. Swipe a station left to pin it.'
-                  : `No stations match.${staleN && !s.showStale ? ` ${staleN} with older prices hidden.` : ''}`}
+                  : home && !s.pinnedOnly
+                    ? `No recent prices within ${s.radiusKm} km.${hidden}${fewer}`
+                    : `No stations match.${hidden}`}
               </T>
-              <Button label="Reset filters" kind="secondary" onPress={resetFilters} />
+              {wider ? <WiderBar w={wider} onPress={() => widen(wider, 'list')} /> : null}
+              {nFilters ? <Button label="Reset filters" kind="secondary" onPress={resetFilters} /> : null}
             </Card>
           ) : rows.length ? (
             <View style={{ gap: Spacing.two }}>
               {pinned.length ? <T kind="eyebrow">{home ? `Within ${s.radiusKm} km` : 'All stations'}</T> : null}
+              {/* over the rows, where the eye lands on the answer, not under thirty of them */}
+              {wider ? <WiderBar w={wider} onPress={() => widen(wider, 'list')} /> : null}
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 {rows.slice(0, show).map((x, i, a) => (
                   <StationItem key={rowKey(x)} r={x} median={med} sydney={sydney} last={i === a.length - 1} />
@@ -294,8 +310,9 @@ export default function Stations() {
             </View>
           ) : !s.pinnedOnly ? (
             <Card style={{ gap: Spacing.three }}>
-              <T>No other stations match.</T>
-              <Button label="Reset filters" kind="secondary" onPress={resetFilters} />
+              <T>{home ? `No other recent prices within ${s.radiusKm} km.${hidden}${fewer}` : 'No other stations match.'}</T>
+              {wider ? <WiderBar w={wider} onPress={() => widen(wider, 'list')} /> : null}
+              {nFilters ? <Button label="Reset filters" kind="secondary" onPress={resetFilters} /> : null}
             </Card>
           ) : null}
 

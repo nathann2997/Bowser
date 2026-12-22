@@ -2,8 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import { trackMessage } from '../share';
 import {
-  callsFor, callValue, callWord, compareText, countsText, gainText, headline, lift, liftText, LIVE_MIN, liveLeads, liveNote, outcomeText,
-  rangeText, runs, runText, tested, worth,
+  callsFor, callValue, callWord, compareText, countsText, dominant, gainText, habitText, headline, lift, liftText, liveNote, outcomeText,
+  rangeText, runs, runText, tested, wholeReplay, worth,
 } from '../track';
 import type { Call, Counts, LiveTally, ReplayTally, Tally, Track } from '../types';
 import published from './track.fixture.json';
@@ -26,26 +26,40 @@ const recent: ReplayTally = {
   ...tally(2098, 1736, '2021-01-01', '2026-10-22'), gain: 5.98, base: { cls: 'down', right: 1322 },
   recent: { ...tally(342, 246, '2025-10-23', '2026-10-22'), gain: 5.21, base: { cls: 'down', right: 164 } },
 };
+/** U91 in the published track.json of 17 Dec 2026 (the record user feedback by email, 2026-12-17, was about): the past
+ *  year 248 of 365 (68%, always Wait 50%), the replay since 2021 1,758 of 2,149 (82%), live 37 of 49, 43 of them Waits */
+const dec17Replay: ReplayTally = {
+  ...tally(2149, 1758, '2021-01-01', '2026-11-19'), wrong: 169, close: 222, save: 2.84, gain: 2.84, base: { cls: 'down', right: 1348, save: -0.16 },
+  recent: { ...tally(365, 248, '2025-11-20', '2026-11-19'), close: 56, wrong: 61, save: 2.26, gain: 2.26, base: { cls: 'down', right: 181, save: -0.11 } },
+};
+const dec17Live: LiveTally = {
+  n: 49, right: 37, close: 9, wrong: 3, from: '2026-10-22', to: '2026-12-09', since: '2026-10-22', pending: 8, save: 4.69, gain: 4.69,
+  by: { up: counts(2, 1, 1), down: counts(43, 32, 2), flat: counts(4, 4, 0) },
+};
 
 describe('headline', () => {
-  it('is the tested figure until live calls lead: the last year of the replay when published, else the whole replay', () => {
-    expect(headline(track(live(13, 5, { down: 13 }), recent), 'U91'))
-      .toEqual({ pct: 72, n: 342, live: false, save: null, text: 'Right 72% of the time', sub: 'tested on the year to 22 Oct' });
+  it('is the last year of the replay when published, else the whole replay, labelled as replayed', () => {
+    expect(headline(track(live(13, 5, { down: 13 }), recent), 'U91')).toEqual({
+      pct: 72, n: 342, save: null, text: 'Right 72% of the time', sub: 'The past year, replayed', period: 'the year to 22 Oct',
+      lift: { pts: 24, rule: 'Wait', basePct: 48 },
+    });
     // a track.json from before 2026-11-11 has no `recent`, `by` or `base`
-    expect(headline(track({ ...tally(13, 5, '2026-10-22', '2026-11-03'), since: '2026-10-22' }), 'U91'))
-      .toEqual({ pct: 84, n: 2062, live: false, save: null, text: 'Right 84% of the time', sub: 'tested on 2021–2026 prices' });
+    expect(headline(track({ ...tally(13, 5, '2026-10-22', '2026-11-03'), since: '2026-10-22' }), 'U91')).toEqual({
+      pct: 84, n: 2062, save: null, text: 'Right 84% of the time', sub: '2021–2026, replayed', period: '2021–2026 prices', lift: null,
+    });
   });
-  it('13 Wait calls from one falling fortnight do not replace the tested figure (the 38% tile of 2026-11-11)', () => {
-    expect(headline(published as Track, 'U91')).toMatchObject({ live: false, pct: 72, sub: 'tested on the year to 22 Oct' });
-    for (const f of ['U91', 'E10', 'P95', 'P98', 'DL'] as const) expect(headline(published as Track, f)?.live).toBe(false);
+  it('13 Wait calls from one falling fortnight do not replace the replayed figure (the 38% tile of 2026-11-11)', () => {
+    expect(headline(published as Track, 'U91')).toMatchObject({ pct: 72, sub: 'The past year, replayed', period: 'the year to 22 Oct' });
   });
-  it('live leads only with LIVE_MIN scored calls that include a Fill and a Wait', () => {
-    expect(liveLeads(live(LIVE_MIN - 1, 30, { up: 10, down: 29 }))).toBe(false);
-    expect(liveLeads(live(LIVE_MIN, 30, { down: 30, flat: 10 }))).toBe(false);   // never tested on a Fill
-    expect(liveLeads({ ...tally(LIVE_MIN, 30), since: '2026-10-22' })).toBe(false);   // an old API: no `by`
-    expect(liveLeads(live(LIVE_MIN, 30, { up: 12, down: 28 }))).toBe(true);
-    expect(headline(track(live(LIVE_MIN, 30, { up: 12, down: 28 }), recent), 'U91'))
-      .toMatchObject({ pct: 75, live: true, sub: '40 live calls since 22 Oct' });
+  it('live calls never take the headline, however many there are or however mixed (user feedback by email, 2026-12-17)', () => {
+    // 17 Dec: 49 live calls, 37 right (76%) and $2.35 a tank, used to lead from 40 calls with a Fill and a Wait among them
+    expect(headline(track(dec17Live, dec17Replay), 'U91')).toMatchObject({
+      pct: 68, n: 365, save: 2.26, sub: 'The past year, replayed', period: 'the year to 19 Nov', lift: { rule: 'Wait', basePct: 50 },
+    });
+    for (const l of [live(40, 30, { up: 12, down: 28 }), live(400, 390, { up: 130, down: 140, flat: 130 })]) {
+      expect(headline(track(l, recent), 'U91')).toMatchObject({ pct: 72, n: 342, sub: 'The past year, replayed' });
+    }
+    for (const f of ['U91', 'E10', 'P95', 'P98', 'DL'] as const) expect(headline(published as Track, f)?.n).toBeGreaterThan(300);
   });
   it('is null with nothing to show (no replay for the fuel, or none at all)', () => {
     expect(headline(track(none), 'DL')).toBeNull();
@@ -54,15 +68,20 @@ describe('headline', () => {
 });
 
 describe('the tested figure', () => {
-  it('leads with the last year of the replay and keeps the whole replay beside it', () => {
+  it('leads with the last year of the replay and keeps the whole replay for later', () => {
     const x = tested(track(none, recent), 'U91')!;
-    expect(x).toMatchObject({ pct: 72, n: 342, period: 'the year to 22 Oct', gain: 5.21, lift: { pts: 24, rule: 'Wait', basePct: 48 } });
-    expect(x.all).toMatchObject({ pct: 83, n: 2098, years: '2021–2026' });
+    expect(x).toMatchObject({
+      pct: 72, n: 342, recent: true, label: 'The past year, replayed', period: 'the year to 22 Oct', gain: 5.21, lift: { pts: 24, rule: 'Wait', basePct: 48 },
+    });
+    expect(x.all).toMatchObject({ pct: 83, n: 2098, years: '2021–2026', from: '2021-01-01', to: '2026-10-22', lift: { rule: 'Wait', basePct: 63 } });
   });
-  it('falls back to the whole replay when the recent one is missing or thin', () => {
-    expect(tested(track(none), 'U91')).toMatchObject({ pct: 84, period: '2021–2026 prices', lift: null, gain: null });
+  it('falls back to the whole replay when the recent one is missing, thin or has no end date (as the site)', () => {
+    expect(tested(track(none), 'U91')).toMatchObject({ pct: 84, recent: false, label: '2021–2026, replayed', period: '2021–2026 prices', lift: null, gain: null });
     const thin = { ...recent, recent: { ...tally(200, 100) } };   // not a year of days
     expect(tested(track(none, thin), 'U91')).toMatchObject({ pct: 83, period: '2021–2026 prices', lift: { pts: 20, rule: 'Wait' } });
+    const undated = { ...recent, recent: { ...recent.recent!, to: null } };   // renderTrack and replay() need its last day
+    expect(tested(track(none, undated), 'U91')).toMatchObject({ pct: 83, recent: false, period: '2021–2026 prices' });
+    expect(habitText({ pts: 18, rule: 'Wait', basePct: 50 })).toBe('against 50% for always saying “Wait”');
   });
   it('says what the calls beat, and when they beat nothing', () => {
     expect(liftText(lift(recent.recent!)!)).toBe('24 points better than always saying “Wait”, which was right 48% of the time.');
@@ -81,7 +100,7 @@ describe('the tested figure', () => {
     const x = tested(track(none, money), 'U91')!;
     expect(x).toMatchObject({ gain: 5.21, save: 2.22, baseSave: -0.65 });
     expect(compareText(x, 50)).toBe('Always saying “Wait” was right 48% of the time but cost about $0.33 a tank.');
-    expect(headline(track(none, money), 'U91')).toMatchObject({ live: false, save: 2.22, sub: 'tested on the year to 22 Oct' });
+    expect(headline(track(none, money), 'U91')).toMatchObject({ save: 2.22, sub: 'The past year, replayed', period: 'the year to 22 Oct' });
     expect(worth(2.22, 50)).toEqual({ amount: '$1.11', saved: true });
     expect(worth(-1.2, 50)).toEqual({ amount: '$0.60', saved: false });
     expect(worth(0.9, 50)).toBeNull();                                  // 45c a tank: too small to lead with
@@ -104,23 +123,54 @@ describe('the tested figure', () => {
 });
 
 describe('the live record', () => {
-  it('reads as counts, with the caveat while every scored call is the same call', () => {
+  it('reads as counts, with the accuracy page’s caveat while nearly every scored call is the same call', () => {
     expect(countsText(counts(13, 5, 0))).toBe('5 right · 8 neutral · 0 wrong');
-    expect(liveNote(live(13, 5, { down: 13 }))).toBe('Every call scored so far was “Wait”, so this isn’t a full test yet.');
+    // 17 Dec: 43 of 49 were Waits (P95: 37 of 44); diesel's 33 of 49 is mixed enough
+    expect(liveNote(dec17Live)).toBe('43 of the 49 were “Wait” calls, so the live record says little yet about the other calls.');
+    expect(liveNote(live(44, 36, { down: 37, flat: 7 }))).toBe('37 of the 44 were “Wait” calls, so the live record says little yet about the other calls.');
+    expect(liveNote(live(49, 41, { down: 33, flat: 16 }))).toBeNull();
+    expect(liveNote(live(10, 5, { down: 8, up: 2 }))).toMatch(/^8 of the 10 were “Wait” calls/);   // 80% of ten: the threshold
+    expect(liveNote(live(9, 5, { down: 8, up: 1 }))).toBeNull();                                // under ten calls: too few to say
+    expect(liveNote(live(13, 5, { down: 13 }))).toBe('All 13 were “Wait” calls, so the live record says nothing yet about the other calls.');
+    expect(liveNote(live(3, 1, { up: 3 }))).toBe('All 3 were “Fill” calls, so the live record says nothing yet about the other calls.');
+    expect(liveNote(live(1, 1, { flat: 1 }))).toBe('The one call scored so far was “No rush”, so the live record says nothing yet about the other calls.');
     expect(liveNote(live(13, 5, { down: 3, flat: 10 }))).toBeNull();
     expect(liveNote(live(0, 0, {}))).toBeNull();
-    expect(liveNote({ ...tally(13, 5), since: '2026-10-22' })).toBeNull();
+    expect(liveNote({ ...tally(13, 5), since: '2026-10-22' })).toBeNull();   // an old API: no `by`
+    expect(dominant(dec17Live)).toEqual({ cls: 'down', k: 43, all: false });
   });
-  it('shares the tested figure, what it beats, and the live counts', () => {
+  it('shares the past year first, with what always giving one call scored, then the live calls (never the other way round)', () => {
     expect(trackMessage(track(live(13, 5, { down: 13 }), recent), 'U91')).toBe(
-      'Bowser’s fill-or-wait calls for Sydney Unleaded 91 were right 72% of the time, tested on the year to 22 Oct, 24 points better than always saying “Wait”. Live since 22 Oct: 5 right, 8 neutral, 0 wrong.\nhttps://checkbowser.app/');
+      'Bowser’s fill-or-wait calls for Sydney Unleaded 91 were right 72% of the time, replayed over the year to 22 Oct, against 48% for always saying “Wait”. Live since 22 Oct: 5 of 13 right (all “Wait” calls).\nhttps://checkbowser.app/');
     expect(trackMessage(track(none), 'U91')).toBe(
-      'Bowser’s fill-or-wait calls for Sydney Unleaded 91 were right 84% of the time, tested on 2021–2026 prices.\nhttps://checkbowser.app/');
+      'Bowser’s fill-or-wait calls for Sydney Unleaded 91 were right 84% of the time, replayed over 2021–2026 prices.\nhttps://checkbowser.app/');
     expect(trackMessage(track(none), 'DL')).toBeNull();
     // with savings (track.json from 2026-11-20): dollars first, on your tank
     const money: ReplayTally = { ...recent, recent: { ...recent.recent!, save: 2.22, base: { cls: 'down', right: 164, save: -0.65 } } };
     expect(trackMessage(track(none, money), 'U91', 60)).toBe(
-      'Following Bowser’s fill-or-wait calls for Sydney Unleaded 91 saved about $1.33 a 60 L tank on average, against filling up the day you check (tested on the year to 22 Oct). Always saying “Wait” would have cost $0.39. Right 72% of the time.\nhttps://checkbowser.app/');
+      'Following Bowser’s fill-or-wait calls for Sydney Unleaded 91 saved about $1.33 a 60 L tank on average, against filling up the day you check (replayed over the year to 22 Oct). Right 72% of the time, against 48% for always saying “Wait”, which would have cost about $0.39 a tank.\nhttps://checkbowser.app/');
+    // 17 Dec: always Wait saved or cost almost nothing (−0.11c), so its hit rate still stands beside the calls'
+    const msg = trackMessage(track(dec17Live, dec17Replay), 'U91')!;
+    expect(msg).toBe(
+      'Following Bowser’s fill-or-wait calls for Sydney Unleaded 91 saved about $1.13 a 50 L tank on average, against filling up the day you check (replayed over the year to 19 Nov). Right 68% of the time, against 50% for always saying “Wait”. Live since 22 Oct: 37 of 49 right (43 of the 49 were “Wait” calls).\nhttps://checkbowser.app/');
+    expect(msg.indexOf('68%')).toBeLessThan(msg.indexOf('37 of 49'));
+    expect(msg).not.toMatch(/76%|82%|tested/);
+  });
+});
+
+describe('the replay back to 2021', () => {
+  it('comes third, labelled as a backtest, with its own base and a fixed reason for leading with the past year', () => {
+    const x = tested(track(dec17Live, dec17Replay), 'U91')!;
+    expect(wholeReplay(x, 50)).toEqual({
+      title: 'The replay back to 2021',
+      text: 'The same call, replayed on every day from 1 Jan 2021 to 19 Nov 2026 (2,149 days, a backtest using only what was known on each day), was right 82% of the time, against 63% for always saying “Wait”. Following it would have saved about $1.42 a tank, against filling up the day you check.',
+      why: 'The past year was harder than the replay as a whole. Bowser always leads with the past year, because it is the nearest match to today’s prices and to the live calls.',
+    });
+    // a year in line with the whole replay, no dollars (an old track.json): said the same fixed way
+    const flat = tested(track(none, { ...recent, recent: { ...recent.recent!, right: 280 } }), 'U91')!;   // 82% against 83%
+    expect(wholeReplay(flat, 50)).toMatchObject({ text: expect.stringMatching(/right 83% of the time, against 63% for always saying “Wait”\.$/), why: expect.stringMatching(/^The past year was in line/) });
+    // the whole replay leads (no past year published): nothing to add after the live calls
+    expect(wholeReplay(tested(track(none), 'U91')!, 50)).toBeNull();
   });
 });
 

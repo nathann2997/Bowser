@@ -92,6 +92,32 @@ def market(f):
     if k <= 14: J = min(J or 99, k)
     return r, d, J
 MK = {f: market(f) for f in LIVE}
+def rise_why(f, J, d7, shift):
+    """A Sydney station's reason when a rise is due: the rise day, the week's move in the card's words (outlook() in
+    template.html and app/src/lib/outlook.ts), and how the station follows a jump. The week since 2026-12-17 (user
+    feedback by email): this quoted the 14-day mean ("about +8c by Thu 31 Dec") while the card, the forecast page and the
+    track record work on 7 days (3c). The move from 1c, rounded half up as the card's toFixed(0), and only when the rise
+    comes within that week: "rise from Sun 27 Dec, about 2c higher by Thu 24 Dec" would read backwards."""
+    return (f"Sydney {f} likely to rise from {dow(J)}" + (f", about {int(d7 + 0.5)}c higher by {dow(7)}" if d7 >= 1 and J <= 7 else "")
+            + ("; this station is usually slow to follow" if shift > 0 else "; this station is usually quick to rise" if shift < 0 else ""))
+def no_rise(f, d3, d7):
+    """A Sydney station's advice when no rise is due, in the card's verdict order and words (verdict() in template.html,
+    mirrored in export_api.py and the app): "Fill up today" (d3 >= 1.5) -> Fill now; "Fill up this week" (d7 >= 2) ->
+    Fill this week, not "No rush · No rise expected"; "Wait if you can" (d3 <= -1.5 or d7 <= -3) -> Wait; a No rush day
+    whose week dips 2c "may ease", as the card says (QA, 2026-12-18: 213 diesel rows said Wait under a No rush card). With
+    no rise day the jump chance is under about 0.13, so verdict()'s p_jump7 tests can't fire and d3/d7 decide. The move
+    rounded half up, as the card's toFixed(0)."""
+    n7 = int(abs(d7) + 0.5)
+    up = f"No jump expected; Sydney {f} about {n7}c higher by {dow(7)}" if d7 >= 1 else f"No jump expected; Sydney {f} edging up over the next few days"
+    if d3 >= 1.5:
+        return ["now", "Fill now", up]
+    if d7 >= 2:
+        return ["by", "Fill this week", up]
+    if d3 <= -1.5 or d7 <= -3:
+        return ["wait", "Wait", f"Sydney {f} expected about {n7}c lower by {dow(7)}" if d7 <= -1 else f"Sydney {f} expected to ease over the next few days"]
+    if d7 <= -2:
+        return ["ok", "No rush", f"Sydney {f} may ease about {n7}c by {dow(7)}"]
+    return ["ok", "No rush", "No jump expected in the next 2 weeks"]   # "jump": the week can still edge up a cent or so
 def advise(f, price, age, key):
     # PDL (premium diesel) has no Sydney forecast of its own: it follows DL's market (fuels.py MARKET). Its typical
     # premium is its own (station_profile.py doesn't track PDL, so None: no "above its usual" call for it)
@@ -107,17 +133,15 @@ def advise(f, price, age, key):
         by = max(J - 1 + shift, 0)
         if xs is not None and xs >= 8:
             return ["hi", "Skip for now", f"Already {xs:.0f}c above its usual vs the median"]
-        why = f"Sydney {f} likely to rise from {dow(J)}" + (f", about +{d[14]:.0f}c by {dow(14)}" if d[14] >= 3 else "") + \
-              ("; this station is usually slow to follow" if shift > 0 else "; this station is usually quick to rise" if shift < 0 else "")
+        why = rise_why(f, J, float(d[7]), shift)
         if xs is not None and xs <= -6:
             return ["now", "Fill now", f"{abs(xs):.0f}c below its usual, and prices are set to rise"]
         if by <= 1: return ["now", "Fill now", why]
         return ["by", f"Fill by {dow(by)}", why]
-    if xs is not None and xs >= 8:
-        return ["wait", "Wait", f"{xs:.0f}c above its usual vs the median; likely to ease"]
-    if d[7] <= -2:
-        return ["wait", "Wait", f"Sydney {f} expected about {abs(d[7]):.0f}c lower by {dow(7)}"]
-    return ["ok", "No rush", "No rise expected in the next 2 weeks"]
+    if xs is not None and xs >= 8:   # under a Fill card "Skip for now", as on a rise day; "Wait" would argue with it
+        return (["hi", "Skip for now", f"Already {xs:.0f}c above its usual vs the median"] if r["d3"] >= 1.5 or d[7] >= 2
+                else ["wait", "Wait", f"{xs:.0f}c above its usual vs the median; likely to ease"])
+    return no_rise(f, float(r["d3"]), float(d[7]))
 # A station outside Sydney: the forecast is fitted on Sydney prices and says nothing about it, so it gets no
 # "when to fill" advice, only its price (code "na"); an old price still says so. Prices outside Sydney change less often
 # (no weekly cycle; Canberra's can sit unchanged for weeks), so "Check price" comes from day 21, not day 11
