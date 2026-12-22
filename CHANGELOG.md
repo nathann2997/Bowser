@@ -2,14 +2,19 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-22 — SEO weekly audit, 15–21 Dec (docs only)
+## 2026-12-22 — SEO weekly audit, 15–21 Dec, and the owner's Search Console readings (docs only)
 
 Google's December core update ran from 2 to 18 Dec, and the site hasn't recovered yet. Details are in `docs/SEO.md` (2026-12-22).
 - 15–21 Dec: 12 impressions and 0 clicks. 11 were on the homepage and 1 on its http address. The last click was 29 Nov.
 - None of the 16 URLs inspected on 22 Dec has been re-crawled after 9 Dec.
-- Google still lists only `sitemap.xml`, last read 1 Dec. The three child sitemaps aren't submitted.
 - Google has pre-announced a January 2027 core update. That's the next likely re-assessment of the site.
-- No structural changes. The owner submits the three child sitemaps, then reads Crawl stats, the Pages indexed count and the Links report, and says which outreach has gone out.
+- **Owner's readings, same day:**
+  - **Crawl stats:** 4,449 Google crawl requests in all, 94% of them in 16–20 Nov; 86 in 1–20 Dec, about 4 a day.
+  - **Pages report:** 691 indexed (695 on 16 Dec), 1,773 crawled not indexed: about the same, with no visible effect of the update yet.
+  - **Links report:** 17 links, all to the homepage: reddit.com 16 (most likely the owner's own posts) and ozbargain.com.au 1. No news, roundup or government link yet, as 15 Dec found.
+  - **Sitemaps:** the three child sitemaps were submitted, and Google downloaded each within a second (2,935 URLs listed). That tells Google the URLs exist; it isn't a crawl.
+  - **Outreach:** sent, with no replies yet.
+- No structural changes. The next check is about 29 Dec: if crawl requests are 4 a day or fewer and "Discovered – currently not indexed" has passed 300, take the suburb sitemap out of the index file (the pages stay up and indexable). Outreach follow-ups go out in the week of 5 Jan.
 - **15 Dec recommendations:**
   - 3 (titles) is not done.
   - The homepage doctype is still missing.
