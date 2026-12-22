@@ -826,5 +826,20 @@ class Pieces(unittest.TestCase):
             self.assertEqual(os.listdir(out), [])
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+def source(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as fh: return fh.read()
+
+
+class Dashboard(unittest.TestCase):
+    """template.html, read as source: the page only runs in a browser, so these pin what a browser check found."""
+
+    def test_standards_mode(self):
+        # Without a doctype the dashboard ran in quirks mode (tables, for one, don't inherit the body's line height); the
+        # search pages and the share page always had one
+        self.assertTrue(source("template.html").startswith("<!doctype html>\n<html lang=\"en-AU\""))
+        self.assertTrue(source("share.html").startswith("<!doctype html>\n"))
+
+
 if __name__ == "__main__":
     unittest.main()
