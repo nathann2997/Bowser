@@ -199,7 +199,7 @@ export function forecastTiles(f: StationForecast, asof: string): Tile[] {
  *  widget word it (widget/logic.ts riseText, outlook.ts deadline): a firm "Likely to rise" only when the verdict
  *  says act, otherwise "Jump possible". `tone` is toneOf(verdict.cls) for this fuel; unknown reads as not act. */
 export function riseText(f: StationForecast, asof: string, tone: Tone | undefined) {
-  if (!f.rise) return 'No rise expected in 14 days';
+  if (!f.rise) return 'No jump expected in 14 days';
   const act = tone === 'act';
   const k = daysBetween(asof, f.rise);
   if (k <= 0) return act ? 'Prices likely rising now' : 'A jump is possible any day';
@@ -221,7 +221,7 @@ export function tankText(f: StationForecast, asof: string, tankL: number, tone: 
       return `If prices do jump, filling ${when} saves about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
     return `Filling ${when} saves about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
   }
-  if (low <= -1) return `Waiting until ${dayLabel(addDays(asof, lowH))} could save about ${dollars(tankSaving(-low, tankL))} on a ${tankL} L tank.`;
+  if (low <= -1 && tone !== 'act') return `Waiting until ${dayLabel(addDays(asof, lowH))} could save about ${dollars(tankSaving(-low, tankL))} on a ${tankL} L tank.`;
   if (peak >= 1) return `Expected to drift up about ${peak.toFixed(0)}c, about ${dollars(tankSaving(peak, tankL))} on a ${tankL} L tank.`;
   return `Expected to stay within a cent or two, so it makes little difference to a ${tankL} L tank.`;
 }

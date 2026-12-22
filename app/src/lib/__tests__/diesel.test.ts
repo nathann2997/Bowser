@@ -14,7 +14,7 @@ import fixture from './forecast.fixture.json';
 
 const F = fixture as unknown as Forecast;
 const DL = F.live.find((r) => r.fuel === 'DL')!;   // median 278.9, d7 -2.2, "No rush either way"
-const price = (c: number): StationPrice => [c, 0, 'ok', 'No rush', 'No rise expected in the next 2 weeks', c - 1];
+const price = (c: number): StationPrice => [c, 0, 'ok', 'No rush', 'No jump expected in the next 2 weeks', c - 1];
 const station = (id: string, p: Record<string, unknown>, extra: Record<string, unknown> = {}): Station =>
   ({ id, n: `S${id}`, b: 'BP', s: 'Ryde', pc: 2112, la: -33.8, lo: 151.1, m: 0, p, ...extra }) as unknown as Station;
 const list = (stations: Station[], extra: Partial<Stations> = {}) =>

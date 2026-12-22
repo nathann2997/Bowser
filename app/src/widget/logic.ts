@@ -4,6 +4,7 @@ import { liveFor, marketFuel, sydneyMedian, unmergeStations } from '@/lib/diesel
 import { offFor, offText, yourPrice, type Discounts } from '@/lib/discounts';
 import { km, type Place } from '@/lib/geo';
 import { addDays, nice, stationName } from '@/lib/format';
+import { localArea, NO_FORECAST, type LocalArea } from '@/lib/local';
 import { dayLabel, riseDay, toneOf, type Tone } from '@/lib/outlook';
 import type { AdviceCode, Forecast, Fuel, LiveRow, Station, Stations } from '@/lib/types';
 
@@ -30,11 +31,14 @@ const FUEL_SHORT: Record<Fuel, string> = { U91: 'U91', E10: 'E10', P95: 'P95', P
  *  long reason text. The forecast is stations.json index 5, which older files (and fail-soft days) don't have. */
 export type WPrice = [number, number | null, AdviceCode, string, number | null];
 /** `b` (brand, for your discounts) since 0.7; a cache written before it has none, so those rows show pump prices */
-export type WStation = { id: string; n: string; b?: string; la: number; lo: number; m: 0 | 1; out?: 1; p: Partial<Record<Fuel, WPrice>> };   // out: outside Sydney (absent in snapshots saved before 2026-11-24)
+// out: outside Sydney (absent in snapshots saved before 2026-11-24). rg: its region (stations.json; kept since 2026-12-18,
+// for the regional median outside Sydney: absent in older snapshots, which then show none)
+export type WStation = { id: string; n: string; b?: string; la: number; lo: number; m: 0 | 1; out?: 1; rg?: string; p: Partial<Record<Fuel, WPrice>> };
 export type WidgetSnapshot = {
   forecast: { asof: string; live: LiveRow[] } | null;
-  // sydney: premium diesel's Sydney median (stations.json, 2026-12; absent in older snapshots and files)
-  stations: { asof: string; stations: WStation[]; sydney?: Stations['sydney'] } | null;
+  // sydney: premium diesel's Sydney median (stations.json, 2026-12; absent in older snapshots and files). regions: the
+  // regional medians (stations.json; kept since 2026-12-18)
+  stations: { asof: string; stations: WStation[]; sydney?: Stations['sydney']; regions?: Stations['regions'] } | null;
   fetchedAt: number;   // ms epoch of the newest part
 };
 
@@ -61,6 +65,7 @@ export function compactStations(s: Stations): NonNullable<WidgetSnapshot['statio
   return {
     asof: s.asof,
     ...(s.sydney ? { sydney: s.sydney } : {}),
+    ...(s.regions ? { regions: s.regions } : {}),
     stations: s.stations
       // Only well-formed stations: an id, a name, real coordinates (the API is trusted, but it's input; ids only ever
       // go into encoded deep links)
@@ -72,7 +77,10 @@ export function compactStations(s: Stations): NonNullable<WidgetSnapshot['statio
           const fc = (v as readonly unknown[])[5];
           p[f] = [v[0], v[1], v[2], v[3], typeof fc === 'number' && Number.isFinite(fc) ? fc : null];
         }
-        return { id: String(x.id), n: x.n, b: typeof x.b === 'string' ? x.b : undefined, la: x.la, lo: x.lo, m: x.m, ...(x.out ? { out: 1 as const } : {}), p };
+        return {
+          id: String(x.id), n: x.n, b: typeof x.b === 'string' ? x.b : undefined, la: x.la, lo: x.lo, m: x.m,
+          ...(x.out ? { out: 1 as const } : {}), ...(x.out && typeof x.rg === 'string' ? { rg: x.rg } : {}), p,
+        };
       }),
   };
 }
@@ -182,7 +190,7 @@ export type WidgetModel = {
 /** The rise line, using the same rise-day rule as Today and the station chips (lib/outlook.ts riseDay). */
 export function riseText(r: LiveRow, asof: string, today: string): string {
   const J = riseDay(r);
-  if (J == null) return 'No rise expected in 14 days';
+  if (J == null) return 'No jump expected in 14 days';
   const rd = addDays(asof, J);
   const act = toneOf(r.verdict.cls) === 'act';
   if (rd <= today) return act ? 'Prices likely rising now' : 'A jump is possible any day';
@@ -193,7 +201,7 @@ export function riseText(r: LiveRow, asof: string, today: string): string {
 /** The rise line in a few words, for the compact small widget: "Rise from Sat", "Jump possible Sat". */
 export function riseShort(r: LiveRow, asof: string, today: string): string {
   const J = riseDay(r);
-  if (J == null) return 'No rise in 14 days';
+  if (J == null) return 'No jump in 14 days';
   const rd = addDays(asof, J);
   const act = toneOf(r.verdict.cls) === 'act';
   if (rd <= today) return act ? 'Rising now' : 'Jump possible now';
@@ -217,7 +225,7 @@ function gapNote(price: number, median: number | undefined, adv: WPrice): { note
 }
 
 /** "Fill by Fri 23 Oct" -> "Fill by Fri" (the date doesn't fit a widget row); other labels unchanged. */
-export const shortAdvice = (label: string) => label.replace(/^(Fill by \S+)\s+\d{1,2}\s+\S+$/, '$1').trim();
+export const shortAdvice = (label: string) => label.replace(/^(Fill by \S+)\s+\d{1,2}\s+\S+$/, '$1').replace(/^Fill this week$/, 'This week').trim();   // the act colour still says "fill"
 
 /** Colour for a forecast vs now: dear if it rises by 0.5c or more, cheap if it falls by 0.5c or more, else muted. */
 export const fcTone = (now: number, fc: number): NoteTone => (fc - now >= 0.5 ? 'dear' : now - fc >= 0.5 ? 'cheap' : 'flat');
@@ -365,6 +373,23 @@ export function sydneyForecast(r: LiveRow, now = r.now): WidgetModel['sydney'] {
   return { long: `${a} now → ${b} in 7 days`, mid: `${a} → ${b} in 7 days`, short: `${a} → ${b}`, tone: fcTone(now, now + r.d7) };
 }
 
+/**
+ * The verdict lines when "near" is outside Sydney (user feedback by email, 2026-12-17; Today's "No forecast here" card):
+ * no call, the region's median where local_median.py has one, and Sydney's call on the forecast line, named as Sydney's.
+ * The same three lines as Sydney's, so the size budgets (MEDIUM_FIXED, smallHeight) hold; the small widget keeps your
+ * cheapest station as its bottom line, the thing to act on there.
+ */
+export function localLines(here: LocalArea, r: LiveRow): Pick<WidgetModel, 'tone' | 'head' | 'rise' | 'riseShort' | 'sydney'> {
+  const med = here.name && here.med != null ? here.med.toFixed(1) : null;
+  const call = `Sydney: ${r.verdict.head}`;
+  return {
+    tone: 'calm', head: NO_FORECAST,
+    rise: med ? `${here.name} median ${med}` : 'Forecast covers Sydney only',
+    riseShort: med ? `Median ${med}` : 'Sydney only',
+    sydney: { long: call, mid: call, short: call, tone: 'flat' },
+  };
+}
+
 /** Everything both widget sizes need. `today` is the Sydney calendar date (lib/format sydneyToday).
  *  `mode` is the medium widget's list mode (resolveMode); the small widget leaves it out. */
 export function buildModel(
@@ -378,7 +403,11 @@ export function buildModel(
   const own = marketFuel(prefs.fuel) === prefs.fuel ? r?.now : sydneyMedian(prefs.fuel, f?.live, snap?.stations);
   // Show the older of the two dates, so a stale stations file isn't hidden behind today's forecast
   const dates = [f?.asof, snap?.stations?.asof].filter((d): d is string => !!d).sort();
-  const base = r && f
+  // Where "near" is (the saved area or the widget's own fix) outside Sydney: no call there (lib/local.ts)
+  const here = r && f ? localArea(prefs.home, snap?.stations?.stations, prefs.fuel, snap?.stations?.regions) : null;
+  const base = r && f && here
+    ? localLines(here, r)
+    : r && f
     ? { tone: toneOf(r.verdict.cls), head: r.verdict.head, rise: riseText(r, f.asof, today), riseShort: riseShort(r, f.asof, today), sydney: own != null ? sydneyForecast(r, own) : null }
     : f
       ? { tone: 'calm' as Tone, head: `No outlook for ${fuel}`, rise: null, riseShort: null, sydney: null }
