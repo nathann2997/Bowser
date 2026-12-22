@@ -21,13 +21,14 @@ export async function pushWidgetTimeline(opts: { allowFetch: boolean } = { allow
 
 /**
  * Redraw the iOS widget. Call it when pins, fuel or area change and when fresh data arrives.
- * Debounced and never throws.
+ * Debounced and never throws. From the app only, so it never fetches: the app's queries do, and each success redraws
+ * the widget again (as render.android.ts requestWidgetRefresh). The background task fetches for itself.
  */
 export function requestWidgetRefresh(): void {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
-    const run = (running ?? Promise.resolve()).then(() => pushWidgetTimeline()).then(() => {}).catch((e) => { console.error('Bowser widget refresh failed', e); reportError(e); });
+    const run = (running ?? Promise.resolve()).then(() => pushWidgetTimeline({ allowFetch: false })).then(() => {}).catch((e) => { console.error('Bowser widget refresh failed', e); reportError(e); });
     running = run;
   }, DEBOUNCE_MS);
 }
