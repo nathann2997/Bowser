@@ -129,8 +129,12 @@ jobs:
                           --jq '.jobs[] | select(.name == "ship") | .steps[] | select(.conclusion == "success") | .name') || { LOOKUP=failed; break; }
                 if printf '%s\n' "$STEPS" | grep -qxE 'OTA update to the preview channel|Build the Android preview APK'; then BASE="$SHA"; break; fi
               done <<< "$RUNS"
-              if ! echo "$BASE" | grep -qE '^[0-9a-f]{40}$'; then
-                echo "::warning::No earlier run that shipped was found (lookup: $LOOKUP), so this push is only compared with the previous one ($BEFORE)."
+              # Found nothing (a step renamed, or nothing shipped for 50 runs): refuse rather than miss a native change
+              if [ "$LOOKUP" = ok ] && [ -z "$BASE" ]; then
+                echo "::error::None of the last 50 app-ci runs on main shipped (step \"OTA update to the preview channel\" or \"Build the Android preview APK\" passed), so there is no commit to compare with. Run this workflow by hand with ship=ota or ship=build."
+                exit 1
+              elif ! echo "$BASE" | grep -qE '^[0-9a-f]{40}$'; then
+                echo "::warning::The lookup of the last commit that shipped failed, so this push is only compared with the previous one ($BEFORE)."
                 BASE="$BEFORE"
               # Checks finish in any order, so a newer push can ship first; an OTA from this older commit would then
               # roll installs back (also a re-run of an old run)
