@@ -2,6 +2,24 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — Play listing, five days on (branch `docs/aso-live`, PR #95)
+
+The owner asked how ASO is performing. Recorded in `docs/ASO.md` (§1 status, §2 → After the new listing, with a 22 Dec column).
+- **Ranks** (the same 26 Play searches, signed out; 12 rerun minutes apart moved by at most 1):
+  - Bowser is in 11 of 26, down from 14 on 17 Dec and up from 3 before the change.
+  - Held (within 1): the name searches, "fuel prices sydney" 3, "petrol price forecast" 14, "petrol prices" 29.
+  - Rose: "petrol forecast" 19 to 17.
+  - Fell: "fuel forecast" 8 to 17, "fuel price forecast" 12 to 21, "fuel price nsw" 11 to 14.
+  - Dropped out: "fuel prices", "diesel prices" and "petrol price cycle".
+  - Likely the common settling after a listing change, though one recheck can't prove it. Rank on generic searches now waits on installs, ratings and conversion. No change to the title or descriptions before the 4-week comparison (from about 14 January 2027).
+- **Installs** (PostHog, first foreground `app.opened` on the `production` channel, leaving out test phones):
+  - 8 in 10–16 Dec and 5 in 17–21 Dec, about 1 a day both before and after the change.
+  - It misses anyone with analytics off and counts reinstalls as new.
+  - No `rate.opened` and no ratings.
+  - All the site's Play links (dashboard, search pages, share page) were followed once from 11 Dec, when they started being counted: the dashboard banner on 14 Dec.
+- **Listing:** the developer name is still `bowser` and the screenshots are still the old 7.
+- **PR #95** had conflicts with main (PR #97) in CHANGELOG and HANDOFF. Merged main in. CHANGELOG keeps both entries; HANDOFF keeps main's new bullet, and the branch's newer Play block replaces main's older one.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.
@@ -14,7 +32,31 @@ User feedback by email, 2026-12-17, from a visitor who came through Reddit: five
 - **Decisions (UX/data, per the delegation rules; the owner can veto):** the default radius stays 5 km until two weeks of widen data, then web and app move together; no "cheapest nearby" on the outside-Sydney card (it would contradict the map's Cheapest bar); rise alerts keep sending outside Sydney, relabelled; live calls never lead the record on any surface.
 - **Tests:** `test_seo_pages.py`, `test_build.py`; app `track.test.ts`, `wider.test.ts`, `today-card.test.ts`, `ux.test.ts`, `widget-render.test.ts` (565 app tests, 86 pipeline tests locally). The dashboard was checked in headless Chrome at phone and desktop widths with the 17 Dec data; new app layouts were simulated in Yoga with `Errata.All`. Still needs a real phone: TalkBack, the widget, the alert text, large text.
 
-## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
+## 2026-12-17 — The new Play listing is live: checked (branch `docs/aso-live`, PR #95)
+
+The owner published the Play Console changes and asked for a check that everything was applied. Read signed out from Play's Australian store the same day. Records are in `docs/ASO.md` (§1 status, §2 → After the new listing) and `docs/PLAY_STORE.md` (Live, Data safety).
+
+**Live:**
+- **Title:** `Bowser: Fuel Prices & Forecast`.
+- **Descriptions:** the short description as planned, and the full description identical to `docs/PLAY_STORE.md` (2,883 characters, disclaimer first, SOURCES and licence intact).
+- **Data safety:**
+  - Collected: crash logs, diagnostics, app interactions, and device or other IDs.
+  - Shared: none.
+  - Encrypted in transit; deletion on request.
+  - Two purposes differ from the draft, and both are defensible: Diagnostics is Analytics only, and Device IDs adds App functionality. The doc now records the data types and purposes as they are on the listing.
+- **Public email:** checkbowser@gmail.com under "About the developer" (a personal address on 16 Dec). Website and privacy links point to checkbowser.app.
+
+**Not applied yet:**
+- **Developer name:** still `bowser`, not `Check Bowser`.
+- **Screenshots:** still the same 7 images as on 16 Dec.
+
+**Can't be seen signed out:** tags and the location permissions declaration (Play Console only).
+
+**First ranking change:** Bowser appears in 14 of 26 Play searches, up from 3 on 16 Dec. It is #1 for "bowser fuel" (was #10, behind SA Bowser and Bowser Buddy) and #2 for "fuel prices sydney". It is in every "forecast" search: fuel forecast 8, fuel price forecast 12, petrol price forecast 14, petrol forecast 19. It is 11 for "fuel price nsw" and 23 for "fuel prices". It is 2 for "bowser", behind Samsung Browser. It is still missing from the generic one-word searches (fuel, petrol, fuelcheck) and from "near me" searches. This is day one; the real test is the 4-week store-visitor comparison from about 14 January 2027.
+
+## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`; **live**: PR #94 `31c10a8`)
+
+Merged 2026-12-16 with the owner's go-ahead; `app-ci` run 49691986480 published the OTA at runtime 1.1.1: preview `359bb952-736f-4605-ae81-fdcb5924d049`, production `6b763035-1c61-4f22-a159-0df76a095e4c`. The Play Console steps (Data safety, listing, developer name, screenshots) are the owner's and not done yet.
 
 The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
 - **What's wrong:** Bowser is outside the top 30 for every fuel search on Play (21 queries, Australia, signed out), including "petrol price forecast", which its short description contains word for word. It is #1 only for "bowser" and "check bowser", and #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". The title, the field Play weighs most, is 6 of 30 characters. There are no ratings, and the 7 screenshots are raw, under 1080 px, and two are dense tables.
