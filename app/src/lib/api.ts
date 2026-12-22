@@ -80,35 +80,41 @@ export function shapeOk(name: string, j: Record<string, unknown>): boolean {
 }
 
 /**
- * A request still unanswered after this long is given up, so the query fails (and retries, then shows "Check your
+ * Deadlines for an API request, so a stalled connection fails the query (which retries, then shows "Check your
  * connection") instead of spinning for ever: React Native's Android HTTP client has no connect or read timeout of its
- * own (OkHttpClientProvider sets both to 0), so a stalled connection never errors. Covers the body, since fetch
- * resolves once the whole file is in: stations.json is about 1.3 MB, 180 KB gzipped. The widget's fetch has its own
- * 15 s (widget/data.ts).
+ * own (OkHttpClientProvider sets both to 0). fetch() (expo/fetch on native) resolves when the headers arrive, so there
+ * are two: the server has HEADERS_TIMEOUT_MS to answer, then the body BODY_TIMEOUT_MS to download. The body's is
+ * generous because a slow link that is still moving must get there: stations.json is about 1.3 MB, 180 KB gzipped, and
+ * about 250 KB of files load at once on first open. The widget's fetch has its own 15 s (widget/data.ts).
  */
-export const FETCH_TIMEOUT_MS = 30_000;
+export const HEADERS_TIMEOUT_MS = 20_000;
+export const BODY_TIMEOUT_MS = 90_000;
+
+/**
+ * `p`, or a rejection with `message` once `ms` pass without it settling; the request is aborted then too, so the socket
+ * isn't held open. A race, so the deadline holds even if `p` ignores the abort.
+ */
+function within<T>(p: Promise<T>, ms: number, ctl: AbortController, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(() => {
+      no(new Error(message));   // first: aborting rejects `p` at once, and the race must report the deadline
+      ctl.abort();
+    }, ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
 
 async function getJson<T extends { schema: number }>(name: string): Promise<T> {
   const ctl = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    ctl.abort();
-  }, FETCH_TIMEOUT_MS);
-  try {
-    const r = await apiFetch(`${name}.json`, { headers: { Accept: 'application/json' }, signal: ctl.signal });
-    if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
-    if (tooBig(r)) throw new Error(`${name}.json: too large`);
-    const j = (await r.json()) as T;
-    if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
-    if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
-    return j;
-  } catch (e) {
-    if (timedOut) throw new Error(`${name}.json: no answer in ${FETCH_TIMEOUT_MS / 1000} s`);
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
+  const r = await within(apiFetch(`${name}.json`, { headers: { Accept: 'application/json' }, signal: ctl.signal }),
+    HEADERS_TIMEOUT_MS, ctl, `${name}.json: no answer in ${HEADERS_TIMEOUT_MS / 1000} s`);
+  if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
+  if (tooBig(r)) throw new Error(`${name}.json: too large`);
+  const j = await within(r.json() as Promise<T>, BODY_TIMEOUT_MS, ctl, `${name}.json: download stalled for ${BODY_TIMEOUT_MS / 1000} s`);
+  if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
+  if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
+  return j;
 }
 
 // Data changes once a day; the CDN caches for 10 minutes. Refetch on focus at most every 15 minutes.
