@@ -2,6 +2,24 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — Play listing, five days on (branch `docs/aso-live`, PR #95)
+
+The owner asked how ASO is performing. Recorded in `docs/ASO.md` (§1 status, §2 → After the new listing, with a 22 Dec column).
+- **Ranks** (the same 26 Play searches, signed out; 12 rerun minutes apart moved by at most 1):
+  - Bowser is in 11 of 26, down from 14 on 17 Dec and up from 3 before the change.
+  - Held (within 1): the name searches, "fuel prices sydney" 3, "petrol price forecast" 14, "petrol prices" 29.
+  - Rose: "petrol forecast" 19 to 17.
+  - Fell: "fuel forecast" 8 to 17, "fuel price forecast" 12 to 21, "fuel price nsw" 11 to 14.
+  - Dropped out: "fuel prices", "diesel prices" and "petrol price cycle".
+  - Likely the common settling after a listing change, though one recheck can't prove it. Rank on generic searches now waits on installs, ratings and conversion. No change to the title or descriptions before the 4-week comparison (from about 14 January 2027).
+- **Installs** (PostHog, first foreground `app.opened` on the `production` channel, leaving out test phones):
+  - 8 in 10–16 Dec and 5 in 17–21 Dec, about 1 a day both before and after the change.
+  - It misses anyone with analytics off and counts reinstalls as new.
+  - No `rate.opened` and no ratings.
+  - All the site's Play links (dashboard, search pages, share page) were followed once from 11 Dec, when they started being counted: the dashboard banner on 14 Dec.
+- **Listing:** the developer name is still `bowser` and the screenshots are still the old 7.
+- **PR #95** had conflicts with main (PR #97) in CHANGELOG and HANDOFF. Merged main in. CHANGELOG keeps both entries; HANDOFF keeps main's new bullet, and the branch's newer Play block replaces main's older one.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.

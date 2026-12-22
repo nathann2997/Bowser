@@ -19,6 +19,13 @@ Working notes so a fresh session can resume. Update before ending a session (or 
   - **Not yet:** the developer name is still `bowser`, so the owner checks it saved in Play Console. The screenshots are the same 7 as on 16 Dec, so the 8 new ones go up next.
   - **Not visible on the public listing:** tags and the location permissions declaration (Play Console only).
   - **First ranking change:** Bowser appears in 14 of 26 Play searches, up from 3. It is #1 for "bowser fuel" (was #10), #2 for "fuel prices sydney" and in every "forecast" search (`docs/ASO.md` §2 → After the new listing).
+  - **Rechecked 2026-12-22:**
+    - Bowser is in 11 of 26 searches, likely settling after day one, and still well above 3.
+    - About 1 Play install a day, before and after the change. This is from PostHog. It misses anyone with analytics off and counts reinstalls as new.
+    - No ratings, and no `rate.opened`.
+    - Developer name still `bowser`, and the screenshots still the old 7.
+    - Don't touch the title or descriptions before the 4-week comparison (`docs/ASO.md` §2).
+    - **Asked of the owner** (only they can read Play Console): Statistics, the last 30 days of store listing visitors, conversion and search terms.
   - **Still open:** developer name, screenshots, tags (unless the owner has set them), the R8 recommendation's detail, and removing the owner's personal email from CHANGELOG.md (owner's call). Play Console's release dashboard shows two recommended actions on 1.1.1: edge-to-edge deprecated APIs (known, from React Native itself; see Play Console warnings below) and "Improve your app's memory and performance with R8 optimization" (R8 has been on since 1.1.1: waiting for its detail to see what Play wants).
   - **Next:**
     - From about 14 January 2027, compare Play Console's store visitors and search terms for the 4 weeks before and after 17 Dec (`docs/ASO.md` §7).
