@@ -78,6 +78,18 @@ class PullMacro(unittest.TestCase):
         self.assertIn("rba.gov.au", str(e.exception))
 
 
+class PullNsw(unittest.TestCase):
+    def test_a_refused_key_says_401_not_keyerror(self):
+        url = "https://api.onegov.nsw.gov.au/oauth/client_credential/accesstoken?grant_type=client_credentials"
+        with mock.patch.dict(os.environ, {"NSW_API_KEY": "KEY-1234", "NSW_API_SECRET": "SECRET-5678"}), \
+             mock.patch.object(fetch, "get", return_value=response(401, b'{"ErrorCode":"invalid_client"}', "application/json", url)) as g:
+            with self.assertRaises(requests.HTTPError) as e: fetch.pull_nsw()
+        msg = str(e.exception)
+        self.assertIn("401", msg)
+        self.assertNotIn("KEY-1234", msg); self.assertNotIn("SECRET-5678", msg)   # the log line carries no credential
+        self.assertEqual(g.call_count, 1)                                         # no prices call without a token
+
+
 class Get(unittest.TestCase):
     def setUp(self):
         p = mock.patch.object(fetch.time, "sleep"); p.start(); self.addCleanup(p.stop)

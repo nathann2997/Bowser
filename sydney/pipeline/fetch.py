@@ -101,7 +101,8 @@ def creds():
 def pull_nsw():
     key, secret = creds(); host = "https://api.onegov.nsw.gov.au"
     # No redirects for the NSW calls: they carry the API key, which requests would forward to another host
-    tok = get(f"{host}/oauth/client_credential/accesstoken?grant_type=client_credentials", auth=(key, secret), allow_redirects=False).json()["access_token"]
+    # ok(): a refused key (expired or rotated: docs/DATA_HEALTH.md API_STALE) reads "401 ... for url", not KeyError: 'access_token'
+    tok = ok(get(f"{host}/oauth/client_credential/accesstoken?grant_type=client_credentials", auth=(key, secret), allow_redirects=False)).json()["access_token"]
     hdr = lambda: {"Authorization": "Bearer " + tok, "apikey": key, "transactionid": str(uuid.uuid4()),
                    "requesttimestamp": dt.datetime.now(dt.timezone.utc).strftime("%d/%m/%Y %I:%M:%S %p"),
                    "Content-Type": "application/json; charset=utf-8"}
