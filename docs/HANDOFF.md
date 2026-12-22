@@ -13,6 +13,27 @@ Working notes so a fresh session can resume. Update before ending a session (or 
 - **Names:** the repo is `nathann2997/Bowser` (renamed 2026-11-11), and its Pages site is on the custom domain **https://checkbowser.app** (live 2026-11-17, OTA b475ffcb; bought at Porkbun, DNS there; AAAA, SPF `-all` and DMARC `p=reject` in place; see CHANGELOG). `https://nathann2997.github.io/Bowser/` redirects to it and is the app's fallback; data-health warns (`OLD_ADDRESS`) if that redirect stops. The old `…/FuelForecast/` address is gone (404). Still `fuelforecast`, because installed apps depend on them: the Android package, iOS bundle id, Expo slug and URL scheme.
 
 ## Owner to do
+- **Code review, 2026-12-22: merge order and decisions** (CHANGELOG "Code review across pipeline, web, app and CI"). One PR per blast radius, each audited by a separate QA pass. Merge in this order:
+  1. **`fix/eia-user-agent`** (PR #101): urgent, Brent and AUD/USD frozen since 19 Dec (still frozen on 2 Jan). Deploys at the next daily run.
+  2. **`review/site-1222`** (PR #108; pipeline and website). Deploys at the next daily run.
+  3. **`review/app-1222`** (PR #106; an OTA at 1.1.1).
+  4. **`review/ci-1222`** (PR #107). Merging it runs `app-ci`'s ship job, which publishes an OTA of the JS then on `main`. From then on, a lockfile-only merge (Dependabot #79, #100) blocks automatic OTAs until you run `app-ci` by hand with `ship=ota`, or fold it into the next `version` bump.
+  5. **`chore/ai-tooling-1222`** (`CLAUDE.md`, `.claude/`; nothing ships).
+
+  **Decisions:**
+  - **Dependabot (34 alerts open, none reachable in the shipped app).** Dismiss these as "tolerable risk":
+    - **`tar` in `tools/ci`, 15 alerts:** the fix is tar 8, which eas-cli doesn't support. CI only packs our own files.
+    - **`glob`, `minimatch` and `plist`:** major-only fixes, in build tools.
+    - **`css-what`:** only through `react-native-svg/css`, which the app never imports.
+    - **`lightgbm`:** no fix exists, and the pipeline never loads a model file.
+
+    Then:
+    - Merge #79 (cross-spawn, Windows-only) and #100 (semver), together, then `ship=ota`.
+    - Raise `app/package.json`'s `node-forge` override to 1.4.5 at the next `version` bump.
+    - `review/ci-1222` already moves `tools/ci`'s tar to 7.5.24 and node-forge to 1.4.5.
+  - **`data-health` runs about 6% of its schedule.** GitHub ran 81 of about 1,440 scheduled runs in 30 days, so "every 30 minutes" (`DATA_HEALTH.md`, `SECURITY.md`) isn't true; the after-each-run trigger is what works. Options: hourly (`23 * * * *`), or accept it and fix the docs.
+  - **Going private needs more token plumbing than listed under Open work.** There are 10 tokenless git calls on `data` and `ota/*` across 6 workflows, not 3 (the list is in PR #107). Measured use is about 1,850 billed minutes a month.
+  - **Local tooling:** the main checkout `Fuel DCO` sits on the merged branch `site/simpler-dashboard`, 187 commits behind. `app/.claude/settings.json` there enables Expo's Claude plugin, whose MCP server can start EAS builds and Play submissions outside these rules. `graphify-out/` there is a 16 Nov snapshot.
 - **Feedback round, web and app (2026-12-17/18, branch `site/feedback-2026-12-17`, `docs/FEEDBACK_2026-12-17.md`).** Four fixes from a user's email, on desktop web, mobile web and the app in one PR: the track record in one order everywhere (live calls no longer lead in the app), "No forecast here" outside Sydney (card, widget, alert), the week's saving (card, alerts, station reasons), and "cheaper just outside" over the lists. Merging deploys the site at the next `daily-forecast` run and ships an OTA to the app (JS only). After merging: watch `pipeline-ci`, `app-ci`'s OTA and the next daily run, then check on a phone: TalkBack on the Today card switch and the widen bar, the widget outside Sydney, a rise alert's text, large text. Owner decisions: email reminders (D1–D8 in `docs/REMINDERS_PLAN.md`); vetoes on the calls listed at the end of the feedback doc. The reply email to the sender isn't in the repo. **Next without a decision:** the calendar and Atom feed plus tagged links (`docs/REMINDERS_PLAN.md` §5.7, own PR); about 2026-12-31, read `web.radius_widened` and `stations.radius_widened` against list views and decide the 5 km default for web and app together.
 - **Play listing: ASO (2026-12-16, branch `aso/play-listing`, `docs/ASO.md`).** In order: (1) **Data safety form says "No data collected"**: wrong, since usage, crash reports and an install ID are collected. Fix it first (`docs/PLAY_STORE.md` → Data safety). (2) Check production is 1.1.1 or later (the new description names 1.1.x features), then paste the next listing from `docs/PLAY_STORE.md`, with the title the owner chose on 2026-12-16, `Bowser: Fuel Prices & Forecast` (BRAND.md records the exception; Bowser is in no fuel search on Play today: `docs/ASO.md` §2). (3) Developer name `bowser` → `Check Bowser`, and the developer account's public email → checkbowser@gmail.com. (4) Take 8 new screenshots on a phone (`docs/ASO.md` §4), frame them with `docs/play/screenshot-frames.html`, and upload them. The branch's app part (More → "Rate Bowser on Google Play", the link in the savings share) ships by OTA when merged, and reaches Play phones only if production is at runtime 1.1.1. **Next native version:** add Play's in-app review card (`expo-store-review`, rules in `docs/ASO.md` §5). Recheck rankings about monthly (§7).
 - **Bowser is public on Google Play** (listing checked signed out on 2026-12-11: 10+ downloads, updated 10 Dec, "Bowser is now on Google Play" in What's new; its website field is checkbowser.app). The site and the app link to each other (PR #85 `f1750fd`, live on the site since 2026-12-11 00:43 UTC and as OTA `d0bd9a7e` / `bb9db80a` at runtime 1.1.1; CHANGELOG "The site links to Google Play"). Play Console → acquisition can now show installs with `utm_source=checkbowser.app`. From branch `site/play-banner` (CHANGELOG 2026-12-14) the dashboard opens with a Google Play banner, Google's badge, that a visitor can close. Still open, and the owner's call: **"point testers at Play"** (`app_release.json` → the Play URL with a version above the sideloaded installs', repo variable `PLAY_PUBLIC`, the `ota/` notice branches: `docs/PLAY_STORE.md` → "Moving testers to Play"); check in Play Console which version is in production first, since the notice only shows on installs older than the version it names. The API.NSW Showcase text in `docs/OUTREACH.md` was waiting for a public app: it can go now.
@@ -30,7 +51,7 @@ Working notes so a fresh session can resume. Update before ending a session (or 
 - Add the repo secret `VIC_API_KEY` if the Victorian archive is wanted (optional).
 - Delete the old key files on the laptop, which nothing reads any more: `sydney/pipeline/credentials.py`, `sydney/pipeline/pull_nsw.js`, `fuel-api-credentials.md`. Rotate `NSW_API_KEY`/`NSW_API_SECRET` (set 2026-10-20, never rotated).
 - Delete the retired claude.ai routine (disabled since 2026-10-28), if it should be gone for good.
-- Confirm 2FA on GitHub and both Expo accounts, the Maps key restriction, PostHog "Discard client IP data", and fork PR approval set to "all external contributors".
+- Fork PR approval: set Settings → Actions → "Approval for running fork pull request workflows" to "all external contributors" (the API reads `first_time_contributors` on 2026-12-22). 2FA, the Maps key restriction and PostHog "Discard client IP data" were done on 2026-11-18.
 
 ## Product decisions (owner)
 - Audience: the owner plus a handful of friends. No accounts. The forecast is Sydney only; from 2026-11-13 the station list and map cover all of NSW (owner: "ensure we include ALL stations"), with stations outside Sydney shown as prices only. 2026-11-24: copy says NSW and ACT (the feed has carried ACT stations that report to FuelCheck since 2022; ACT reporting is opt-in); the forecast stays Sydney only and no copy may imply otherwise (Play Misleading Claims).
@@ -173,10 +194,10 @@ Newest first. Each item has its CHANGELOG entry of the same name for details.
 
 ## Key facts
 - A change is tested by pushing it: `app-ci` (typecheck, lint, jest, expo-doctor) and `pipeline-ci` (unit tests, then the whole pipeline on a copy of the `data` branch; the built site is a run artifact). Compare that artifact with the live site, ignoring `generated_at`.
-- **Shipping the app:** push to `main`. JS-only → OTA to `preview`. Native change → bump `version` in `app/app.json` and edit `app/release_notes.txt`; the workflow builds the APK, updates `sydney/pipeline/app_release.json` and starts `daily.yml`. It refuses to OTA when native files changed without a bump. eas-cli is pinned in `app-ci.yml`.
+- **Shipping the app:** push to `main`. JS-only → OTA to `preview`. Native change → bump `version` in `app/app.json` and edit `app/release_notes.txt`; the workflow builds the APK, updates `sydney/pipeline/app_release.json` and starts `daily.yml`. It refuses to OTA when native files changed without a bump. eas-cli and expo-doctor are pinned in `tools/ci/package-lock.json`.
 - Keys exist only as GitHub Actions secrets (`NSW_API_KEY`, `NSW_API_SECRET`, `VIC_API_KEY`, `EXPO_TOKEN`) and in the EAS `preview` environment (`GOOGLE_MAPS_ANDROID_API_KEY`, PostHog key and host). There is no credentials file. Third-party actions are blocked in this repo, so workflows use GitHub's own actions and CLIs only.
 - API base: `https://checkbowser.app/api/v1/`; the file schema is in `sydney/README.md`.
-- `stations.json` per-fuel tuple: `[price, days since update, advice code, advice label, reason, 7-day forecast price]` (the last is left off on a day the station files failed). Advice codes: now, by, ok, wait, hi, any, chk.
+- `stations.json` per-fuel tuple: `[price, days since update, advice code, advice label, reason, 7-day forecast price]` (the last is left off on a day the station files failed). Advice codes: now, by, ok, wait, hi, any, chk, and `na` ("Price only", a station outside Sydney).
 - The verdict rule is in `template.html` (`verdict()`) and mirrored in `export_api.py`; change both together. The rise date is `market()` in `build.py`, ported to `app/src/lib/outlook.ts`.
 - The data (`store/`, `archive/`) lives only on the `data` branch; `main` holds code and docs. Don't merge `data` into `main`, and only Actions writes to `data`.
 - Older versions are kept alive from the `ota/<version>-update-notice` branches (0.3.0–0.9.0), published by `app-ota-legacy.yml`; 0.1.0 APKs have no expo-updates and can't be reached. expo-doctor in `app-ci` is advisory: read it before a `version` bump.
@@ -188,13 +209,12 @@ Newest first. Each item has its CHANGELOG entry of the same name for details.
 ## Open risks
 - **Widget library:** `react-native-android-widget` has open issues.
   - #159: R8 release crash, mitigated by turning minify off until 1.1.1 turned it back on with keep rules (PR #54). 1.1.1 launches (PostHog); the widget under R8 is still unchecked on a phone.
-  - #154: taps can stop after many redraws; the patch in PR #161 fixes it if testers hit it.
+  - #154: taps could stop after many redraws; fixed by carrying #161's stable request codes in `app/patches/react-native-android-widget+0.23.0.patch`.
   - There's no picker preview image yet.
-- **Station forecasts** reuse the Sydney path, shifted by the station's lag and damped by how often it joins jumps. There's no mean reversion for stations already well above their usual price, and the ranges are Sydney-wide.
-- **October history:** 1–12 Oct 2026 is reconstructed from snapshots until the October monthly file lands.
-- **"Shop around"** (`copy.ts`) still assumes a 50 L tank, not the user's `tankL`.
+- **Station forecasts** reuse the Sydney path, shifted by the station's lag and damped by how often it joins jumps. Mean reversion applies to petrol at Sydney stations since PR #40 (`station_api.py` `revert`); diesel and premium diesel are left out on purpose (`NO_REVERT`, PR #64), as are steady pricers. The ranges are Sydney-wide (scaled by √w).
+- **"Shop around"** parity gap: the dashboard gives the saving in dollars on the visitor's tank (`template.html`), the app in c/L only (`copy.ts`, since 2026-10-21). Tank sizes also differ: 30–80 L on the web, 40–80 L in the app.
 - **Expo Go** can't load our EAS updates; it's live-session only.
-- **AIP and Brent/AUD** are best-effort: the model forward-fills them, and `meta.warnings` flags staleness.
+- **AIP and Brent/AUD** are best-effort: the model forward-fills them (Brent and AUD without a limit), and `meta.warnings` flags staleness past 6 days for TGP and, from PR #101, 8 days for `fred_last` (21 before, which hid the 19 Dec EIA outage). A source that fails while the other keeps the date fresh (EIA's daily page alone, the AIP workbook alone) shows only in the fetch log.
 - **GitHub cron** can start 10–30 min late. Scheduled workflows pause after 60 days without repo activity; the daily `data` commits count, and the save job re-enables the schedule.
 - **Data licences** (`DATA-LICENSE.md`): the repo and API are public, so everything in them counts as published. NSW FuelCheck is CC BY-SA 3.0 AU and is attributed. **Open:**
   - AIP's TGP (© AIP, all rights reserved) is still republished: `tgp.csv`, `history.json` `tgp`, and the wholesale figures on Today and Trends. The owner was advised to email aip@aip.com.au.

@@ -2,6 +2,48 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — Code review across pipeline, web, app and CI; repo rules for AI assistants (branch `chore/ai-tooling-1222`)
+
+A whole-repo review, split between four specialist reviewers (pipeline and data, website and search pages, app, CI and security). Each worked in its own worktree off `main`. Each branch was then audited by a separate QA reviewer that saw only the diff, and its findings were fixed before the PR. The fixes are in their own PRs, by what merging them ships:
+- **`fix/eia-user-agent`** (PR #101): Brent and AUD/USD had been frozen since 19 Dec, because EIA refused the browser User-Agent. It has its own entry, dated 2026-12-22.
+- **`review/site-1222`** (PR #108): pipeline and website. It has its own entry, dated 2026-12-22.
+- **`review/app-1222`** (PR #106): the app, as an OTA. It has its own entry, dated 2026-12-22.
+- **`review/ci-1222`** (PR #107): the native-change guard compared each push only with the one before, so on 8 Dec it shipped two lockfile changes it had blocked on 4 Dec. Docs-only app changes published OTAs. CI tools are patched. It has its own entry, dated 2026-12-22.
+
+This branch has no product change; nothing in it ships.
+- **`CLAUDE.md`:** the owner's working rules, which lived in one laptop's assistant memory and in `app/AGENTS.md`, are now in the repo root, where every session in every worktree reads them:
+  - nothing runs from a laptop, and CI is the gate;
+  - merging is shipping;
+  - `model/**` is for experiments only;
+  - the `fuelforecast` identifiers never change;
+  - parity across desktop web, mobile web and the app;
+  - mirrored logic changes on both sides;
+  - privacy and secrets;
+  - QA, CHANGELOG and HANDOFF on every change;
+  - what to ask the owner first.
+
+  It also says that `app/AGENTS.md`'s Expo-template advice to run `eas` and `expo start` locally doesn't apply here. One addition needs the owner's confirmation: unit tests, `tsc` and lint may be run locally as a pre-check. The pipeline, model, experiments and `eas` may not.
+- **`.claude/settings.json`:**
+  - **Denies** what those rules forbid: `eas` in any form, `expo start`/`run`, `npm start`, `run_daily.sh`, running `model.py`, `experiment.py`, `fetch.py` or `export_api.py`, merging the `data` branch, and reading key files.
+  - **Asks first** before merging a PR, pushing to `main`, force-pushing, dispatching a workflow, or changing secrets, variables or releases.
+  - **Leaves out Expo's Claude plugin on purpose.** Its MCP server can start EAS builds and Play submissions, which no `Bash` rule can stop. Its skills also pre-approve `npx --yes eas-cli@latest`.
+- **`.claude/agents/`:** `qa-analyst` (the pre-commit audit) and four specialists: `pipeline-engineer`, `web-engineer`, `app-engineer` and `ci-engineer`.
+- **`.claude/skills/`:**
+  - `qa`: the pre-commit gate;
+  - `handoff`: the 70% context routine;
+  - `full-review`: this review's method, so it can be rerun.
+- **`.gitignore`:** ignores `graphify-out/` and `.claude/settings.local.json`.
+- **`docs/HANDOFF.md`:** the review's merge order and owner decisions. It also corrects the "Open risks" and "Key facts" the review found stale:
+  - station mean reversion has been live since PR #40;
+  - the October history landed;
+  - widget #154 is patched;
+  - "Shop around" is now a parity gap, not a 50 L assumption;
+  - the staleness thresholds;
+  - the `na` advice code;
+  - where eas-cli is pinned;
+  - fork PR approval is still "first-time contributors".
+- **Considered and dropped:** a `merge=union` attribute for `CHANGELOG.md`, so parallel PRs stop conflicting at the top. A QA check showed it silently keeps both versions when two branches edit the same line, such as a "**live**: PR #…" note on an old heading.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.
