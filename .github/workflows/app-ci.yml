@@ -3,7 +3,8 @@
 #   ship    main only, after check passes:
 #             - JS-only change            -> EAS Update (OTA) to the `preview` channel
 #             - `version` in app.json up  -> EAS Build (Android preview APK), waits for it
-#             - native files changed but `version` not bumped -> fails, nothing ships (an OTA could crash old installs)
+#             - native files changed but `version` not bumped -> fails, nothing ships (an OTA could crash old installs).
+#               Both compare with the last commit that shipped, so a failed or skipped push is checked again next time
 #   notice  after a build: points sydney/pipeline/app_release.json at the new APK (older installs then show the
 #           "new version" notice), commits it to main and starts daily-forecast to publish it. Skipped once the repo
 #           variable PLAY_PUBLIC is 'true' (app_release.json then points sideloaded installs at the Play listing)
@@ -84,6 +85,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: read   # the plan step looks up the last run that shipped
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       version: ${{ steps.plan.outputs.version }}
@@ -101,6 +103,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           WANT: ${{ inputs.ship || 'auto' }}
+          GH_TOKEN: ${{ github.token }}   # this job's read-only token, for the lookup below
         run: |
           ver() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).expo.version)'; }
           NEW=$(ver < app.json)
@@ -112,12 +115,38 @@ jobs:
             MODE=ota
             # A manual run has no "before": it re-ships the JS as an OTA unless told to build
             if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
-              git fetch -q --depth 1 origin "$BEFORE"
-              OLD=$(git show "$BEFORE:app/app.json" | ver)
-              NATIVE=$(git diff --name-only "$BEFORE" HEAD -- package.json package-lock.json app.json app.config.js patches plugins | tr '\n' ' ')
+              # Compared with the last commit that shipped, not just the previous push: a push whose ship failed (this
+              # check), was cancelled while pending (concurrency above) or whose build failed is then checked again by
+              # the next one. Before, the 4 Dec lockfile merges failed here and the 8 Dec push shipped them unchecked.
+              # "Shipped" = a main run whose ship job passed one of the two steps named below: keep the names in step.
+              BASE="" LOOKUP=ok
+              RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app-ci.yml/runs?branch=main&per_page=50" \
+                       --jq '.workflow_runs[] | [.id, .event, .head_repository.full_name, .head_sha] | @tsv') || LOOKUP=failed
+              while [ "$LOOKUP" = ok ] && IFS=$'\t' read -r ID EVENT REPO SHA; do
+                case "$EVENT" in push|workflow_dispatch) ;; *) continue ;; esac
+                [ "$REPO" = "$GITHUB_REPOSITORY" ] && [ "$ID" != "$GITHUB_RUN_ID" ] || continue
+                STEPS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" \
+                          --jq '.jobs[] | select(.name == "ship") | .steps[] | select(.conclusion == "success") | .name') || { LOOKUP=failed; break; }
+                if printf '%s\n' "$STEPS" | grep -qxE 'OTA update to the preview channel|Build the Android preview APK'; then BASE="$SHA"; break; fi
+              done <<< "$RUNS"
+              if ! echo "$BASE" | grep -qE '^[0-9a-f]{40}$'; then
+                echo "::warning::No earlier run that shipped was found (lookup: $LOOKUP), so this push is only compared with the previous one ($BEFORE)."
+                BASE="$BEFORE"
+              # Checks finish in any order, so a newer push can ship first; an OTA from this older commit would then
+              # roll installs back (also a re-run of an old run)
+              elif [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$GITHUB_SHA" --jq .status 2>/dev/null)" = behind ]; then
+                echo "::notice::${GITHUB_SHA:0:7} is older than ${BASE:0:7}, which has shipped, so nothing ships (an OTA would roll installs back)."
+                echo "mode=nothing" >> "$GITHUB_OUTPUT"
+                echo "Shipping: nothing (older than the last commit that shipped, ${BASE:0:7})" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              echo "Compared with ${BASE:0:7}" >> "$GITHUB_STEP_SUMMARY"
+              git fetch -q --depth 1 origin "$BASE"
+              OLD=$(git show "$BASE:app/app.json" | ver)
+              NATIVE=$(git diff --name-only "$BASE" HEAD -- package.json package-lock.json app.json app.config.js patches plugins | tr '\n' ' ')
               if [ "$OLD" != "$NEW" ]; then MODE=build
               elif [ -n "$NATIVE" ]; then
-                echo "::error::Native files changed ($NATIVE) but version in app.json is still $NEW. Bump it so a new APK is built; an OTA to $NEW installs could crash them. If the change really is JS-only, run this workflow by hand with ship=ota."
+                echo "::error::Native files changed since ${BASE:0:7}, the last commit that shipped ($NATIVE), but version in app.json is still $NEW. Bump it so a new APK is built; an OTA to $NEW installs could crash them. If the change really is JS-only, run this workflow by hand with ship=ota."
                 exit 1
               fi
             fi
