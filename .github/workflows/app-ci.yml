@@ -23,7 +23,11 @@ name: app-ci
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/app-ci.yml"]
+    # Every push here ships, so files that never reach the app don't start one: notes and docs (app/AGENTS.md,
+    # README.md; nothing imports a .md), editor settings, and release_notes.txt (read only by the notice job, after a
+    # build that app.json's version bump starts). A "!" entry drops what the entries before it matched; a push still
+    # runs if any other file matches. The PR trigger keeps them all: a check costs little and blocks nothing.
+    paths: ["app/**", "!app/**/*.md", "!app/.vscode/**", "!app/release_notes.txt", ".github/workflows/app-ci.yml"]
   pull_request:
     # tools/ci too, so a change to the locked eas-cli is checked before it reaches main (on main it ships nothing by
     # itself: the next app push uses it)
