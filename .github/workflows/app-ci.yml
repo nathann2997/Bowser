@@ -63,7 +63,11 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo lint
+      # In Sydney time, as the phones are: the alert and price-drop times (7:30 tomorrow) only differ from 24 h on across a
+      # daylight saving change, which UTC doesn't have, so a regression there passes in UTC
       - run: npx jest --ci
+        env:
+          TZ: Australia/Sydney
       # Reported, not a gate (owner's decision, 2026-11-12): expo-doctor fails whenever Expo releases a patch version,
       # which has nothing to do with the commit being checked and blocked every OTA. Upgrading the packages is a native
       # change, so it goes out with the next APK. Read this step's output before a version bump.
