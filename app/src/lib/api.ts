@@ -98,7 +98,7 @@ function within<T>(p: Promise<T>, ms: number, ctl: AbortController, message: str
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, no) => {
     timer = setTimeout(() => {
-      no(new Error(message));   // first: aborting rejects `p` at once, and the race must report the deadline
+      no(new Error(message));   // first, so the race reports the deadline even if aborting rejects `p` straight away
       ctl.abort();
     }, ms);
   });
@@ -109,9 +109,10 @@ async function getJson<T extends { schema: number }>(name: string): Promise<T> {
   const ctl = new AbortController();
   const r = await within(apiFetch(`${name}.json`, { headers: { Accept: 'application/json' }, signal: ctl.signal }),
     HEADERS_TIMEOUT_MS, ctl, `${name}.json: no answer in ${HEADERS_TIMEOUT_MS / 1000} s`);
-  if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
-  if (tooBig(r)) throw new Error(`${name}.json: too large`);
-  const j = await within(r.json() as Promise<T>, BODY_TIMEOUT_MS, ctl, `${name}.json: download stalled for ${BODY_TIMEOUT_MS / 1000} s`);
+  // Expo's native fetch downloads the body as soon as the headers arrive, read or not: stop it before giving up
+  if (!r.ok) { ctl.abort(); throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status); }
+  if (tooBig(r)) { ctl.abort(); throw new Error(`${name}.json: too large`); }
+  const j = await within(r.json() as Promise<T>, BODY_TIMEOUT_MS, ctl, `${name}.json: not downloaded in ${BODY_TIMEOUT_MS / 1000} s`);
   if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
   if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
   return j;

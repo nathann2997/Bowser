@@ -55,18 +55,35 @@ describe('getJson deadlines', () => {
     await jest.advanceTimersByTimeAsync(BODY_TIMEOUT_MS - 1);   // well past the headers' limit: still downloading
     expect(done).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(1);
-    await expect(p).rejects.toThrow(`station/123.json: download stalled for ${BODY_TIMEOUT_MS / 1000} s`);
+    await expect(p).rejects.toThrow(`station/123.json: not downloaded in ${BODY_TIMEOUT_MS / 1000} s`);
     expect(signal?.aborted).toBe(true);
     expect(jest.getTimerCount()).toBe(0);
   });
 
   it('holds the body deadline even if the body ignores the abort', async () => {
-    globalThis.fetch = jest.fn(async () => answer(() => new Promise(() => {}))) as never;
+    let signal: AbortSignal | undefined;
+    globalThis.fetch = jest.fn(async (_u: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return answer(() => new Promise(() => {}));
+    }) as never;
     const p = getStationDetail('123');
     const done = watch(p);
     await jest.advanceTimersByTimeAsync(BODY_TIMEOUT_MS);
     expect(done).toHaveBeenCalled();
-    await expect(p).rejects.toThrow('download stalled');
+    await expect(p).rejects.toThrow('not downloaded in');
+    expect(signal?.aborted).toBe(true);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('an HTTP error stops the download instead of leaving the body to arrive', async () => {
+    let signal: AbortSignal | undefined;
+    globalThis.fetch = jest.fn(async (_u: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}) } as unknown as Response;
+    }) as never;
+    await expect(getStationDetail('123')).rejects.toThrow('HTTP 503');
+    expect(signal?.aborted).toBe(true);
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('a request that answers in time is untouched, and leaves no timer running', async () => {
