@@ -23,8 +23,9 @@ The owner asked how Bowser has been performing. Recorded in `docs/ASO.md` (§1 s
   - Search Console: the last click was on 29 Nov. Since 1 Dec, 0–15 impressions a day, at average positions of 1.7–91.3.
 - **Forecast:**
   - U91 live record 22 Oct–25 Dec: 47 right, 14 close, 4 wrong of 65; saves 3.53c a litre.
-  - Brent and AUD/USD still end at 17 Dec (`fred_last`). PR #101's fix isn't merged.
-  - The dashboard and the app have shown that data as stale since about 28 Dec.
+  - At the check, Brent and AUD/USD still ended at 17 Dec (`fred_last`), and PR #101's fix wasn't merged.
+  - The dashboard and the app had shown that data as stale since about 28 Dec.
+  - **Fixed the same day:** the owner said merge, so PR #101 went in, and the next run brought `fred_last` to 2026-12-30 (see the 2026-12-22 entry).
 
 ## 2026-12-22 — Play listing, five days on (branch `docs/aso-live`, PR #95)
 
@@ -44,7 +45,9 @@ The owner asked how ASO is performing. Recorded in `docs/ASO.md` (§1 status, §
 - **Listing:** the developer name is still `bowser` and the screenshots are still the old 7.
 - **PR #95** had conflicts with main (PR #97) in CHANGELOG and HANDOFF. Merged main in. CHANGELOG keeps both entries; HANDOFF keeps main's new bullet, and the branch's newer Play block replaces main's older one.
 
-## 2026-12-22 — Brent and AUD/USD were frozen at 17–18 Dec: EIA refused the pipeline's browser User-Agent (branch `fix/eia-user-agent`)
+## 2026-12-22 — Brent and AUD/USD were frozen at 17–18 Dec: EIA refused the pipeline's browser User-Agent (branch `fix/eia-user-agent`; **live**: PR #101 `d04f752`, 2027-01-02)
+
+Merged 2027-01-02 07:31 UTC with the owner's go-ahead. The hand-dispatched `daily-forecast` run 53266591783 fetched Brent (EIA) to 29 Dec (88.09), EIA's daily page for 30 Dec (89.59) and AUD/USD (RBA) to 31 Dec (0.6491), with no `FAILED` line. EIA doesn't block GitHub's runners. Live `meta.json`: `fred_last` 2026-12-30, `warnings` empty.
 
 Found in the 22 Dec code review. From the `daily-forecast` run of Sat 19 Dec 08:04 Sydney time (run 50388013742; the 03:18 run before it was fine), every run logged `macro: FAILED ValueError: Excel file format cannot be determined…` and `eia_daily: FAILED HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/todayinenergy/prices.php` while finishing green: EIA started answering the spoofed `Chrome/126` User-Agent in `fetch.py` with a 403 HTML page, which `read_excel` couldn't parse. `store/fred.csv` stopped at Brent 92.59 (17 Dec) and AUD/USD 0.6466 (18 Dec), and the live API's `ctx.fred_last` reads 2026-12-17. Over the weekend that cost nothing (the model reads Brent 2–4 days back and AUD 1 day back, so 19–21 Dec used what a healthy run would have); from Tue 22 Dec each input is a trading day behind, and the gap grows every day. RBA's files still serve, but `pull_macro` reads Brent first and raised before reaching them. Nothing warned, because `export_api.py` only flagged `fred_last` past 21 days (first warning due 8 Jan).
 - **EIA gets an honest User-Agent** (`EIA_UA`, `Bowser/1.0 (+https://checkbowser.app)`) for its three downloads (Brent and ULSD history, the daily prices page); every other request keeps the User-Agent it had. Checked from outside GitHub on 22 Dec: the browser string gets 403 from the Brent file and the daily page, the plain one gets the spreadsheet (454 KB) and the page (the ULSD file wasn't tried). Not checkable before merging: whether EIA also refuses GitHub's runners; the first `daily-forecast` run after merging says so in its fetch log.
