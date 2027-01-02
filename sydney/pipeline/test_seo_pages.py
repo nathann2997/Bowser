@@ -826,5 +826,81 @@ class Pieces(unittest.TestCase):
             self.assertEqual(os.listdir(out), [])
 
 
+class Speed(unittest.TestCase):
+    """The build's two hot spots, rewritten for speed (2026-12-22): the same answers as the plain loops they replaced."""
+
+    def test_an_address_in_the_suburb_field_becomes_the_longest_known_suburb(self):
+        st = lambda i, sub, pc=2150: {"id": str(i), "s": sub, "pc": pc}
+        rows = [st(1, "Park"), st(2, "Harris Park"), st(3, "HARRIS PARK"), st(4, "12 Station Street  harris park"),
+                st(5, "Nsw 2372 Tenterfield", 2372), st(6, "Tenterfield", 2372), st(7, "1190 Miami Street Glenwood"), st(8, "Postcode 2143", 2143),
+                st(9, "99 Parkview"), st(10, "Harris Park", 99)]
+        known = sorted({r["s"] for r in rows if not re.search(r"\d", r["s"])}, key=len, reverse=True)
+        def plain(raw):   # the loop it replaced: the first name in `known` (longest first) that the text ends with
+            raw = re.sub(r"\s+", " ", raw).strip()
+            return next((k for k in known if re.search(r"(^|\s)" + re.escape(k) + r"$", raw, flags=re.I)), "")
+        got = sp.clean_suburbs(rows)
+        self.assertEqual(got["4"], (plain("12 Station Street  harris park"), 2150))
+        self.assertIn(got["4"][0], ("Harris Park", "HARRIS PARK"))   # the longest name (not "Park"), spelt as `known` has it
+        self.assertEqual(got["5"], ("Tenterfield", 2372))
+        self.assertIsNone(got["7"]); self.assertIsNone(got["8"])      # no known suburb ends it
+        self.assertIsNone(got["9"])                                    # "Parkview" doesn't end with a whole name
+        self.assertIsNone(got["10"])                                   # no usable postcode
+        self.assertEqual(sp.clean_suburbs([st(1, "12 Some Road")]), {"1": None})   # no known names at all
+
+    def test_nearby_suburbs_from_the_grid_match_every_suburb(self):
+        stations, forecast, *_ = sample()
+        # plus a dense patch of one-station suburbs at the far south of NSW, where a map cell is narrowest (about 5.3 km)
+        stations = dict(stations, stations=stations["stations"] + [station(100 + i, f"Servo {i}", "BP", f"Town {chr(65 + i % 26)}{chr(65 + i // 26)}", 2600 + i % 300,
+                        -37.45 + (i % 20) * 0.031, 149.2 + (i // 20) * 0.047, {"U91": (200.0, 0)}, out=1) for i in range(400)])
+        S = sp.Site(None, stations, forecast)
+        self.assertGreater(len(S.subs), 300)
+        for key, at in S.sub_at.items():
+            for r in (5, 15, 40):
+                brute = sorted((sp.km(at, S.sub_at[k]), k) for k in S.subs if sp.km(at, S.sub_at[k]) <= r)
+                self.assertEqual(S.near_subs(at, r), brute, (key, r))
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+def source(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as fh: return fh.read()
+
+
+class Dashboard(unittest.TestCase):
+    """template.html, read as source: the page only runs in a browser, so these pin what a browser check found."""
+
+    def test_standards_mode(self):
+        # Without a doctype the dashboard ran in quirks mode (tables, for one, don't inherit the body's line height); the
+        # search pages and the share page always had one
+        self.assertTrue(source("template.html").startswith("<!doctype html>\n<html lang=\"en-AU\""))
+        self.assertTrue(source("share.html").startswith("<!doctype html>\n"))
+
+    def test_reduced_motion_keeps_the_fallback_and_skips_smooth_scrolls(self):
+        t = source("template.html")
+        # The 8 s "unboot" (no motion: it only shows the page when the script never runs) survives the reduced-motion rule
+        # that turns every animation off; without it a reduced-motion visitor whose browser can't run the script saw an
+        # empty page below the header for good
+        i = t.index("@media (prefers-reduced-motion:reduce)"); rm = t[i:t.index("</style>", i)]
+        self.assertIn("animation:none!important", rm)
+        self.assertIn(".boot .wrap>:not(header):not(.appban){animation:unboot 0s 8s forwards!important}", rm)
+        self.assertIn(".boot .wrap>:not(header):not(.appban){visibility:hidden;animation:unboot 0s 8s forwards}", t)
+        # a script's scrollIntoView({behavior: "smooth"}) isn't covered by the CSS scroll-behavior rule
+        self.assertNotIn('behavior:"smooth"', t)
+        self.assertIn('matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"', t)
+
+    def test_station_rows_keep_to_what_a_summary_may_hold(self):
+        # <summary> holds phrasing content (and headings), so a station row's name, details and price are spans laid out
+        # by flex, not divs: the same boxes, valid markup (the list row, a pinned station missing today or without the fuel)
+        rows = re.findall(r'<details class="st[^"]*"[^>]*><summary[^>]*>(.*?)</summary>', source("template.html"), re.S)
+        self.assertEqual(len(rows), 3)
+        for r in rows: self.assertNotIn("<div", r); self.assertIn('class="st-main"', r)
+
+    def test_nothing_runs_past_a_320_px_screen(self):
+        # WCAG reflow is judged at 320 CSS px: the charts' canvases (300 px until Chart.js draws them) and the map's longest
+        # key ran past it, so the whole page scrolled sideways (checked in a browser at 320 px)
+        t = source("template.html")
+        self.assertIn(".chartbox canvas{display:block;max-width:100%}", t)
+        self.assertIn("@media (max-width:359px){.lg{white-space:normal}}", t)
+
+
 if __name__ == "__main__":
     unittest.main()

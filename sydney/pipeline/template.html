@@ -1,3 +1,4 @@
+<!doctype html>
 <html lang="en-AU" class="boot">
 <meta charset="utf-8">
 <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
@@ -225,6 +226,7 @@ details.disc[open]>summary::after{content:"\2212"}
 
 /* trends */
 .chartbox{position:relative;height:340px}
+.chartbox canvas{display:block;max-width:100%}   /* until Chart.js draws it (it loads near the charts, or never on a blocked network) a canvas is 300 px wide, which ran past a 320 px screen */
 @media (max-width:560px){.chartbox{height:280px}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--fg2)}
 .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
@@ -290,6 +292,7 @@ html.mapfs{overflow:hidden}
 .mapcard.mapon .maptap{display:inline-flex;background:var(--brand);color:var(--on-brand)}
 #mapView.fs .maptap{display:none}
 .lg{display:inline-flex;align-items:center;gap:6px;margin-right:10px;white-space:nowrap}
+@media (max-width:359px){.lg{white-space:normal}}   /* the longest key ("Old price …") is wider than a 320 px screen: it wraps there */
 .grpkey{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 2px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font-size:11px;font-weight:800}
 .grpkey b{min-width:16px;height:16px;border-radius:8px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;background:var(--fg);color:var(--bg)}
 .maplegend{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
@@ -339,7 +342,9 @@ html.mapfs{overflow:hidden}
 .pop .pn{font-weight:700;color:var(--fg);font-size:15px}
 .mapnote{padding:16px}
 footer{border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  /* except "unboot" (see .boot above): no motion, only the 8 s safety net that shows the page when the script never runs */
+  .boot .wrap>:not(header):not(.appban){animation:unboot 0s 8s forwards!important}}
 </style>
 <div class="wrap">
   <!-- Bowser for Android, at the top (seo_pages.PLAY_URL; utm_campaign says which link was tapped). The badge is Google's own
@@ -500,6 +505,8 @@ D.stations.forEach(s => { if (s.out) for (const f in s.p) if (s.p[f].length === 
 // Station names, brands, suburbs and advice text come from the NSW API (third-party): escape them before any innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const $ = (id) => document.getElementById(id);
+// The page's own scrolls follow the reduced-motion setting too (CSS scroll-behavior doesn't reach a script's "smooth")
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 const FUELS = [["U91","Unleaded 91"],["E10","E10"],["P95","Premium 95"],["P98","Premium 98"],["DL","Diesel"],["PDL","Premium diesel"]];
 const live = {}; D.live.forEach(r => live[r.fuel] = r);
 // Premium diesel (FuelCheck PDL; fuels.py) is its own fuel since 2026-12-08 (owner: not every diesel station sells it),
@@ -840,10 +847,10 @@ function stationItem(s, med, tone, where = "list"){
   const quiet = echoesSydney(s.adv[0], tone);
   const chips = (quiet ? "" : `<span class="badge t-${ADVICE_TONE[s.adv[0]] || "calm"}">${esc(s.adv[1])}</span>`) + (stale ? `<span class="small up">${updatedText(s.age)}</span>` : held(s, s.age) ? `<span class="small">${sinceText(s.age)}</span>` : "");
   return `<details class="st${pinned ? " is-pinned" : ""}" id="st-${where}-${+s.i}" data-i="${+s.i}"><summary aria-label="${esc(rowLabel(name, pinned, s))}">
-    <div class="st-main"><div class="st-name"><span>${esc(name)}</span>${PIN_SVG}</div>
-      <div class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}</div>
-      ${chips ? `<div class="st-chips">${chips}</div>` : ""}</div>
-    <div class="st-price"><div class="bignum">${s.price.toFixed(1)}</div>${gap == null ? "" : `<div class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}">${gapTxt}</div>`}</div>
+    <span class="st-main"><span class="st-name"><span>${esc(name)}</span>${PIN_SVG}</span>
+      <span class="small st-sub">${esc(brandSuburb(name, s.b, s.s))}${s.d != null ? ` · ${s.d.toFixed(1)} km` : ""}${s.m ? " · Members" : ""}</span>
+      ${chips ? `<span class="st-chips">${chips}</span>` : ""}</span>
+    <span class="st-price"><span class="bignum">${s.price.toFixed(1)}</span>${gap == null ? "" : `<span class="small ${gap < -0.05 ? "cheap" : gap > 0.05 ? "dear" : ""}">${gapTxt}</span>`}</span>
   </summary><div class="st-more"><p>${esc(s.adv[2])}</p><div class="small">${[ageText(s, s.age) + (stale ? " · check before driving" : ""), `${esc(s.s)} ${esc(s.pc)}`].filter(Boolean).join(" · ")}</div>
     <div class="st-actions">${pinBtn(s.i, name, pinned)}
       ${MAP_OK ? `<button type="button" class="link" data-showmap="${+s.i}">Show on map</button>` : ""}
@@ -924,7 +931,7 @@ function renderPins(){
     const i = KEY_I.get(k);
     if (i == null) {   // gone from today's data (closed, renamed or not reporting): still listed so it can be unpinned
       const nm = stationName(k.split("|")[0]);
-      return `<details class="st missing is-pinned"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">Not in today’s prices</div></div></summary><div class="st-more"><div class="st-actions"><button type="button" class="chip" data-unpin="${n}" aria-label="Unpin ${esc(nm)}">Unpin</button></div></div></details>`;
+      return `<details class="st missing is-pinned"><summary><span class="st-main"><span class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</span><span class="small st-sub">Not in today’s prices</span></span></summary><div class="st-more"><div class="st-actions"><button type="button" class="chip" data-unpin="${n}" aria-label="Unpin ${esc(nm)}">Unpin</button></div></div></details>`;
     }
     const s = D.stations[i], p = s.p[f], nm = stationName(s.n);
     if (!p || p[0] == null) {
@@ -932,7 +939,7 @@ function renderPins(){
       const o = otherDiesel(s, f);
       const why = o ? `Sells ${o === "PDL" ? "premium diesel, not regular" : "regular diesel, not premium"}` : `No ${esc(shortFuel(f))} here`;
       const sw = o ? `<button type="button" class="chip" data-setfuel="${o}">Show ${o === "PDL" ? "premium" : "regular"} diesel</button>` : "";
-      return `<details class="st missing is-pinned" data-i="${i}"><summary><div class="st-main"><div class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</div><div class="small st-sub">${why}</div></div></summary><div class="st-more"><div class="st-actions">${sw}${pinBtn(i, nm, true)}</div></div></details>`;
+      return `<details class="st missing is-pinned" data-i="${i}"><summary><span class="st-main"><span class="st-name"><span>${esc(nm)}</span>${PIN_SVG}</span><span class="small st-sub">${why}</span></span></summary><div class="st-more"><div class="st-actions">${sw}${pinBtn(i, nm, true)}</div></div></details>`;
     }
     return stationItem({...s, i, price:p[0], age:p[1], adv:p.slice(2), d: a ? km(a.la, a.lo, s.la, s.lo) : null}, med, tone, "pin");
   });
@@ -1714,7 +1721,7 @@ function openPop(i, refresh = false){
     ${r.adv[2] ? `<p class="small" style="color:var(--fg2)">${esc(r.adv[2])}</p>` : ""}
     ${stale ? `<p class="small up">${updatedText(r.age)} · check before driving</p>` : held(r, r.age) ? `<p class="small">${sinceText(r.age)}</p>` : ""}
     <div class="st-actions">${pinBtn(r.i, name, isPinned(r.i))}<a class="link" href="${mapsUrl(r.la, r.lo)}" target="_blank" rel="noopener noreferrer">Directions →</a></div>`;
-  if (!refresh && el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({behavior:"smooth", block:"nearest"});
+  if (!refresh && el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({behavior:smooth(), block:"nearest"});
 }
 /** The card for a pinned station that doesn't sell the fuel: which fuels it does sell, each one tap away */
 function openNoFuel(i){
@@ -1732,7 +1739,7 @@ function openNoFuel(i){
     ${sells.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${sells.map(k => `<button type="button" class="chip" data-fuelto="${k}">Show ${esc(shortFuel(k))} prices</button>`).join("")}</div>` : ""}`;
   // The tag goes away with the fuel change, so focus can't return to it; the bar shows the new fuel
   el.querySelectorAll("[data-fuelto]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.fuelto; closeSel(); setFuel(k, "map_nofuel"); }));
-  if (el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({behavior:"smooth", block:"nearest"});
+  if (el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({behavior:smooth(), block:"nearest"});
   track("web.map_nofuel_opened", {fuel: state.fuel});
 }
 function closeSel(){
@@ -1777,7 +1784,7 @@ $("view").hidden = !MAP_OK;
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-showmap]"); if (!b) return;
   pendingFocus = +b.dataset.showmap; setView("map");   // syncMap() moves there once the map is ready
-  $("mapView").scrollIntoView({behavior:"smooth", block:"center"});
+  $("mapView").scrollIntoView({behavior:smooth(), block:"center"});
   if (map) queueSync();
 });
 

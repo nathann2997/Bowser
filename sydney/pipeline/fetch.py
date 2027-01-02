@@ -21,8 +21,7 @@ import requests
 from urllib.parse import urlsplit
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INBOX = sys.argv[2] if len(sys.argv) > 2 else f"{BASE}/inbox"
-os.makedirs(INBOX, exist_ok=True)
+INBOX = sys.argv[2] if len(sys.argv) > 2 else f"{BASE}/inbox"   # created when run as a script (below), not on import
 SYD = ZoneInfo("Australia/Sydney")
 TODAY = dt.datetime.now(SYD).strftime("%Y%m%d")       # runners are UTC; the snapshot is filed under the Sydney date
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
@@ -73,6 +72,25 @@ def get(url, tries=4, headers=None, **kw):
         time.sleep(4 * (t + 1))
 
 
+def ok(r):
+    """`r` if the server said yes; an HTTP error raises with its status and URL. get() returns a 4xx as it came."""
+    r.raise_for_status()
+    return r
+
+
+def read_sheet(url, headers=UA, **kw):
+    """A spreadsheet download as pandas reads it. A refused download reads as its status and URL, and a body pandas can't
+    read names the site and what came back: from 2026-12-19 every run logged only "Excel file format cannot be
+    determined" for pull_macro, which named neither the site nor the status."""
+    import pandas as pd
+    r = ok(get(url, headers=headers))
+    try:
+        return pd.read_excel(io.BytesIO(r.content), **kw)
+    except Exception as e:
+        raise RuntimeError(f"{urlsplit(r.url or url).hostname}: unreadable ({type(e).__name__}: {str(e)[:60]}); HTTP {r.status_code}, "
+                           f"{r.headers.get('content-type')}, starts {r.content[:32]!r}") from e
+
+
 def creds():
     k, s = os.environ.get("NSW_API_KEY"), os.environ.get("NSW_API_SECRET")
     if not (k and s): raise RuntimeError("no NSW credentials: set the repo secrets NSW_API_KEY / NSW_API_SECRET")
@@ -83,7 +101,8 @@ def creds():
 def pull_nsw():
     key, secret = creds(); host = "https://api.onegov.nsw.gov.au"
     # No redirects for the NSW calls: they carry the API key, which requests would forward to another host
-    tok = get(f"{host}/oauth/client_credential/accesstoken?grant_type=client_credentials", auth=(key, secret), allow_redirects=False).json()["access_token"]
+    # ok(): a refused key (expired or rotated: docs/DATA_HEALTH.md API_STALE) reads "401 ... for url", not KeyError: 'access_token'
+    tok = ok(get(f"{host}/oauth/client_credential/accesstoken?grant_type=client_credentials", auth=(key, secret), allow_redirects=False)).json()["access_token"]
     hdr = lambda: {"Authorization": "Bearer " + tok, "apikey": key, "transactionid": str(uuid.uuid4()),
                    "requesttimestamp": dt.datetime.now(dt.timezone.utc).strftime("%d/%m/%Y %I:%M:%S %p"),
                    "Content-Type": "application/json; charset=utf-8"}
@@ -123,20 +142,19 @@ def rba_usd(t):
 
 def pull_macro():
     import pandas as pd
-    b = pd.read_excel(io.BytesIO(get(EIA_BRENT, headers=EIA_UA).content), sheet_name="Data 1", header=2)
+    b = read_sheet(EIA_BRENT, EIA_UA, sheet_name="Data 1", header=2)
     brent = pd.Series(pd.to_numeric(b.iloc[:, 1], errors="coerce").values, index=pd.to_datetime(b.iloc[:, 0], errors="coerce")).dropna()
     parts = []
     for url in RBA_FX:
-        body = get(url, headers=UA).content
-        t = (pd.read_excel(io.BytesIO(body), sheet_name=0, header=None) if url.endswith(".xls")
-             else pd.read_csv(io.BytesIO(body), header=None, names=range(40), encoding="utf-8-sig", dtype=str))
+        t = (read_sheet(url, sheet_name=0, header=None) if url.endswith(".xls")
+             else pd.read_csv(io.BytesIO(ok(get(url, headers=UA)).content), header=None, names=range(40), encoding="utf-8-sig", dtype=str))
         parts.append(rba_usd(t))
     aud = pd.concat(parts).sort_index()
     aud = aud[~aud.index.duplicated(keep="last")]
     # Best effort: without it model.py's diesel crack features go blank and diesel falls back to the other features
     ulsd, note = None, ""
     try:
-        u = pd.read_excel(io.BytesIO(get(EIA_ULSD, headers=EIA_UA).content), sheet_name="Data 1", header=2)
+        u = read_sheet(EIA_ULSD, EIA_UA, sheet_name="Data 1", header=2)
         ulsd = pd.Series(pd.to_numeric(u.iloc[:, 1], errors="coerce").values, index=pd.to_datetime(u.iloc[:, 0], errors="coerce")).dropna()
         ulsd = ulsd[~ulsd.index.duplicated(keep="last")]
         if not 0.5 < ulsd.iloc[-1] < 15: raise RuntimeError(f"implausible {ulsd.iloc[-1]}")
@@ -315,13 +333,15 @@ def pull_history():
     return "; ".join(done)
 
 
-for name, fn, required in [("nsw", pull_nsw, True), ("macro", pull_macro, False), ("aip", pull_aip, False), ("aip_daily", pull_aip_daily, False),
-                           ("eia_daily", pull_eia_daily, False), ("history", pull_history, False),
-                           ("vic", pull_vic, False)]:
-    try:
-        log.append(f"{name}: {fn()}")
-    except Exception as e:
-        log.append(f"{name}: FAILED {type(e).__name__}: {str(e)[:200]}")
-        if required: failed.append(name)
-print("\n".join(log))
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":   # only as a script (daily.yml), so a test can import the pulls without fetching anything
+    os.makedirs(INBOX, exist_ok=True)
+    for name, fn, required in [("nsw", pull_nsw, True), ("macro", pull_macro, False), ("aip", pull_aip, False), ("aip_daily", pull_aip_daily, False),
+                               ("eia_daily", pull_eia_daily, False), ("history", pull_history, False),
+                               ("vic", pull_vic, False)]:
+        try:
+            log.append(f"{name}: {fn()}")
+        except Exception as e:
+            log.append(f"{name}: FAILED {type(e).__name__}: {str(e)[:200]}")
+            if required: failed.append(name)
+    print("\n".join(log))
+    sys.exit(1 if failed else 0)

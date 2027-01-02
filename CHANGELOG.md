@@ -2,6 +2,29 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — Code review, pipeline and website: clearer fetch failures, an AIP guard, a baseline-only experiment default, a standards-mode dashboard, faster search pages (branch `review/site-1222`)
+
+A whole-repo review on 22 Dec, split between specialist reviewers (pipeline, web, app, CI), each change audited by a separate QA pass. This branch holds the pipeline and website fixes; it builds on `fix/eia-user-agent` (PR #101), so merge that first. Merging deploys at the next `daily-forecast` run. Website only: nothing here changes the app or the API's shape, and the forecasts, verdicts and prices are unchanged.
+- **Pipeline**
+  - **A refused download says so** (`fetch.py` `ok()`, `read_sheet()`): an HTTP error raises with its status and URL, and a body that isn't a spreadsheet names the host, pandas' error, the content type and its first bytes, where the 19 Dec log said only "Excel file format cannot be determined". A refused NSW key logs `401 … for url` (the URL carries no credential) instead of `KeyError: 'access_token'`. The pulls run only when `fetch.py` runs as a script (`daily.yml`), so tests can import it without fetching anything. New `test_fetch.py` (no network).
+  - **A changed AIP workbook no longer stops the run** (`update.py` `tgp_workbook()`): AIP is best-effort, but a renamed sheet raised inside `run_daily.sh` (`set -e`), so nothing would have published until the parser was fixed. It now logs `tgp workbook: FAILED …` and keeps the last `tgp.csv`, and refuses a parse with under 1,000 priced days (the real one has about 6,000). The AIP daily page keeps `tgp_last` fresh meanwhile, so `tgp_last` can't flag it. Instead `update.py` writes the failure to `store/update_warnings.json`, `export_api.py` adds it to `meta.warnings`, and `health.py` files it as INPUT_TGP (a `data-health` issue). The app doesn't show it (`plainWarnings` ignores warnings it doesn't know). New `test_update.py`.
+  - **A `model/` push runs the baseline only** (`experiment.py`): `VARIANTS` is `base` and `base_seed2` (production's model and its noise floor), not the learner comparison's 15 walk-forwards. The learner set is kept whole as `LEARNERS`, with the one line that reruns it. This closes HANDOFF's "swap `VARIANTS` before the next `model/` push". New `test_experiment.py`.
+  - **Copies held together by tests** (`test_build.py`):
+  - `market()`'s rise day is pinned to the app's `riseDay` cases.
+  - The dashboard's `riseDay()` is run in node against `market()` on 10 rows.
+  - All four `verdict()` copies (`template.html`, `export_api.py`, `experiment.py`, `shadow_score.py`) are evaluated over every threshold edge.
+
+  Changing a web or pipeline copy without the others fails `pipeline-ci`; the app's copy is held by `app-ci`'s jest. No drift was found.
+  - `sydney/README.md`'s API table lists `regions`, `sydney`, `suburb_stats`, `fields`, `app.json` and `meta.warnings`, and the station files' real carry-forward rule.
+- **Website** (checked in headless Chrome at 320–1280 px, light and dark, with reduced motion, against the 22 Dec data; no CSP violations or console errors)
+  - **The dashboard has a doctype**, so it renders in standards mode instead of quirks mode. Every box is the same except the "How it's tested" table, whose rows are about 4 px taller.
+  - **Reduced motion no longer hides the page when the script can't run**: the reduced-motion rule also cancelled the 8 s fallback that shows the page. The page's own scrolls follow the setting too.
+  - **Station rows hold `<span>`s, not `<div>`s, inside `<summary>`** (valid markup, identical boxes).
+  - **No sideways scrolling at 320 px** (WCAG reflow): the undrawn chart canvases and the map's longest legend key fit.
+- **Search pages:** suburb matching uses one compiled pattern instead of about 58,000 regex compiles a run, and "Nearby suburbs" looks in the map grid instead of sorting every suburb for every page. `build()` takes 3.3 s instead of 5.9 s, and all 3,614 files are byte-identical.
+- **Parity, needs the owner's OK:** the reduced-motion fix has an app counterpart that isn't built yet: the Stations map's camera moves (`station-map.tsx` `animateToRegion`/`animateCamera`) ignore the system setting. Open PR #83 rewrites those exact lines, so building it now would conflict with #83. The proposal is to add it on top of #83 once that merges (HANDOFF). If you'd rather have it now, it can go in this round and #83 rebases. The other changes don't exist in the app.
+- Tests: 180 OK (`python3 -m unittest discover -s sydney/pipeline -p "test_*.py"`).
+
 ## 2026-12-22 — Brent and AUD/USD were frozen at 17–18 Dec: EIA refused the pipeline's browser User-Agent (branch `fix/eia-user-agent`)
 
 Found in the 22 Dec code review. From the `daily-forecast` run of Sat 19 Dec 08:04 Sydney time (run 50388013742; the 03:18 run before it was fine), every run logged `macro: FAILED ValueError: Excel file format cannot be determined…` and `eia_daily: FAILED HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/todayinenergy/prices.php` while finishing green: EIA started answering the spoofed `Chrome/126` User-Agent in `fetch.py` with a 403 HTML page, which `read_excel` couldn't parse. `store/fred.csv` stopped at Brent 92.59 (17 Dec) and AUD/USD 0.6466 (18 Dec), and the live API's `ctx.fred_last` reads 2026-12-17. Over the weekend that cost nothing (the model reads Brent 2–4 days back and AUD 1 day back, so 19–21 Dec used what a healthy run would have); from Tue 22 Dec each input is a trading day behind, and the gap grows every day. RBA's files still serve, but `pull_macro` reads Brent first and raised before reaching them. Nothing warned, because `export_api.py` only flagged `fred_last` past 21 days (first warning due 8 Jan).

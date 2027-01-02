@@ -217,12 +217,18 @@ def clean_suburbs(stations):
     odd = lambda s: bool(re.search(r"\d", s)) or s.strip().lower() in ("", "nsw", "act")
     known = sorted({re.sub(r"\s+", " ", s["s"]).strip() for s in stations if isinstance(s.get("s"), str) and not odd(s["s"])},
                    key=len, reverse=True)
+    # One pattern for every known name, compiled once: a pattern per name and odd station (over 1,000 names) overflowed
+    # re's cache and recompiled every time, about 2 s a Site. The leftmost match is the longest name the text ends with,
+    # and at one position the names are tried in `known` order, so it is the name the old loop over `known` found first;
+    # each name is its own group, so the name comes back as `known` spells it, not as the text does.
+    ends = re.compile(r"(?:^|\s)(?:" + "|".join(f"({re.escape(k)})" for k in known) + r")$", re.I) if known else None
     out = {}
     for s in stations:
         raw = re.sub(r"\s+", " ", str(s.get("s") or "")).strip(); pc = s.get("pc")
         if not isinstance(pc, int) or not 1000 <= pc <= 9999: out[s.get("id")] = None; continue
         if odd(raw):
-            raw = next((k for k in known if re.search(r"(^|\s)" + re.escape(k) + r"$", raw, flags=re.I)), "")
+            m = ends.search(raw) if ends else None
+            raw = known[m.lastindex - 1] if m else ""
         out[s.get("id")] = (raw, pc) if raw else None
     return out
 
@@ -548,6 +554,8 @@ class Site:
         regs = {n.lower() for n, *_ in REGIONS} | {t.lower() for t in REGION_TITLE.values()}   # a "Canberra" suburb gets its postcode
         self.sub_label = {k: k[0] if names[k[0]] == 1 and k[0].lower() not in regs else f"{k[0]} {k[1]}" for k in self.subs}
         self.sub_at = {k: (sum(s["la"] for s in v) / len(v), sum(s["lo"] for s in v) / len(v)) for k, v in self.subs.items()}
+        self.sub_grid = {}                                 # suburbs by map cell, as self.grid holds stations (near_subs)
+        for k, at in self.sub_at.items(): self.sub_grid.setdefault(self._cell(*at), []).append(k)
         self.brands = {}
         for s in self.st: self.brands.setdefault(s["brand"], []).append(s)
         self.grid = {}
@@ -653,6 +661,13 @@ class Site:
         a, b = self._cell(*at); k = max(1, math.ceil(radius / 5.0))   # a cell is at least 5 km wide anywhere in NSW
         hits = [(km(at, (s["la"], s["lo"])), s) for i in range(a - k, a + k + 1) for j in range(b - k, b + k + 1) for s in self.grid.get((i, j), [])]
         return sorted(((d, s) for d, s in hits if d <= radius), key=lambda t: t[0])
+
+    def near_subs(self, at, radius):
+        """Suburb keys whose centre is within `radius` km of a (lat, lon), nearest first, as (km, key): near() for suburbs.
+        From the cells around it rather than every suburb (each suburb page asked once, about 1,100 x 1,100 distances)."""
+        a, b = self._cell(*at); k = max(1, math.ceil(radius / 5.0))
+        hits = [(km(at, self.sub_at[x]), x) for i in range(a - k, a + k + 1) for j in range(b - k, b + k + 1) for x in self.sub_grid.get((i, j), [])]
+        return sorted(h for h in hits if h[0] <= radius)
 
     def cheapest(self, pool, f, n=None, members=False):
         """`pool` sorted by today's price for fuel f: fresh prices only, and no members-only sites unless asked."""
@@ -1015,7 +1030,7 @@ class Site:
                 body += [f"<h2>Cheapest {esc(NAME[f0])} near {esc(name)}</h2>",
                          f"<p>Stations within {NEAR_KM:.0f} km of {esc(name)}, cheapest first. A short drive can beat the local price.</p>",
                          self.price_table(pick, sort=f0, up=up)]
-        close = [k for d, k in sorted((km(at, self.sub_at[k]), k) for k in self.subs if k != key)[:10] if d <= 15]
+        close = [k for d, k in self.near_subs(at, 15) if k != key][:10]   # the 10 nearest within 15 km
         if close:
             body += ["<h2>Nearby suburbs</h2>", '<ul class="cols">' + "".join(
                 f'<li><a href="{up}{esc(self.sub_url[k])}">{esc(self.sub_label[k])} fuel prices</a></li>' for k in close) + "</ul>"]

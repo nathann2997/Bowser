@@ -143,16 +143,38 @@ if snap:
         log.append(f"station features skipped ({type(e).__name__}: {str(e)[:120]})")
 
 # ---- AIP TGP
-x = newest("AIP_TGP_Data_*.xlsx")
-if x:
+TGP_MIN_DAYS = 1000   # the workbook runs from 2004 (about 6,000 days): far fewer means a changed layout, not the history
+
+
+def tgp_workbook(path):
+    """Sydney TGP per day from AIP's historical workbook (sheets "Petrol TGP" and "Diesel TGP": the date, then Sydney).
+    Raises if a sheet is missing or holds too little to be the whole history, so tgp.csv is never replaced by a bad read."""
     out = {}
     for sheet, col in [("Petrol TGP", "tgp_ulp"), ("Diesel TGP", "tgp_dl")]:
-        s = pd.read_excel(x, sheet_name=sheet, header=0)
+        s = pd.read_excel(path, sheet_name=sheet, header=0)
         s = s.iloc[:, :2]; s.columns = ["date", col]
         s["date"] = pd.to_datetime(s.date, errors="coerce"); out[col] = s.dropna().set_index("date")[col]
     T = pd.concat(out, axis=1).sort_index()
-    T.to_csv(f"{STORE}/tgp.csv", index_label="date")
-    log.append(f"tgp to {T.index.max().date()}")
+    short = {c: int(T[c].notna().sum()) for c in T if T[c].notna().sum() < TGP_MIN_DAYS}
+    if short: raise ValueError(f"days with a price {short}, expected {TGP_MIN_DAYS}+")
+    return T
+
+
+x = newest("AIP_TGP_Data_*.xlsx")
+warn = []   # this run's problems for meta.warnings (export_api reads store/update_warnings.json; data-health alerts on it)
+if x:
+    # Best effort, as fetch.py treats AIP and as the daily page below: a changed workbook must not stop the run
+    # (run_daily.sh would stop before model.py and nothing would be published, every run, until the parser was fixed).
+    # tgp.csv keeps its stored series, which the daily page still extends, so tgp_last stays fresh and can't flag this:
+    # the failure goes to meta.warnings instead.
+    try:
+        T = tgp_workbook(x)
+        T.to_csv(f"{STORE}/tgp.csv", index_label="date")
+        log.append(f"tgp to {T.index.max().date()}")
+    except Exception as e:
+        log.append(f"tgp workbook: FAILED {type(e).__name__}: {str(e)[:120]}")
+        warn.append(f"tgp workbook unreadable, wholesale history kept as it was: {type(e).__name__}: {str(e)[:120]}")
+json.dump(warn, open(f"{STORE}/update_warnings.json", "w"))
 
 # ---- AIP daily page: Sydney TGP for the days the weekly workbook doesn't have yet. Every page read is kept in
 # store/tgp_daily.csv (newest read wins); tgp.csv gets only the days after its last date, so the workbook always wins.
@@ -167,7 +189,7 @@ if os.path.exists(page):
         Dd = new.combine_first(Dd).sort_index() if len(Dd) else new
         Dd.to_csv(dpath, index_label="date")
     except Exception as e:   # a changed page must not stop the run: the workbook is still there. export_api warns
-        log.append(f"aip daily: FAILED {type(e).__name__}: {str(e)[:120]}")   # (tgp_last) once TGP is 6+ days old
+        log.append(f"aip daily: FAILED {type(e).__name__}: {str(e)[:120]}")   # (tgp_last) once TGP is over 6 days old
 if len(Dd) and os.path.exists(f"{STORE}/tgp.csv"):
     T0 = pd.read_csv(f"{STORE}/tgp.csv", parse_dates=["date"]).set_index("date")
     T1 = aip_daily.merge(T0, Dd)
