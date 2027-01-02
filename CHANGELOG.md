@@ -2,12 +2,58 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
-## 2026-12-22 — Brent and AUD/USD were frozen at 17–18 Dec: EIA refused the pipeline's browser User-Agent (branch `fix/eia-user-agent`)
+## 2027-01-02 — Performance check: Play, app, website, forecast (branch `docs/aso-live`, PR #95)
+
+The owner asked how Bowser has been performing. Recorded in `docs/ASO.md` (§1 status, §2 with a 2 Jan column, installs) and at the top of `docs/HANDOFF.md` → Owner to do.
+- **Play search** (same 26 searches, signed out, all run twice, no rank moved by more than 1):
+  - Bowser is in 19 of 26, up from 11 on 22 Dec and 3 before the new listing, with nothing on the listing changed since 17 Dec.
+  - Best yet: "petrol price forecast" 10, "petrol prices" 26.
+  - Back up after dropping on 22 Dec: "fuel forecast" 9, "fuel price nsw" 11, "fuel price forecast" 13, "petrol price cycle" 15, "fuel prices" 19, "diesel prices" 24.
+  - New: "fuelcheck", "fuel price predictor" (both 19), "petrol price app australia" 27, "fuel canberra" and "petrol cycle" (both 29).
+  - Fell: "fuel prices sydney" 3 to 10, "bowser" 1 to 3 (Super Mario Run now first).
+  - So the 22 Dec dip wasn't a settled level.
+- **Listing:** developer name still `bowser`, the same 7 screenshot images, 10+ downloads, no ratings.
+- **App** (PostHog, foreground `app.opened` on `production`, leaving out test phones):
+  - New Play installs (first open): 6 from 17 Dec to 2 Jan, the last on 23 Dec.
+  - Weekly active Play installs: 15, 9 and 7 in the weeks from 14, 21 and 28 Dec (the last is partial).
+  - No `rate.opened`; the site's Play links were followed once (14 Dec).
+- **Website:**
+  - 17, 15 and 17 visitor IDs in the weeks from 14, 21 and 28 Dec, of which 11, 3 and 2 interacted.
+  - PostHog's `$virt_is_bot` marks every `bowser-web` visitor as a bot, so it can't be used to filter.
+  - Search Console: the last click was on 29 Nov. Since 1 Dec, 0–15 impressions a day, at average positions of 1.7–91.3.
+- **Forecast:**
+  - U91 live record 22 Oct–25 Dec: 47 right, 14 close, 4 wrong of 65; saves 3.53c a litre.
+  - At the check, Brent and AUD/USD still ended at 17 Dec (`fred_last`), and PR #101's fix wasn't merged.
+  - The dashboard and the app had shown that data as stale since about 28 Dec.
+  - **Fixed the same day:** the owner said merge, so PR #101 went in, and the next run brought `fred_last` to 2026-12-30 (see the 2026-12-22 entry).
+
+## 2026-12-22 — Play listing, five days on (branch `docs/aso-live`, PR #95)
+
+The owner asked how ASO is performing. Recorded in `docs/ASO.md` (§1 status, §2 → After the new listing, with a 22 Dec column).
+- **Ranks** (the same 26 Play searches, signed out; 12 rerun minutes apart moved by at most 1):
+  - Bowser is in 11 of 26, down from 14 on 17 Dec and up from 3 before the change.
+  - Held (within 1): the name searches, "fuel prices sydney" 3, "petrol price forecast" 14, "petrol prices" 29.
+  - Rose: "petrol forecast" 19 to 17.
+  - Fell: "fuel forecast" 8 to 17, "fuel price forecast" 12 to 21, "fuel price nsw" 11 to 14.
+  - Dropped out: "fuel prices", "diesel prices" and "petrol price cycle".
+  - Likely the common settling after a listing change, though one recheck can't prove it. Rank on generic searches now waits on installs, ratings and conversion. No change to the title or descriptions before the 4-week comparison (from about 14 January 2027).
+- **Installs** (PostHog, first foreground `app.opened` on the `production` channel, leaving out test phones):
+  - 8 in 10–16 Dec and 5 in 17–21 Dec, about 1 a day both before and after the change.
+  - It misses anyone with analytics off and counts reinstalls as new.
+  - No `rate.opened` and no ratings.
+  - All the site's Play links (dashboard, search pages, share page) were followed once from 11 Dec, when they started being counted: the dashboard banner on 14 Dec.
+- **Listing:** the developer name is still `bowser` and the screenshots are still the old 7.
+- **PR #95** had conflicts with main (PR #97) in CHANGELOG and HANDOFF. Merged main in. CHANGELOG keeps both entries; HANDOFF keeps main's new bullet, and the branch's newer Play block replaces main's older one.
+
+## 2026-12-22 — Brent and AUD/USD were frozen at 17–18 Dec: EIA refused the pipeline's browser User-Agent (branch `fix/eia-user-agent`; **live**: PR #101 `d04f752`, 2027-01-02)
+
+Merged 2027-01-02 07:31 UTC with the owner's go-ahead. The hand-dispatched `daily-forecast` run 53266591783 fetched Brent (EIA) to 29 Dec (88.09), EIA's daily page for 30 Dec (89.59) and AUD/USD (RBA) to 31 Dec (0.6491), with no `FAILED` line. EIA doesn't block GitHub's runners. Live `meta.json`: `fred_last` 2026-12-30, `warnings` empty.
 
 Found in the 22 Dec code review. From the `daily-forecast` run of Sat 19 Dec 08:04 Sydney time (run 50388013742; the 03:18 run before it was fine), every run logged `macro: FAILED ValueError: Excel file format cannot be determined…` and `eia_daily: FAILED HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/todayinenergy/prices.php` while finishing green: EIA started answering the spoofed `Chrome/126` User-Agent in `fetch.py` with a 403 HTML page, which `read_excel` couldn't parse. `store/fred.csv` stopped at Brent 92.59 (17 Dec) and AUD/USD 0.6466 (18 Dec), and the live API's `ctx.fred_last` reads 2026-12-17. Over the weekend that cost nothing (the model reads Brent 2–4 days back and AUD 1 day back, so 19–21 Dec used what a healthy run would have); from Tue 22 Dec each input is a trading day behind, and the gap grows every day. RBA's files still serve, but `pull_macro` reads Brent first and raised before reaching them. Nothing warned, because `export_api.py` only flagged `fred_last` past 21 days (first warning due 8 Jan).
 - **EIA gets an honest User-Agent** (`EIA_UA`, `Bowser/1.0 (+https://checkbowser.app)`) for its three downloads (Brent and ULSD history, the daily prices page); every other request keeps the User-Agent it had. Checked from outside GitHub on 22 Dec: the browser string gets 403 from the Brent file and the daily page, the plain one gets the spreadsheet (454 KB) and the page (the ULSD file wasn't tried). Not checkable before merging: whether EIA also refuses GitHub's runners; the first `daily-forecast` run after merging says so in its fetch log.
 - **`fred_last` warns past 8 days, not 21** (`export_api.py`). It is 2–5 days old normally and 6–7 over Christmas and Easter (`store/fred.csv` since 2018; 152 runs 25 Nov–22 Dec read 2–5), so a failed `pull_macro` (the EIA or RBA files) now warns about 9 days after the last close, as INPUT_MACRO (`docs/DATA_HEALTH.md`: the `data-health` issue, no rerun). EIA's daily page failing alone stays under 8 and still goes unflagged. **The app shows it:** More's "Oil price and exchange rate data haven't updated for N days" note (`copy.ts` `plainWarnings`) now appears from day 9, while the freshness dot beside it (`more.tsx`, and the dashboard's) stays green to day 10; aligning the dot is a follow-up for web and app together.
 - `test_eia_ua.py`: every EIA download uses `EIA_UA`, no request to an `eia.gov` address sends the browser string, and `EIA_UA` isn't a browser string.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.
@@ -20,7 +66,31 @@ User feedback by email, 2026-12-17, from a visitor who came through Reddit: five
 - **Decisions (UX/data, per the delegation rules; the owner can veto):** the default radius stays 5 km until two weeks of widen data, then web and app move together; no "cheapest nearby" on the outside-Sydney card (it would contradict the map's Cheapest bar); rise alerts keep sending outside Sydney, relabelled; live calls never lead the record on any surface.
 - **Tests:** `test_seo_pages.py`, `test_build.py`; app `track.test.ts`, `wider.test.ts`, `today-card.test.ts`, `ux.test.ts`, `widget-render.test.ts` (565 app tests, 86 pipeline tests locally). The dashboard was checked in headless Chrome at phone and desktop widths with the 17 Dec data; new app layouts were simulated in Yoga with `Errata.All`. Still needs a real phone: TalkBack, the widget, the alert text, large text.
 
-## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`)
+## 2026-12-17 — The new Play listing is live: checked (branch `docs/aso-live`, PR #95)
+
+The owner published the Play Console changes and asked for a check that everything was applied. Read signed out from Play's Australian store the same day. Records are in `docs/ASO.md` (§1 status, §2 → After the new listing) and `docs/PLAY_STORE.md` (Live, Data safety).
+
+**Live:**
+- **Title:** `Bowser: Fuel Prices & Forecast`.
+- **Descriptions:** the short description as planned, and the full description identical to `docs/PLAY_STORE.md` (2,883 characters, disclaimer first, SOURCES and licence intact).
+- **Data safety:**
+  - Collected: crash logs, diagnostics, app interactions, and device or other IDs.
+  - Shared: none.
+  - Encrypted in transit; deletion on request.
+  - Two purposes differ from the draft, and both are defensible: Diagnostics is Analytics only, and Device IDs adds App functionality. The doc now records the data types and purposes as they are on the listing.
+- **Public email:** checkbowser@gmail.com under "About the developer" (a personal address on 16 Dec). Website and privacy links point to checkbowser.app.
+
+**Not applied yet:**
+- **Developer name:** still `bowser`, not `Check Bowser`.
+- **Screenshots:** still the same 7 images as on 16 Dec.
+
+**Can't be seen signed out:** tags and the location permissions declaration (Play Console only).
+
+**First ranking change:** Bowser appears in 14 of 26 Play searches, up from 3 on 16 Dec. It is #1 for "bowser fuel" (was #10, behind SA Bowser and Bowser Buddy) and #2 for "fuel prices sydney". It is in every "forecast" search: fuel forecast 8, fuel price forecast 12, petrol price forecast 14, petrol forecast 19. It is 11 for "fuel price nsw" and 23 for "fuel prices". It is 2 for "bowser", behind Samsung Browser. It is still missing from the generic one-word searches (fuel, petrol, fuelcheck) and from "near me" searches. This is day one; the real test is the 4-week store-visitor comparison from about 14 January 2027.
+
+## 2026-12-16 — App store optimisation: Play listing, screenshots, ratings (branch `aso/play-listing`; **live**: PR #94 `31c10a8`)
+
+Merged 2026-12-16 with the owner's go-ahead; `app-ci` run 49691986480 published the OTA at runtime 1.1.1: preview `359bb952-736f-4605-ae81-fdcb5924d049`, production `6b763035-1c61-4f22-a159-0df76a095e4c`. The Play Console steps (Data safety, listing, developer name, screenshots) are the owner's and not done yet.
 
 The owner asked for an ASO review of the app, its content and its Play listing, with competitor research, and for the changes to be made. Full audit: `docs/ASO.md`.
 - **What's wrong:** Bowser is outside the top 30 for every fuel search on Play (21 queries, Australia, signed out), including "petrol price forecast", which its short description contains word for word. It is #1 only for "bowser" and "check bowser", and #10 for "bowser fuel", behind "SA Bowser: Should I Fuel?" and "Bowser Buddy: Cheap Petrol". The title, the field Play weighs most, is 6 of 30 characters. There are no ratings, and the 7 screenshots are raw, under 1080 px, and two are dense tables.
