@@ -63,6 +63,14 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo lint
+      # The ship job's plan step finds the last commit that shipped by these two step names: a rename there would make
+      # every push on main refuse, so it fails here, on the PR, instead
+      - name: The ship steps keep the names the plan step looks for
+        working-directory: .
+        run: |
+          for s in 'OTA update to the preview channel' 'Build the Android preview APK'; do
+            grep -qxF "      - name: $s" .github/workflows/app-ci.yml || { echo "::error::app-ci.yml has no step named \"$s\"; the ship job's plan step looks for it (rename both together)"; exit 1; }
+          done
       # In Sydney time, as the phones are: the alert and price-drop times (7:30 tomorrow) only differ from 24 h on across a
       # daylight saving change, which UTC doesn't have, so a regression there passes in UTC
       - run: npx jest --ci
@@ -115,40 +123,46 @@ jobs:
           echo "version=$NEW" >> "$GITHUB_OUTPUT"
           MODE="$WANT"
           # play / play-build: the play job does the work (it needs the ship job only for the plan and the token check)
-          if [ "$WANT" = "auto" ]; then
-            MODE=ota
-            # A manual run has no "before": it re-ships the JS as an OTA unless told to build
-            if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
-              # Compared with the last commit that shipped, not just the previous push: a push whose ship failed (this
-              # check), was cancelled while pending (concurrency above) or whose build failed is then checked again by
-              # the next one. Before, the 4 Dec lockfile merges failed here and the 8 Dec push shipped them unchecked.
-              # "Shipped" = a main run whose ship job passed one of the two steps named below: keep the names in step.
-              BASE="" LOOKUP=ok
-              RUNS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app-ci.yml/runs?branch=main&per_page=50" \
-                       --jq '.workflow_runs[] | [.id, .event, .head_repository.full_name, .head_sha] | @tsv') || LOOKUP=failed
-              while [ "$LOOKUP" = ok ] && IFS=$'\t' read -r ID EVENT REPO SHA; do
-                case "$EVENT" in push|workflow_dispatch) ;; *) continue ;; esac
-                [ "$REPO" = "$GITHUB_REPOSITORY" ] && [ "$ID" != "$GITHUB_RUN_ID" ] || continue
-                STEPS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs" \
-                          --jq '.jobs[] | select(.name == "ship") | .steps[] | select(.conclusion == "success") | .name') || { LOOKUP=failed; break; }
-                if printf '%s\n' "$STEPS" | grep -qxE 'OTA update to the preview channel|Build the Android preview APK'; then BASE="$SHA"; break; fi
-              done <<< "$RUNS"
+          if [ "$WANT" = auto ] || [ "$WANT" = ota ] || [ "$WANT" = build ]; then
+            [ "$WANT" = auto ] && MODE=ota
+            # The last commit that shipped, not just the previous push: a push whose ship failed (this check), was
+            # cancelled while pending (concurrency above) or whose build failed is then checked again by the next one.
+            # Before, the 4 Dec lockfile merges failed here and the 8 Dec push shipped them unchecked. "Shipped" = a main
+            # run whose ship job passed one of the two steps named below (the check job holds the names in step), in any
+            # attempt. When the answer can't be known (GitHub's API failing), nothing ships: re-run the job.
+            api() { for i in 1 2 3; do gh api "$@" && return 0; sleep $((i * 5)); done; return 1; }
+            refuse() { echo "::error::$1 Nothing was shipped; re-run this job, or run the workflow by hand with ship=ota or ship=build."; exit 1; }
+            BASE=""
+            RUNS=$(api "repos/$GITHUB_REPOSITORY/actions/workflows/app-ci.yml/runs?branch=main&per_page=50" \
+                     --jq '.workflow_runs[] | [.id, .event, .head_repository.full_name, .head_sha] | @tsv') \
+              || refuse "GitHub's API didn't list app-ci's runs, so there is no commit to compare with."
+            while IFS=$'\t' read -r ID EVENT REPO SHA; do
+              case "$EVENT" in push|workflow_dispatch) ;; *) continue ;; esac
+              [ "$REPO" = "$GITHUB_REPOSITORY" ] && [ "$ID" != "$GITHUB_RUN_ID" ] || continue
+              STEPS=$(api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=all" \
+                        --jq '.jobs[] | select(.name == "ship") | .steps[] | select(.conclusion == "success") | .name') \
+                || refuse "GitHub's API didn't list the jobs of run $ID."
+              if printf '%s\n' "$STEPS" | grep -qxE 'OTA update to the preview channel|Build the Android preview APK'; then BASE="$SHA"; break; fi
+            done <<< "$RUNS"
+            if [ -n "$BASE" ]; then
+              # Checks finish in any order, so a newer push can ship first; shipping this older commit would then roll
+              # installs back (also a re-run of an old run, or a manual run started before a newer push shipped)
+              STATUS=$(api "repos/$GITHUB_REPOSITORY/compare/$BASE...$GITHUB_SHA" --jq .status) || STATUS="no answer"
+              case "$STATUS" in
+                ahead|identical) echo "Compared with ${BASE:0:7}, the last commit that shipped" >> "$GITHUB_STEP_SUMMARY" ;;
+                behind)
+                  echo "::notice::${GITHUB_SHA:0:7} is older than ${BASE:0:7}, which has shipped, so nothing ships (it would roll installs back)."
+                  echo "mode=nothing" >> "$GITHUB_OUTPUT"
+                  echo "Shipping: nothing (older than the last commit that shipped, ${BASE:0:7})" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0 ;;
+                *) refuse "Couldn't tell how ${GITHUB_SHA:0:7} relates to ${BASE:0:7}, the last commit that shipped (GitHub: $STATUS)." ;;
+              esac
+            elif [ "$WANT" = auto ]; then
               # Found nothing (a step renamed, or nothing shipped for 50 runs): refuse rather than miss a native change
-              if [ "$LOOKUP" = ok ] && [ -z "$BASE" ]; then
-                echo "::error::None of the last 50 app-ci runs on main shipped (step \"OTA update to the preview channel\" or \"Build the Android preview APK\" passed), so there is no commit to compare with. Run this workflow by hand with ship=ota or ship=build."
-                exit 1
-              elif ! echo "$BASE" | grep -qE '^[0-9a-f]{40}$'; then
-                echo "::warning::The lookup of the last commit that shipped failed, so this push is only compared with the previous one ($BEFORE)."
-                BASE="$BEFORE"
-              # Checks finish in any order, so a newer push can ship first; an OTA from this older commit would then
-              # roll installs back (also a re-run of an old run)
-              elif [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$GITHUB_SHA" --jq .status 2>/dev/null)" = behind ]; then
-                echo "::notice::${GITHUB_SHA:0:7} is older than ${BASE:0:7}, which has shipped, so nothing ships (an OTA would roll installs back)."
-                echo "mode=nothing" >> "$GITHUB_OUTPUT"
-                echo "Shipping: nothing (older than the last commit that shipped, ${BASE:0:7})" >> "$GITHUB_STEP_SUMMARY"
-                exit 0
-              fi
-              echo "Compared with ${BASE:0:7}" >> "$GITHUB_STEP_SUMMARY"
+              refuse "None of the last 50 app-ci runs on main shipped (step \"OTA update to the preview channel\" or \"Build the Android preview APK\" passed), so there is no commit to compare with."
+            fi
+            # ship=ota / ship=build by hand skip the native check below (that's what they're for), not the one above
+            if [ "$WANT" = auto ]; then
               git fetch -q --depth 1 origin "$BASE"
               OLD=$(git show "$BASE:app/app.json" | ver)
               NATIVE=$(git diff --name-only "$BASE" HEAD -- package.json package-lock.json app.json app.config.js patches plugins | tr '\n' ' ')
@@ -167,12 +181,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+        if: steps.plan.outputs.mode != 'nothing'   # an older commit: nothing to install or ship
       - name: Install the locked eas-cli
+        if: steps.plan.outputs.mode != 'nothing'
         run: |
           npm ci --prefix ../tools/ci --ignore-scripts --no-audit --no-fund
           echo "EAS=$GITHUB_WORKSPACE/tools/ci/node_modules/.bin/eas" >> "$GITHUB_ENV"
 
       - name: Check the Expo token
+        if: steps.plan.outputs.mode != 'nothing'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
