@@ -2,6 +2,30 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2027-01-02 — Performance check: Play, app, website, forecast (branch `docs/aso-live`, PR #95)
+
+The owner asked how Bowser has been performing. Recorded in `docs/ASO.md` (§1 status, §2 with a 2 Jan column, installs) and at the top of `docs/HANDOFF.md` → Owner to do.
+- **Play search** (same 26 searches, signed out, all run twice, no rank moved by more than 1):
+  - Bowser is in 19 of 26, up from 11 on 22 Dec and 3 before the new listing, with nothing on the listing changed since 17 Dec.
+  - Best yet: "petrol price forecast" 10, "petrol prices" 26.
+  - Back up after dropping on 22 Dec: "fuel forecast" 9, "fuel price nsw" 11, "fuel price forecast" 13, "petrol price cycle" 15, "fuel prices" 19, "diesel prices" 24.
+  - New: "fuelcheck", "fuel price predictor" (both 19), "petrol price app australia" 27, "fuel canberra" and "petrol cycle" (both 29).
+  - Fell: "fuel prices sydney" 3 to 10, "bowser" 1 to 3 (Super Mario Run now first).
+  - So the 22 Dec dip wasn't a settled level.
+- **Listing:** developer name still `bowser`, the same 7 screenshot images, 10+ downloads, no ratings.
+- **App** (PostHog, foreground `app.opened` on `production`, leaving out test phones):
+  - New Play installs (first open): 6 from 17 Dec to 2 Jan, the last on 23 Dec.
+  - Weekly active Play installs: 15, 9 and 7 in the weeks from 14, 21 and 28 Dec (the last is partial).
+  - No `rate.opened`; the site's Play links were followed once (14 Dec).
+- **Website:**
+  - 17, 15 and 17 visitor IDs in the weeks from 14, 21 and 28 Dec, of which 11, 3 and 2 interacted.
+  - PostHog's `$virt_is_bot` marks every `bowser-web` visitor as a bot, so it can't be used to filter.
+  - Search Console: the last click was on 29 Nov. Since 1 Dec, 0–15 impressions a day, at average positions of 1.7–91.3.
+- **Forecast:**
+  - U91 live record 22 Oct–25 Dec: 47 right, 14 close, 4 wrong of 65; saves 3.53c a litre.
+  - Brent and AUD/USD still end at 17 Dec (`fred_last`). PR #101's fix isn't merged.
+  - The dashboard and the app have shown that data as stale since about 28 Dec.
+
 ## 2026-12-22 — Play listing, five days on (branch `docs/aso-live`, PR #95)
 
 The owner asked how ASO is performing. Recorded in `docs/ASO.md` (§1 status, §2 → After the new listing, with a 22 Dec column).

@@ -13,6 +13,25 @@ Working notes so a fresh session can resume. Update before ending a session (or 
 - **Names:** the repo is `nathann2997/Bowser` (renamed 2026-11-11), and its Pages site is on the custom domain **https://checkbowser.app** (live 2026-11-17, OTA b475ffcb; bought at Porkbun, DNS there; AAAA, SPF `-all` and DMARC `p=reject` in place; see CHANGELOG). `https://nathann2997.github.io/Bowser/` redirects to it and is the app's fallback; data-health warns (`OLD_ADDRESS`) if that redirect stops. The old `…/FuelForecast/` address is gone (404). Still `fuelforecast`, because installed apps depend on them: the Android package, iOS bundle id, Expo slug and URL scheme.
 
 ## Owner to do
+- **Performance check, 2027-01-02** (the owner asked "how have we been performing?"; Play details in `docs/ASO.md` §1–2, the rest only here and in CHANGELOG):
+  - **Urgent, data:** Brent and AUD/USD are still frozen at 17 Dec. `meta.json` `fred_last` is 2026-12-17, and `warnings` is empty.
+    - PR #101 (`fix/eia-user-agent`, "merge first") is still open.
+    - Forecasts have run on 2-week-old oil and exchange-rate inputs.
+    - The dashboard's freshness panel and the app's More screen have marked it stale since about 28 Dec (after 10 days). `meta.json` `warnings` and the data-health alert only fire after 21 days, about 8 Jan.
+  - **Play search:** in 19 of 26 searches, the most so far, with no listing change since 17 Dec. Most places are 10th or lower.
+  - **Play listing:** developer name still `bowser`, same 7 screenshots, no ratings.
+  - **App, from PostHog:**
+    - Weekly active Play installs: 15 in the week from 14 Dec, 9 from 21 Dec, 7 from 28 Dec to 2 Jan.
+    - New Play installs: 6 from 17 Dec to 1 Jan, none after 23 Dec.
+    - Likely the holidays; recheck in the first full week of January.
+  - **Website:**
+    - 17, 15 and 17 visitor IDs in the weeks from 14, 21 and 28 Dec (the last is partial). Of those, 11, 3 and 2 interacted (`engaged = 'input'`).
+    - PostHog's own `$virt_is_bot` flags every site visitor, so don't filter on it.
+    - Google search: the last click was on 29 Nov. Since 1 Dec, 0–15 impressions a day, at average positions of 1.7–91.3. PR #93, the SEO audit, is still open.
+  - **Forecast, U91 live record (22 Oct–25 Dec):**
+    - 65 scored calls: 47 right, 14 close, 4 wrong. Saves 3.53c a litre against filling the day you check.
+    - 15–21 Dec said fill up, and prices rose 2–5c.
+    - The "No rush either way" calls of 26–30 Dec are pending. So far prices are up 2.2–2.9c for 26–29 Dec and 0.9c for 30 Dec. A flat call scores right under 3c, so these are on course, unless the rise passes 3c.
 - **Feedback round, web and app (2026-12-17/18, branch `site/feedback-2026-12-17`, `docs/FEEDBACK_2026-12-17.md`).** Four fixes from a user's email, on desktop web, mobile web and the app in one PR: the track record in one order everywhere (live calls no longer lead in the app), "No forecast here" outside Sydney (card, widget, alert), the week's saving (card, alerts, station reasons), and "cheaper just outside" over the lists. Merging deploys the site at the next `daily-forecast` run and ships an OTA to the app (JS only). After merging: watch `pipeline-ci`, `app-ci`'s OTA and the next daily run, then check on a phone: TalkBack on the Today card switch and the widen bar, the widget outside Sydney, a rise alert's text, large text. Owner decisions: email reminders (D1–D8 in `docs/REMINDERS_PLAN.md`); vetoes on the calls listed at the end of the feedback doc. The reply email to the sender isn't in the repo. **Next without a decision:** the calendar and Atom feed plus tagged links (`docs/REMINDERS_PLAN.md` §5.7, own PR); about 2026-12-31, read `web.radius_widened` and `stations.radius_widened` against list views and decide the 5 km default for web and app together.
 - **Play listing: ASO (2026-12-16, merged as PR #94 `31c10a8`; OTA preview `359bb952`, production `6b763035` at runtime 1.1.1; `docs/ASO.md`). New listing live 2026-12-17.** Production is 1.1.1 with 26 installs (owner, 2026-12-17), so the OTA reaches Play installs. **Checked signed out on 2026-12-17** (`docs/ASO.md` §1 status):
   - **Live:** the title `Bowser: Fuel Prices & Forecast`; the short description; the full description, character for character; Data safety (collected, none shared); and the public email checkbowser@gmail.com.

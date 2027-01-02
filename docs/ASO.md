@@ -31,6 +31,11 @@ Audit of 2026-12-16: why Bowser isn't found on Play, what the fuel apps it compe
 - **Listing:** 10+ downloads, no ratings.
 - **Five days in:** see §2 → After the new listing.
 
+**Rechecked 2027-01-02:**
+- **Still unchanged:** the developer name is `bowser`, and the 7 screenshots have the same image IDs as on 16 Dec.
+- **Listing:** 10+ downloads, no ratings.
+- **Search:** Bowser is in 19 of the 26 searches (§2).
+
 Ranking on Play also follows installs, uninstalls and ratings, so the launch plan's lasting links (`docs/LAUNCH.md`) feed this too. The listing work makes sure those visitors find a listing that says what they searched for.
 
 ## 2. Where Bowser ranks on Play today
@@ -60,27 +65,32 @@ Play search, Australia, signed out, 2026-12-16. Position among the apps returned
 
 **What this shows.** Bowser's short description has contained "petrol price forecast" word for word since 20 Nov, yet it isn't in the 19 results for that phrase. Apps with 10+ installs that have "forecast" or "price" in their *title* are. Bowser is found only by people who already know its name. Even "bowser fuel" puts two other apps first, because both have "Bowser" and a fuel word in their titles. So the descriptions alone can't fix this: the title has to carry the words.
 
-### After the new listing (2026-12-17, rechecked 2026-12-22)
+### After the new listing (2026-12-17, rechecked 2026-12-22 and 2027-01-02)
 
-Same method, rerun signed out on the day the new title and descriptions went live, and again 5 days later. There are 26 queries: the 21 above, with the grouped rows split out, plus checkbowser, petrol price cycle, cheap petrol near me, petrol price app australia and fuel price predictor, all also saved on 16 Dec. "–" means Bowser isn't among the results; on 16 Dec, "checkbowser" returned no apps at all. On 22 Dec, 12 of the searches were run twice, minutes apart. Ranks moved by at most 1. That measures noise within minutes, not from day to day, so a move of 2 or more between dates is likely, not certainly, real.
+Same method, rerun signed out on the day the new title and descriptions went live, and again 5 days later. There are 26 queries: the 21 above, with the grouped rows split out, plus checkbowser, petrol price cycle, cheap petrol near me, petrol price app australia and fuel price predictor, all also saved on 16 Dec. "–" means Bowser isn't among the results; on 16 Dec, "checkbowser" returned no apps at all. On 22 Dec, 12 of the searches were run twice, minutes apart. Ranks moved by at most 1. That measures noise within minutes, not from day to day, so a move of 2 or more between dates is likely, not certainly, real. On 2 Jan all 26 were run twice, and again no rank moved by more than 1.
 
-| Query | 16 Dec | 17 Dec | 22 Dec |
-|---|---|---|---|
-| bowser | 1 | 2 (Samsung Browser first) | 1 |
-| check bowser | 1 | 1 | 2 (1 on the repeat) |
-| checkbowser | – | 1 | 1 |
-| bowser fuel | 10 | **1** (ahead of SA Bowser and Bowser Buddy) | **1** |
-| fuel prices sydney | – | **2** (behind NSW FuelCheck) | **3** (behind NSW FuelCheck, Petrol Spy) |
-| fuel forecast | – | **8** | 17 |
-| fuel price nsw | – | **11** of 15 | 14 of 15 |
-| fuel price forecast | – | **12** | 21 |
-| petrol price forecast | – | **14** | **14** |
-| petrol forecast | – | **19** | 17 (16 on the repeat) |
-| fuel prices | – | **23** | – |
-| petrol price cycle | – | **23** | – |
-| petrol prices | – | 30 | 29 |
-| diesel prices | – | 30 | – |
-| fuel, petrol, cheap fuel, fuel price app, fuelcheck, fuel canberra, petrol cycle, fill up, when to fill up, cheap petrol near me, petrol price app australia, fuel price predictor | – | – | – |
+| Query | 16 Dec | 17 Dec | 22 Dec | 2 Jan |
+|---|---|---|---|---|
+| bowser | 1 | 2 (Samsung Browser first) | 1 | 3 (Super Mario Run, Samsung Browser first) |
+| check bowser | 1 | 1 | 2 (1 on the repeat) | 2 |
+| checkbowser | – | 1 | 1 | 1 |
+| bowser fuel | 10 | **1** (ahead of SA Bowser and Bowser Buddy) | **1** | 1 |
+| fuel prices sydney | – | **2** (behind NSW FuelCheck) | **3** (behind NSW FuelCheck, Petrol Spy) | 10 |
+| fuel forecast | – | **8** | 17 | 9 |
+| petrol price forecast | – | **14** | **14** | 10 |
+| fuel price nsw | – | **11** of 15 | 14 of 15 | 11 of 18 |
+| fuel price forecast | – | **12** | 21 | 13 |
+| petrol price cycle | – | **23** | – | 15 |
+| petrol forecast | – | **19** | 17 (16 on the repeat) | 17 (16 on the repeat) |
+| fuel prices | – | **23** | – | 19 |
+| fuelcheck | – | – | – | 19 of 20 |
+| fuel price predictor | – | – | – | 19 |
+| diesel prices | – | 30 | – | 24 (23 on the repeat) |
+| petrol prices | – | 30 | 29 | 26 |
+| petrol price app australia | – | – | – | 27 |
+| fuel canberra | – | – | – | 29 |
+| petrol cycle | – | – | – | 29 |
+| fuel, petrol, cheap fuel, fuel price app, fill up, when to fill up, cheap petrol near me | – | – | – | – |
 
 **17 Dec.** Bowser appeared in 14 of the 26 searches, up from 3: every search with "forecast", "fuel prices sydney" (2) and "fuel price nsw" (11), and lower places for "fuel prices", "petrol price cycle", "petrol prices" and "diesel prices".
 
@@ -92,6 +102,16 @@ Same method, rerun signed out on the day the new title and descriptions went liv
 
 The likely reading is a common pattern on Play, though one recheck can't prove it. A changed listing is tried high for a few days, then settles where its installs, ratings and the share of visitors who install keep it. Bowser has 10+ installs and no ratings, so the generic searches are unlikely to hold until those grow. The levers are the ratings plan (§5), the new screenshots (§4) and links from elsewhere. 11 of 26 is still well above the 3 before the change. Leave the title and descriptions alone until the 4-week comparison in §7. Changing them now would restart it.
 
+**2 Jan.** It is in 19 of 26, the most so far, with nothing on the listing changed since 17 Dec.
+- **Best yet:** "petrol price forecast" 10 (14 on both earlier checks), "petrol prices" 26 (29).
+- **Back up after dropping on 22 Dec:** "fuel forecast" 9, "fuel price nsw" 11, "fuel price forecast" 13, "petrol price cycle" 15, "fuel prices" 19, "diesel prices" 24.
+- **New:** "fuelcheck", "fuel price predictor", "petrol price app australia", "fuel canberra" and "petrol cycle", all between 19 and 29.
+- **Held (within 1):** "check bowser" 2, "checkbowser" 1, "bowser fuel" 1, "petrol forecast" 17.
+- **Fell:** "fuel prices sydney" (3 to 10) and "bowser" (1 to 3, behind Super Mario Run, whose villain is called Bowser).
+- **Still missing:** "fuel", "petrol", "cheap fuel", "fuel price app", "cheap petrol near me", "fill up" and "when to fill up".
+
+So the 22 Dec dip wasn't where Bowser settled. Play's ranks still move by several places from week to week, and one week's check says little on its own. Most of these places are 10th or lower, which likely get few taps, and installs haven't followed (below). Bold in the table marks the 17 and 22 Dec places discussed at the time.
+
 **Installs, from the app's own analytics (PostHog, 22 Dec).** These are installs whose first open in the foreground was on the `production` channel (Play), leaving out test phones (`internal`) and `background` events, as `docs/ANALYTICS_PLAN.md` says.
 - 8 in 10–16 Dec, and 5 in 17–21 Dec: about 1 a day both before and after the change.
 - The count misses anyone who turned analytics off, and it counts a reinstall as a new install, since each install gets a random ID. It can't tell Play search from other routes in, and it is too small to show a change yet.
@@ -100,6 +120,12 @@ The likely reading is a common pattern on Play, though one recheck can't prove i
   - The site sends nothing from browsers with Do Not Track or Global Privacy Control on, so this is a floor.
   - Even so, the site isn't what brings these installs.
 - No `rate.opened` yet, and no ratings on the listing.
+
+**Installs, 2 Jan (same query).**
+- 6 from 17 Dec to 2 Jan, the last on 23 Dec.
+- Weekly active Play installs: 22, 20, 15, 16 and 15 for the weeks from 16 Nov to 14 Dec, then 9 (week from 21 Dec) and 7 (28 Dec to 2 Jan, not yet a full week).
+- The holidays are the likely reason for the last two weeks, as routines change, but one season can't show it. Weekly actives had already eased from 22 to 15 by the week from 30 Nov, likely as some of the first testers stopped opening it. The first full week of January is the check.
+- Still no `rate.opened`. The site's Play links were followed once (the banner, 14 Dec), and nothing since.
 
 Play Console's store listing visitors, conversion rate and acquisition by search term are the real measure (§7). Only the owner can read them.
 
