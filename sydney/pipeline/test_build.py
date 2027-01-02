@@ -1,6 +1,6 @@
 """Tests for build.py's station reasons. build.py is a script (it reads the store as it loads), so the pure function is
 taken from its source and run alone. Run: python3 -m unittest sydney/pipeline/test_build.py"""
-import ast, os, unittest
+import ast, json, os, shutil, unittest
 
 import pandas as pd
 
@@ -87,8 +87,9 @@ class NoRiseAdvice(unittest.TestCase):
 
 
 class RiseDay(unittest.TestCase):
-    """market()'s rise day J, ported to riseDay() in template.html and app/src/lib/outlook.ts. These are the cases
-    app/src/lib/__tests__/lib.test.ts pins for riseDay ("build.py market() parity"), so the three can't drift apart."""
+    """market()'s rise day J, ported to riseDay() in template.html and app/src/lib/outlook.ts. market() is held to the
+    cases app/src/lib/__tests__/lib.test.ts pins for the app's riseDay ("build.py market() parity"), and the dashboard's
+    riseDay() is run in node against market(), so a change to one copy fails pipeline-ci (the app's, app-ci)."""
     def J(self, p_jump7, d1, d3, d7, d14):
         with open(os.path.join(HERE, "build.py"), encoding="utf-8") as fh: tree = ast.parse(fh.read())
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "market")
@@ -107,6 +108,21 @@ class RiseDay(unittest.TestCase):
         self.assertEqual(self.J(0.14, 0, 0, 0, 0), 14)         # a date from about 0.134 up
         self.assertIsNone(self.J(0.13, 0, 0, 0, 0))
         self.assertIsNone(self.J(0.12, 0, 0, 0, 0))            # jump_floor's cap: the floor alone never sets a date
+
+    CASES = [(0.6, 0, 0, 2.5, 13), (0.01, 0, 0, 3, 10), (0.01, 0, -1, -2, -3), (0.6, 6, 6, 6, 6), (0.14, 0, 0, 0, 0),
+             (0.13, 0, 0, 0, 0), (0.12, 0, 0, 0, 0), (0.3, 1, 2, 4, 9), (0.001, 0, 0, 0, 0), (0.995, 0, 0, 0, 0)]
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_the_dashboard_agrees(self):
+        # template.html's path() and riseDay(), run as they are in node, against market() on the same rows
+        import re, subprocess
+        with open(os.path.join(HERE, "template.html"), encoding="utf-8") as fh: src = fh.read()
+        fns = [re.search(r"\nfunction %s\(.*?\n\}" % n, src, re.S) for n in ("path", "riseDay")]
+        self.assertTrue(all(fns), "path() / riseDay() in template.html changed shape: update this test with it")
+        rows = [dict(p_jump7=p, d1=a, d3=b, d7=c, d14=d) for p, a, b, c, d in self.CASES]
+        js = "".join(m.group(0) for m in fns) + f"\nconsole.log(JSON.stringify({json.dumps(rows)}.map(riseDay)));"
+        web = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(web, [self.J(*c) for c in self.CASES])
 
 
 class VerdictRule(unittest.TestCase):

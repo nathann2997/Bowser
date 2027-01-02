@@ -161,16 +161,20 @@ def tgp_workbook(path):
 
 
 x = newest("AIP_TGP_Data_*.xlsx")
+warn = []   # this run's problems for meta.warnings (export_api reads store/update_warnings.json; data-health alerts on it)
 if x:
     # Best effort, as fetch.py treats AIP and as the daily page below: a changed workbook must not stop the run
     # (run_daily.sh would stop before model.py and nothing would be published, every run, until the parser was fixed).
-    # tgp.csv keeps its stored series, which the daily page still extends; export_api warns (tgp_last) at 6+ days old.
+    # tgp.csv keeps its stored series, which the daily page still extends, so tgp_last stays fresh and can't flag this:
+    # the failure goes to meta.warnings instead.
     try:
         T = tgp_workbook(x)
         T.to_csv(f"{STORE}/tgp.csv", index_label="date")
         log.append(f"tgp to {T.index.max().date()}")
     except Exception as e:
         log.append(f"tgp workbook: FAILED {type(e).__name__}: {str(e)[:120]}")
+        warn.append(f"tgp workbook unreadable, wholesale history kept as it was: {type(e).__name__}: {str(e)[:120]}")
+json.dump(warn, open(f"{STORE}/update_warnings.json", "w"))
 
 # ---- AIP daily page: Sydney TGP for the days the weekly workbook doesn't have yet. Every page read is kept in
 # store/tgp_daily.csv (newest read wins); tgp.csv gets only the days after its last date, so the workbook always wins.
@@ -185,7 +189,7 @@ if os.path.exists(page):
         Dd = new.combine_first(Dd).sort_index() if len(Dd) else new
         Dd.to_csv(dpath, index_label="date")
     except Exception as e:   # a changed page must not stop the run: the workbook is still there. export_api warns
-        log.append(f"aip daily: FAILED {type(e).__name__}: {str(e)[:120]}")   # (tgp_last) once TGP is 6+ days old
+        log.append(f"aip daily: FAILED {type(e).__name__}: {str(e)[:120]}")   # (tgp_last) once TGP is over 6 days old
 if len(Dd) and os.path.exists(f"{STORE}/tgp.csv"):
     T0 = pd.read_csv(f"{STORE}/tgp.csv", parse_dates=["date"]).set_index("date")
     T1 = aip_daily.merge(T0, Dd)

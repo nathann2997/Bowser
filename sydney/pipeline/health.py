@@ -199,7 +199,7 @@ def check(src, now=None):
     # ---- what the pipeline itself reported (meta.warnings)
     for w in meta.get("warnings", []) or []:
         w = str(w)
-        if w.startswith("tgp_last"):
+        if w.startswith(("tgp_last", "tgp workbook")):
             issues.append(issue("INPUT_TGP", "warning", "Wholesale prices (AIP) aren't updating", w, None,
                                 "The AIP page or file format may have changed: read the fetch step's log in the latest daily-forecast run."))
         elif w.startswith("fred_last"):

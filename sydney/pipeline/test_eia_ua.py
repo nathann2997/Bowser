@@ -1,5 +1,5 @@
 """EIA refuses the browser User-Agent fetch.py sends elsewhere (403 since 19 Dec 2026): every EIA download uses EIA_UA.
-Reads fetch.py as text, since importing it runs the live pulls."""
+Reads fetch.py as text: the checks are about what the source sends, not a live request."""
 import os, re, unittest
 
 SRC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch.py")).read()

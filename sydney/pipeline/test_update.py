@@ -62,6 +62,17 @@ class Script(unittest.TestCase):
         body = ast.unparse(ast.Module(body=tries[0].body, type_ignores=[]))
         self.assertLess(body.index("tgp_workbook(x)"), body.index("to_csv"))
 
+    def test_a_failed_workbook_reaches_meta_warnings(self):
+        # tgp_last stays fresh from AIP's daily page, so the failure itself must be reported: update.py writes it to
+        # store/update_warnings.json (every run, empty when fine), export_api.py adds it to meta.warnings and health.py
+        # files it under INPUT_TGP
+        handler = next(n for n in ast.walk(TREE) if isinstance(n, ast.Try)
+                       and any(getattr(c.func, "id", None) == "tgp_workbook" for b in n.body for c in ast.walk(b) if isinstance(c, ast.Call))).handlers[0]
+        self.assertIn("warn.append(f'tgp workbook", ast.unparse(handler))
+        src = {f: open(os.path.join(HERE, f), encoding="utf-8").read() for f in ("update.py", "export_api.py", "health.py")}
+        self.assertIn('json.dump(warn, open(f"{STORE}/update_warnings.json", "w"))', src["update.py"])
+        self.assertIn('json.load(open(f"{BASE}/store/update_warnings.json"))', src["export_api.py"])
+        self.assertIn('w.startswith(("tgp_last", "tgp workbook"))', src["health.py"])
 
 if __name__ == "__main__":
     unittest.main()

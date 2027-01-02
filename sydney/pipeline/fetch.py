@@ -87,7 +87,7 @@ def read_sheet(url, headers=UA, **kw):
     try:
         return pd.read_excel(io.BytesIO(r.content), **kw)
     except Exception as e:
-        raise RuntimeError(f"{urlsplit(r.url or url).hostname}: unreadable ({type(e).__name__}); HTTP {r.status_code}, "
+        raise RuntimeError(f"{urlsplit(r.url or url).hostname}: unreadable ({type(e).__name__}: {str(e)[:60]}); HTTP {r.status_code}, "
                            f"{r.headers.get('content-type')}, starts {r.content[:32]!r}") from e
 
 

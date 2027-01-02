@@ -157,6 +157,9 @@ age = lambda d: (dt.date.fromisoformat(today) - dt.date.fromisoformat(d)).days i
 # (store/fred.csv since 2018). 21 days hid the Dec 2026 EIA outage for three weeks; past 8, a failed pull_macro (the EIA
 # or RBA files) warns about 9 days after the last close. EIA's daily page failing alone doesn't reach 8.
 warnings = [f"{k} is {age(ctx.get(k))} days old" for k, lim in [("tgp_last", 6), ("fred_last", 8)] if age(ctx.get(k)) > lim]
+# and what update.py couldn't read this run (a changed AIP workbook: tgp_last stays fresh from the daily page meanwhile)
+try: warnings += [str(w)[:300] for w in json.load(open(f"{BASE}/store/update_warnings.json"))]
+except (OSError, ValueError, TypeError): pass
 if quarantined:
     warnings.append(("implausible prices hidden: " + "; ".join(f"{n} {f} {p} (median {m})" for _, f, p, m, n in quarantined[:5])
                      + (f" and {len(quarantined) - 5} more" if len(quarantined) > 5 else ""))[:500])

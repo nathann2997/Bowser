@@ -139,7 +139,7 @@ def report(out):
     for n, ms in ENSEMBLES.items():   # an ensemble refits nothing here, but live it would fit every member
         if n in R and R[n].get("extra") and all((R.get(v) or {}).get("extra") for v in ms):
             R[n]["extra"]["fit_s"] = sum(R[v]["extra"]["fit_s"] for v in ms)
-    L = ["# Model experiment: which learner", "",
+    L = ["# Model experiment", "",
          "Walk-forward from 2021-01, scored like the app's tested figure. `save`: c/L saved per call against filling the "
          "day you check. `W→J`: Wait calls followed by a 5c+ rise within 7 days. Decision rule: experiment.py's docstring. "
          "`pick_by_fuel` was chosen on rows before 2025: judge it on the 2025-on tables only; its 2021–24 figures are in-sample.", ""]
