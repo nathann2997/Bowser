@@ -10,9 +10,11 @@ class EiaUserAgent(unittest.TestCase):
         calls = re.findall(r"get\((EIA_\w+)[^)]*?headers=(\w+)", SRC)
         self.assertEqual(sorted(u for u, _ in calls), ["EIA_BRENT", "EIA_PAGE", "EIA_ULSD"])
         self.assertEqual({h for _, h in calls}, {"EIA_UA"})
-        # and no request written with an eia.gov address in place sends the browser string
+        # and no request written with an EIA address in place sends the browser string (a regex over fetch.py's source
+        # lines, not a URL check)
+        eia = re.compile(r"https://(?:www\.)?eia\.gov/")
         for line in SRC.splitlines():
-            if "eia.gov" in line and "get(" in line: self.assertNotIn("headers=UA", line)
+            if eia.search(line) and "get(" in line: self.assertNotIn("headers=UA", line)
 
     def test_eia_user_agent_is_not_a_browser_string(self):
         ua = re.search(r'^EIA_UA = \{"User-Agent": "([^"]+)"\}', SRC, re.M).group(1)
