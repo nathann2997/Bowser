@@ -5,6 +5,7 @@ from unittest import mock
 
 import pandas as pd
 import requests
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch   # defines the pulls only: the fetch loop runs when fetch.py is run as a script
@@ -71,7 +72,7 @@ class PullMacro(unittest.TestCase):
     def test_the_rba_files_are_checked_too(self):
         brent = xlsx("Data 1", [["Back to Contents"], ["Sourcekey"], ["Date", "Brent"], [pd.Timestamp("2026-12-17"), 92.59]])
         def by_url(url):
-            if "eia.gov" in url: return response(200, brent, url=url)
+            if urlsplit(url).hostname == "www.eia.gov": return response(200, brent, url=url)
             return response(403, b"denied", "text/html", url)
         with self.assertRaises(requests.HTTPError) as e:
             self.run_with(by_url)
