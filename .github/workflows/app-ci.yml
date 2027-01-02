@@ -3,7 +3,8 @@
 #   ship    main only, after check passes:
 #             - JS-only change            -> EAS Update (OTA) to the `preview` channel
 #             - `version` in app.json up  -> EAS Build (Android preview APK), waits for it
-#             - native files changed but `version` not bumped -> fails, nothing ships (an OTA could crash old installs)
+#             - native files changed but `version` not bumped -> fails, nothing ships (an OTA could crash old installs).
+#               Both compare with the last commit that shipped, so a failed or skipped push is checked again next time
 #   notice  after a build: points sydney/pipeline/app_release.json at the new APK (older installs then show the
 #           "new version" notice), commits it to main and starts daily-forecast to publish it. Skipped once the repo
 #           variable PLAY_PUBLIC is 'true' (app_release.json then points sideloaded installs at the Play listing)
@@ -23,7 +24,11 @@ name: app-ci
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/app-ci.yml"]
+    # Every push here ships, so files that never reach the app don't start one: notes and docs (app/AGENTS.md,
+    # README.md; nothing imports a .md), editor settings, and release_notes.txt (read only by the notice job, after a
+    # build that app.json's version bump starts). A "!" entry drops what the entries before it matched; a push still
+    # runs if any other file matches. The PR trigger keeps them all: a check costs little and blocks nothing.
+    paths: ["app/**", "!app/**/*.md", "!app/.vscode/**", "!app/release_notes.txt", ".github/workflows/app-ci.yml"]
   pull_request:
     # tools/ci too, so a change to the locked eas-cli is checked before it reaches main (on main it ships nothing by
     # itself: the next app push uses it)
@@ -58,7 +63,19 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo lint
+      # The ship job's plan step finds the last commit that shipped by these two step names: a rename there would make
+      # every push on main refuse, so it fails here, on the PR, instead
+      - name: The ship steps keep the names the plan step looks for
+        working-directory: .
+        run: |
+          for s in 'OTA update to the preview channel' 'Build the Android preview APK'; do
+            grep -qxF "      - name: $s" .github/workflows/app-ci.yml || { echo "::error::app-ci.yml has no step named \"$s\"; the ship job's plan step looks for it (rename both together)"; exit 1; }
+          done
+      # In Sydney time, as the phones are: the alert and price-drop times (7:30 tomorrow) only differ from 24 h on across a
+      # daylight saving change, which UTC doesn't have, so a regression there passes in UTC
       - run: npx jest --ci
+        env:
+          TZ: Australia/Sydney
       # Reported, not a gate (owner's decision, 2026-11-12): expo-doctor fails whenever Expo releases a patch version,
       # which has nothing to do with the commit being checked and blocked every OTA. Upgrading the packages is a native
       # change, so it goes out with the next APK. Read this step's output before a version bump.
@@ -80,6 +97,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      actions: read   # the plan step looks up the last run that shipped
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       version: ${{ steps.plan.outputs.version }}
@@ -97,6 +115,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           WANT: ${{ inputs.ship || 'auto' }}
+          GH_TOKEN: ${{ github.token }}   # this job's read-only token, for the lookup below
         run: |
           ver() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).expo.version)'; }
           NEW=$(ver < app.json)
@@ -104,16 +123,52 @@ jobs:
           echo "version=$NEW" >> "$GITHUB_OUTPUT"
           MODE="$WANT"
           # play / play-build: the play job does the work (it needs the ship job only for the plan and the token check)
-          if [ "$WANT" = "auto" ]; then
-            MODE=ota
-            # A manual run has no "before": it re-ships the JS as an OTA unless told to build
-            if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
-              git fetch -q --depth 1 origin "$BEFORE"
-              OLD=$(git show "$BEFORE:app/app.json" | ver)
-              NATIVE=$(git diff --name-only "$BEFORE" HEAD -- package.json package-lock.json app.json app.config.js patches plugins | tr '\n' ' ')
+          if [ "$WANT" = auto ] || [ "$WANT" = ota ] || [ "$WANT" = build ]; then
+            [ "$WANT" = auto ] && MODE=ota
+            # The last commit that shipped, not just the previous push: a push whose ship failed (this check), was
+            # cancelled while pending (concurrency above) or whose build failed is then checked again by the next one.
+            # Before, the 4 Dec lockfile merges failed here and the 8 Dec push shipped them unchecked. "Shipped" = a main
+            # run whose ship job passed one of the two steps named below (the check job holds the names in step), in any
+            # attempt. When the answer can't be known (GitHub's API failing), nothing ships: re-run the job.
+            api() { for i in 1 2 3; do gh api "$@" && return 0; sleep $((i * 5)); done; return 1; }
+            refuse() { echo "::error::$1 Nothing was shipped; re-run this job, or run the workflow by hand with ship=ota or ship=build."; exit 1; }
+            BASE=""
+            RUNS=$(api "repos/$GITHUB_REPOSITORY/actions/workflows/app-ci.yml/runs?branch=main&per_page=50" \
+                     --jq '.workflow_runs[] | [.id, .event, .head_repository.full_name, .head_sha] | @tsv') \
+              || refuse "GitHub's API didn't list app-ci's runs, so there is no commit to compare with."
+            while IFS=$'\t' read -r ID EVENT REPO SHA; do
+              case "$EVENT" in push|workflow_dispatch) ;; *) continue ;; esac
+              [ "$REPO" = "$GITHUB_REPOSITORY" ] && [ "$ID" != "$GITHUB_RUN_ID" ] || continue
+              STEPS=$(api "repos/$GITHUB_REPOSITORY/actions/runs/$ID/jobs?filter=all" \
+                        --jq '.jobs[] | select(.name == "ship") | .steps[] | select(.conclusion == "success") | .name') \
+                || refuse "GitHub's API didn't list the jobs of run $ID."
+              if printf '%s\n' "$STEPS" | grep -qxE 'OTA update to the preview channel|Build the Android preview APK'; then BASE="$SHA"; break; fi
+            done <<< "$RUNS"
+            if [ -n "$BASE" ]; then
+              # Checks finish in any order, so a newer push can ship first; shipping this older commit would then roll
+              # installs back (also a re-run of an old run, or a manual run started before a newer push shipped)
+              STATUS=$(api "repos/$GITHUB_REPOSITORY/compare/$BASE...$GITHUB_SHA" --jq .status) || STATUS="no answer"
+              case "$STATUS" in
+                ahead|identical) echo "Compared with ${BASE:0:7}, the last commit that shipped" >> "$GITHUB_STEP_SUMMARY" ;;
+                behind)
+                  echo "::notice::${GITHUB_SHA:0:7} is older than ${BASE:0:7}, which has shipped, so nothing ships (it would roll installs back)."
+                  echo "mode=nothing" >> "$GITHUB_OUTPUT"
+                  echo "Shipping: nothing (older than the last commit that shipped, ${BASE:0:7})" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0 ;;
+                *) refuse "Couldn't tell how ${GITHUB_SHA:0:7} relates to ${BASE:0:7}, the last commit that shipped (GitHub: $STATUS)." ;;
+              esac
+            elif [ "$WANT" = auto ]; then
+              # Found nothing (a step renamed, or nothing shipped for 50 runs): refuse rather than miss a native change
+              refuse "None of the last 50 app-ci runs on main shipped (step \"OTA update to the preview channel\" or \"Build the Android preview APK\" passed), so there is no commit to compare with."
+            fi
+            # ship=ota / ship=build by hand skip the native check below (that's what they're for), not the one above
+            if [ "$WANT" = auto ]; then
+              git fetch -q --depth 1 origin "$BASE"
+              OLD=$(git show "$BASE:app/app.json" | ver)
+              NATIVE=$(git diff --name-only "$BASE" HEAD -- package.json package-lock.json app.json app.config.js patches plugins | tr '\n' ' ')
               if [ "$OLD" != "$NEW" ]; then MODE=build
               elif [ -n "$NATIVE" ]; then
-                echo "::error::Native files changed ($NATIVE) but version in app.json is still $NEW. Bump it so a new APK is built; an OTA to $NEW installs could crash them. If the change really is JS-only, run this workflow by hand with ship=ota."
+                echo "::error::Native files changed since ${BASE:0:7}, the last commit that shipped ($NATIVE), but version in app.json is still $NEW. Bump it so a new APK is built; an OTA to $NEW installs could crash them. If the change really is JS-only, run this workflow by hand with ship=ota."
                 exit 1
               fi
             fi
@@ -126,12 +181,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+        if: steps.plan.outputs.mode != 'nothing'   # an older commit: nothing to install or ship
       - name: Install the locked eas-cli
+        if: steps.plan.outputs.mode != 'nothing'
         run: |
           npm ci --prefix ../tools/ci --ignore-scripts --no-audit --no-fund
           echo "EAS=$GITHUB_WORKSPACE/tools/ci/node_modules/.bin/eas" >> "$GITHUB_ENV"
 
       - name: Check the Expo token
+        if: steps.plan.outputs.mode != 'nothing'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
