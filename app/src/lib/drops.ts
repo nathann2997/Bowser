@@ -89,7 +89,9 @@ export function dropTime(now: Date): Date {
   const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate(), MORNING.h, MORNING.m);
   if (now < morning) return morning;
   if (now.getHours() < QUIET_FROM) return new Date(now.getTime() + 60_000);
-  return new Date(morning.getTime() + DAY);
+  // Tomorrow's 7:30 by the calendar, not 24 h on: the night before a daylight saving change the day is 23 or 25 h long,
+  // and 24 h on was 8:30, or 6:30, inside the quiet hours (the first Sunday of April)
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, MORNING.h, MORNING.m);
 }
 
 type Log = { id: string; at: number }[];

@@ -63,7 +63,9 @@ export function alertPlan(r: LiveRow | undefined, asof: string, now: Date, soon 
   const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate(), ALERT_AT.h, ALERT_AT.m);
   const at = extra.at ?? (now < morning ? morning
     : soon && now.getHours() < LATE_HOUR ? new Date(now.getTime() + 60_000)
-    : new Date(morning.getTime() + 24 * 60 * 60 * 1000));
+    // tomorrow's 7:30 by the calendar, not 24 h on: the night before a daylight saving change the day is 23 or 25 h long,
+    // and 24 h on was 8:30, or 6:30, inside the quiet hours (as drops.ts dropTime)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, ALERT_AT.h, ALERT_AT.m));
   const when = dayLabel(rise);
   const act = toneOf(r.verdict.cls) === 'act';
   // The week's move, as Today's outlook() states it (7 days since 2026-12-17), and only when the rise comes within that

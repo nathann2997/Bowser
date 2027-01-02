@@ -71,6 +71,17 @@ describe('drop trigger', () => {
     expect(t(14).getTime() - new Date(2026, 10, 23, 14).getTime()).toBe(60_000);
     expect([t(22).getDate(), t(22).getHours()]).toEqual([24, 7]);
   });
+  it('waits for 7:30 the next morning across a daylight saving change (the phone’s own time)', () => {
+    // Sydney: clocks go back on Sun 4 Apr 2027 and forward on Sun 4 Oct 2026, so those Saturdays' nights are 25 and 23 h
+    // long; 24 h after Saturday's 7:30 was 6:30 (quiet hours) and 8:30. Run with TZ=Australia/Sydney to see the change;
+    // in a zone without daylight saving (CI's UTC) this holds either way.
+    for (const sat of [new Date(2027, 3, 3, 22, 15), new Date(2026, 9, 3, 22, 15), new Date(2026, 11, 31, 23, 0)]) {
+      const at = dropTime(sat);
+      const next = new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 1);
+      expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()])
+        .toEqual([next.getFullYear(), next.getMonth(), next.getDate(), 7, 30]);
+    }
+  });
 });
 
 describe('syncDrops', () => {

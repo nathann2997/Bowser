@@ -79,11 +79,40 @@ export function shapeOk(name: string, j: Record<string, unknown>): boolean {
   }
 }
 
+/**
+ * Deadlines for an API request, so a stalled connection fails the query (which retries, then shows "Check your
+ * connection") instead of spinning for ever: React Native's Android HTTP client has no connect or read timeout of its
+ * own (OkHttpClientProvider sets both to 0). fetch() (expo/fetch on native) resolves when the headers arrive, so there
+ * are two: the server has HEADERS_TIMEOUT_MS to answer, then the body BODY_TIMEOUT_MS to download. The body's is
+ * generous because a slow link that is still moving must get there: stations.json is about 1.3 MB, 180 KB gzipped, and
+ * about 250 KB of files load at once on first open. The widget's fetch has its own 15 s (widget/data.ts).
+ */
+export const HEADERS_TIMEOUT_MS = 20_000;
+export const BODY_TIMEOUT_MS = 90_000;
+
+/**
+ * `p`, or a rejection with `message` once `ms` pass without it settling; the request is aborted then too, so the socket
+ * isn't held open. A race, so the deadline holds even if `p` ignores the abort.
+ */
+function within<T>(p: Promise<T>, ms: number, ctl: AbortController, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(() => {
+      no(new Error(message));   // first, so the race reports the deadline even if aborting rejects `p` straight away
+      ctl.abort();
+    }, ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 async function getJson<T extends { schema: number }>(name: string): Promise<T> {
-  const r = await apiFetch(`${name}.json`, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status);
-  if (tooBig(r)) throw new Error(`${name}.json: too large`);
-  const j = (await r.json()) as T;
+  const ctl = new AbortController();
+  const r = await within(apiFetch(`${name}.json`, { headers: { Accept: 'application/json' }, signal: ctl.signal }),
+    HEADERS_TIMEOUT_MS, ctl, `${name}.json: no answer in ${HEADERS_TIMEOUT_MS / 1000} s`);
+  // Expo's native fetch downloads the body as soon as the headers arrive, read or not: stop it before giving up
+  if (!r.ok) { ctl.abort(); throw new HttpError(`${name}.json: HTTP ${r.status}`, r.status); }
+  if (tooBig(r)) { ctl.abort(); throw new Error(`${name}.json: too large`); }
+  const j = await within(r.json() as Promise<T>, BODY_TIMEOUT_MS, ctl, `${name}.json: not downloaded in ${BODY_TIMEOUT_MS / 1000} s`);
   if (j.schema !== SCHEMA) throw new Error(`${name}.json: schema ${j.schema}, app expects ${SCHEMA}. Update the app.`);
   if (!shapeOk(name, j as unknown as Record<string, unknown>)) throw new Error(`${name}.json: unexpected shape`);
   return j;
