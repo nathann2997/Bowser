@@ -2,6 +2,32 @@
 
 All notable changes to Bowser: the pipeline, the web dashboard and the app. Newest first.
 
+## 2026-12-22 — Code review, CI: the native-change guard compares with what last shipped, no OTA for docs, CI tools patched, app tests in Sydney time (branch `review/ci-1222`)
+
+From the 22 Dec whole-repo review: a CI and security specialist, then two rounds of independent QA. Merging runs `app-ci`'s ship job, because `app-ci.yml` is in its own push paths. That publishes an OTA of the JS then on `main` (no code change for phones).
+- **The native-change guard compared each push only with the one before** (`app-ci.yml`, ship job, "Decide what to ship").
+  - On 4 Dec it stopped two Dependabot lockfile merges (#75, #76; runs 47243208136 and 47243226318).
+  - On 8 Dec the next unrelated push (#81, run 47972465702) shipped them as an OTA unchecked. They were build-time packages, so nothing broke.
+  - The same gap let a failed version-bump build, or a push cancelled while pending, slip through.
+
+  The plan now finds the last `main` run whose ship job passed "OTA update to the preview channel" or "Build the Android preview APK" (any attempt), and compares with that commit:
+  - if native files changed without a `version` bump, it refuses, as before;
+  - if HEAD is older than that commit, nothing ships, because it would roll phones back;
+  - if GitHub's API can't answer after 3 tries, it refuses and says to re-run the job.
+
+  Manual `ship=auto` runs get the native check too, and `ship=ota`/`ship=build` skip only the native check. The check job fails a PR that renames those two steps. Replayed against a mock `gh`, 15 scenarios behave as intended, including the 8 Dec case (which now refuses) and the first run after merging, which compares with `177711a` and ships an OTA.
+- **Docs-only app changes no longer publish an OTA:** the push filter drops `app/**/*.md`, `app/.vscode/**` and `app/release_notes.txt`. Two of 73 past pushes (`3822023`, `aaae86d`) shipped unchanged JS that way. PR checks still run on them.
+- **`tools/ci`:** `tar` is overridden to 7.5.24 (Dependabot #92) and `node-forge` moves to 1.4.5 (#85). Both are same-major patches. The lock resolves only from registry.npmjs.org with sha512 hashes, `eas --version` reports 27.1.0, and eas-cli's own tar calls round-trip `app/`. The other 15 `tar` alerts need tar 8, which eas-cli doesn't support yet (HANDOFF). Drop the override when eas-cli moves to tar 8.
+- **App tests run in Sydney time** (`TZ=Australia/Sydney` on the jest step). The 7:30 alert and drop times only go wrong across a daylight-saving change, so in UTC their tests passed on the broken code. Main's suite passes in both zones and at seven daylight-saving edge times.
+- **Checked, nothing to change:**
+  - every job has `timeout-minutes`;
+  - no `${{ }}` is used inside `run:`;
+  - all 8 actions are pinned to SHAs that match their tags;
+  - permissions are least-privilege;
+  - `EXPO_TOKEN` is only in `release` jobs;
+  - no race on `data`;
+  - no artifact or cache poisoning.
+
 ## 2026-12-17 — Feedback round, web and app: one accuracy order, Sydney-only card, the week's saving, cheaper just outside (branch `site/feedback-2026-12-17`)
 
 User feedback by email, 2026-12-17, from a visitor who came through Reddit: five points about the website, all checked against the code and the live site and all confirmed. On the owner's rule of 2026-12-18 (every change applies to desktop web, mobile web and the app), four are fixed on all three in this branch; the fifth is a plan. Merging deploys the site at the next `daily-forecast` run and ships an OTA update to the app (JS only, no `version` bump). Triage, root causes and the deferred work: `docs/FEEDBACK_2026-12-17.md`.
